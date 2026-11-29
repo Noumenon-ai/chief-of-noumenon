@@ -40,6 +40,10 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset(methods), re.compile(f"^{API}{path}$"))
     for methods, path in (
         ({"GET"}, "/auth/session"),
+        ({"GET", "POST"}, "/jobs"),
+        ({"GET"}, f"/jobs/{_ID}"),
+        ({"GET"}, f"/jobs/{_ID}/files"),
+        ({"POST"}, f"/jobs/{_ID}/(?:approve|change|cancel)"),
         ({"POST"}, "/voice/transcribe"),
         ({"GET"}, "/version"),
         ({"GET", "PUT"}, "/notifications/preferences"),
@@ -85,6 +89,7 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
 FILES_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset({"GET"}), re.compile(f"^{API}{path}$"))
     for path in (
+        f"/jobs/{_ID}/files/{_ID}/(?:diff|download)",
         f"/threads/{_ID}/files",
         f"/threads/{_ID}/files/content",
         f"/threads/{_ID}/files/raw",
@@ -120,6 +125,8 @@ def is_public(method: str, path: str) -> bool:
 
 
 def required_scope(method: str, path: str) -> str:
+    if method == "POST" and re.fullmatch(f"{API}/jobs/{_ID}/(?:accept|undo)", path):
+        return "files"
     if _matches(CHAT_ROUTES, method, path):
         return "chat"
     if _matches(FILES_ROUTES, method, path):
@@ -173,4 +180,6 @@ def allows_request(scopes, method, path):
     if 'assistant' in scopes:
         # Restrict even an accidentally mixed token. It cannot gain owner powers.
         return _matches(ASSISTANT_ROUTES, method, path)
+    if method == "POST" and re.fullmatch(f"{API}/jobs/{_ID}/(?:accept|undo)", path) and "manage" in scopes:
+        return True
     return allows(scopes, required_scope(method, path))

@@ -179,6 +179,10 @@ async def delete_thread(db: AsyncSession, thread_id: int) -> None:
     Raises ThreadNotFound, or ThreadBusy while a turn is running (stop it
     first): the run is still writing to it."""
     await _locked_thread(db, thread_id)
+    from app.db.models import WorkspaceJob
+    if await db.scalar(select(WorkspaceJob.id).where(WorkspaceJob.thread_id == thread_id,
+            WorkspaceJob.status.not_in(("accepted", "undone", "failed", "cancelled"))).limit(1)):
+        raise ThreadBusy(thread_id)
     if await _has_running_turn(db, thread_id):
         await db.rollback()
         raise ThreadBusy(thread_id)
@@ -526,6 +530,7 @@ async def start_turn(
     attachments: list[dict] | None = None,
     origin: str | None = None,
     card_answer: tuple[str, str] | None = None,
+    workspace_job_id: int | None = None,
 ) -> Turn:
     """Start the thread's next turn and store its `turn.started` event.
 
@@ -539,6 +544,8 @@ async def start_turn(
     if thread is None:
         await db.rollback()
         raise ThreadNotFound(thread_id)
+    from app.services import workspace_jobs
+    workspace_job = await workspace_jobs.admit(db, thread, workspace_job_id)
     last = (
         await db.execute(select(func.coalesce(func.max(Turn.seq), 0)).where(Turn.thread_id == thread_id))
     ).scalar_one()
@@ -562,7 +569,9 @@ async def start_turn(
         await db.rollback()
         raise ThreadBusy(thread_id) from exc
     if thread.title is None:
-        thread.title = make_title(prompt_text) or None
+        thread.title = make_title(workspace_job.goal if workspace_job is not None else prompt_text) or None
+    if workspace_job is not None:
+        workspace_job.turn_id = turn.id
     from app.services import chat_cards
     if card_answer is not None:
         await chat_cards.answer_event(db, thread_id, *card_answer, turn_id=turn.id)
@@ -574,6 +583,12 @@ async def start_turn(
             if event.type == 'chat.card' and event.data.get('kind') in ('question', 'welcome') and event.data.get('id') not in answered:
                 await chat_cards.answer_event(db, thread_id, event.data['id'], prompt_text[:400], turn.id)
     started = {"prompt_text": prompt_text}
+    if workspace_job is not None:
+        started["workspace_job"] = {
+            "id": workspace_job.id,
+            "phase": "planning" if workspace_job.status == "planning" else "execution",
+            "goal": workspace_job.goal,
+        }
     if attachments:
         started["attachments"] = attachments
     await _add_event(db, thread_id, "turn.started", started, turn.id)

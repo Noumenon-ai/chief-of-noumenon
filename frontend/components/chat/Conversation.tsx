@@ -5,7 +5,7 @@ import { DateDivider } from "./items";
 import { ArrowDown } from "lucide-react";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { formatReactionReply, isLatestAssistantMessage, loadThreadReactions, saveThreadReaction, type ReactionKind, type ReactionsMap } from "@/lib/reactions";
-import type { Transcript, TranscriptItem } from "@/lib/transcript";
+import { workspaceJobForTurn, type Transcript, type TranscriptItem } from "@/lib/transcript";
 import { announcement, groupToolRuns, mergeReceipts } from "@/lib/transcript-view";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
@@ -29,6 +29,7 @@ import {
   UserMessage,
 } from "./items";
 
+import { JobCards, JobPlanningReply } from "./Jobs";
 import { ChatCard } from "./ChatCard";
 import { NeedsYouCard } from "./NeedsYouCard";
 import { RoutineChangeCard } from "./RoutineChangeCard";
@@ -192,6 +193,7 @@ export function Conversation({
     setThreadReactions({ id: threadId, map: next });
   };
 
+  const typingJob = workspaceJobForTurn(transcript.items, transcript.runningTurnId);
   const working = transcript.runningTurnId !== null && !transcript.typing;
   const waitingOnYou = transcript.items.some((i) => i.kind === "approval" && i.status === "pending");
   const empty = transcript.items.length === 0 && transcript.typing === null && !loading;
@@ -264,6 +266,10 @@ export function Conversation({
               case "user":
                 node = <UserMessage key={item.key} item={item} threadId={threadId} />; break;
               case "assistant": {
+                if (item.workspaceJob?.phase === "planning") {
+                  node = <JobPlanningReply jobId={item.workspaceJob.id} text={item.text} incomplete={item.incomplete} threadId={threadId} workspacePath={workspacePath} />;
+                  break;
+                }
                 const canReplyToMessage = !item.incomplete && isLatestAssistantMessage(item.key, transcript.items);
                 node = (
                   <AssistantMessage
@@ -311,7 +317,11 @@ export function Conversation({
             return <Fragment key={item.key}>{dividerKeys.has(item.key) && ts && <DateDivider ts={ts} />}{node}</Fragment>;
           })}
 
-          {transcript.typing !== null && transcript.typing !== "" && <AssistantMessage text={transcript.typing} live />}
+          {threadId !== null && <JobCards key={threadId} threadId={threadId} />}
+
+          {transcript.typing !== null && transcript.typing !== "" && (typingJob?.phase === "planning"
+            ? <JobPlanningReply key={transcript.runningTurnId} jobId={typingJob.id} text={transcript.typing} live threadId={threadId} workspacePath={workspacePath} />
+            : <AssistantMessage text={transcript.typing} live />)}
 
           {transcript.runningTurnId !== null && (working || waitingOnYou) && (
             <WorkingStatus key={transcript.runningTurnId} phase={workingPhase(transcript.items)} turnId={transcript.runningTurnId} />

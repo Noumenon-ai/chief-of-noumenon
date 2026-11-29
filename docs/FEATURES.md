@@ -87,3 +87,5 @@ platform and release qualification limits.
 The website is the main app; [phone setup](PHONE.md) provides private HTTPS and
 home-screen installation. [Telegram](TELEGRAM.md) provides optional alerts and
 approval buttons. Browser voice recording uses the shared local transcription.
+
+- **Jobs.** Hand a bot a goal, approve its read-only plan, review a complete workspace change manifest and bounded text diffs, then Accept or Undo with per-file conflict protection. Start from chat or Tasks; formatted plans live in the job card, with expandable planning replies and goal-only message bubbles in chat. See [Jobs](JOBS.md).

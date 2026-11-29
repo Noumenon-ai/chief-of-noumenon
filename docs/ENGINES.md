@@ -573,3 +573,11 @@ On protected Linux Codex turns, Chief keeps the verified `con` permission
 profile and the app approval reviewer even when Approve for me is selected.
 Native review remains available on the other supported paths. Connected-app
 writes, computer tools and other app-gated tools always retain their app gates.
+
+## Jobs plan capability
+
+The public `capabilities.plan` flag explicitly advertises enforcement of read-only
+plan turns. Claude, Codex, ACP adapters and API engines enforce this through their
+existing native sandbox and durable tool policies. An adapter without the flag
+cannot start a [Job](JOBS.md). Planning and execution stay on the conversation's
+engine; Jobs do not use fallback engines.

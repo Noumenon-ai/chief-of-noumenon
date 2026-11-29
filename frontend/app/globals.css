@@ -499,3 +499,7 @@ button:active:not(:disabled) { transform: scale(.98); }
   .workflow-canvas .ui-dock-main { max-width: calc(100vw - 16px); overflow-x: auto; bottom: max(8px, env(safe-area-inset-bottom)); }
   .workflow-canvas .ui-dock-left { left: 8px; bottom: 72px; }
 }
+
+/* Jobs extend the existing dialog and card system with full-size controls. */
+[role="dialog"]:has([data-job-surface]) button[aria-label] { min-width: 44px; min-height: 44px; }
+[data-job-surface] { overflow-wrap: anywhere; }

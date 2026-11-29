@@ -153,6 +153,7 @@ class ClaudeAdapter:
     # Tools with approvals (the CLI asks over stdio), the computer's MCP server,
     # `--resume`, agent computers, and images as stream-json content blocks.
     capabilities = Capabilities(
+        plan=True,
         tools=True, approvals=True, mcp=True, images=True, resume=True, computers=True, connected_apps=True
     )
     # The CLI's own aliases; any model id the CLI accepts also works.

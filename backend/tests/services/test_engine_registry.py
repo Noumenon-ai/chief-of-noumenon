@@ -77,7 +77,7 @@ async def test_a_small_adapter_gets_safe_defaults():
     assert entry["label"] == "minimal" and entry["kind"] == "cli"
     assert entry["capabilities"] == {
         k: False
-        for k in ("tools", "approvals", "mcp", "images", "resume", "computers", "steering")
+        for k in ("tools", "approvals", "mcp", "images", "resume", "computers", "steering", "plan")
     }
     assert entry["custom_models"] is True and entry["models"] == []
     assert entry["reason"] is None

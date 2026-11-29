@@ -22,11 +22,11 @@ export function formatReactionReply(reaction: ReactionKind): string {
 // Check whether an item is the latest completed assistant message in the conversation transcript.
 export function isLatestAssistantMessage(
   itemKey: string,
-  items: readonly { kind: string; key: string }[]
+  items: readonly { kind: string; key: string; workspaceJob?: { phase: string } }[]
 ): boolean {
   for (let i = items.length - 1; i >= 0; i--) {
     if (items[i].kind === "assistant") {
-      return items[i].key === itemKey;
+      return items[i].key === itemKey && items[i].workspaceJob?.phase !== "planning";
     }
   }
   return false;

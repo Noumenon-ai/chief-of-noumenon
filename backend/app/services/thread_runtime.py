@@ -831,6 +831,7 @@ class ThreadRuntime:
         configuration_allowed: bool = True,
         internal: bool = False,
         card_answer: tuple[str, str] | None = None,
+        workspace_job_id: int | None = None,
     ) -> store.Turn:
         """Start a turn and run it in the background. Raises ThreadNotFound,
         UnknownProvider, SessionBroken, ProviderUnavailable, ThreadBusy (a
@@ -923,6 +924,7 @@ class ThreadRuntime:
                 attachments=[a.public() for a, _ in attached] or None,
                 origin=team_origin,
                 card_answer=card_answer,
+                workspace_job_id=workspace_job_id,
             )
         if chosen_skills:
             async with self.session() as db:
@@ -1030,7 +1032,7 @@ class ThreadRuntime:
             agent_id=agent.id if agent is not None else None,
             approval_timeout=approval_timeout,
             engine_id=thread.provider,
-            fallback=None if draft_only else _fallback_of(agent, thread.provider),
+            fallback=None if draft_only or workspace_job_id is not None else _fallback_of(agent, thread.provider),
             continues=turn.seq > 1,
             prompt_text=prompt_text,
             log_memory=not draft_only and agent is not None and agent.memory_enabled,
@@ -1494,6 +1496,13 @@ class ThreadRuntime:
             )
         try:
             await self._finish(run, outcome)
+            from app.services import workspace_jobs
+            try:
+                await workspace_jobs.after_turn(self, run.turn_id)
+            except Exception as exc:  # noqa: BLE001
+                # The scheduler retries result settlement. Preserve ordinary
+                # turn logging and notifications even if checkpoint IO fails.
+                logger.warning("could not settle workspace job", turn_id=run.turn_id, error=type(exc).__name__)
             try:
                 await self.team_jobs.on_turn_end(run.turn_id)
             except Exception:  # noqa: BLE001

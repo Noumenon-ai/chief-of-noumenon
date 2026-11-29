@@ -178,6 +178,7 @@ class AcpAdapter:
     label = "Custom command engine"
     kind = "acp"
     capabilities = Capabilities(
+        plan=True,
         tools=True, approvals=True, mcp=False, images=False, resume=True, computers=False, memory_tools=True, local_connected_apps=True
     )
     # The agent runs its own configured model; there is nothing to choose here.

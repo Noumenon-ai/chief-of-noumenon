@@ -121,6 +121,7 @@ class OpenAIChatAdapter:
     label = "OpenAI-compatible"
     kind = "api"
     capabilities = Capabilities(
+        plan=True,
         tools=True, approvals=True, mcp=True, images=True, resume=True, computers=False, connected_apps=True
     )
     models: list[ModelOption] = []

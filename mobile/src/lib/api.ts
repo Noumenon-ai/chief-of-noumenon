@@ -1,3 +1,4 @@
+import type { WorkspaceJob } from "./jobs";
 // The authenticated calls the chat screens make, as a paired chat-scope device (docs/AUTH.md).
 // Responses are decoded tolerantly: only the fields the app uses are named, unknown ones are ignored.
 
@@ -118,6 +119,9 @@ export function createApi(session: Session, options: { onRevoked?: () => void; f
 
   return {
     session,
+    listJobs: (threadId: number) => request<WorkspaceJob[]>('GET', `/jobs?thread_id=${threadId}&limit=100`),
+    answerJob: (id: number, action: 'approve' | 'change' | 'cancel', correction?: string) =>
+      request<WorkspaceJob>('POST', `/jobs/${id}/${action}`, action === 'change' ? { correction } : {}),
     listThreads: () => request<Thread[]>('GET', '/threads?limit=100'),
     // Titles and messages containing every word, newest first, a page at a time (`offset` is the page's start).
     searchConversations: async (query: string, offset = 0, limit = SEARCH_PAGE_SIZE) =>

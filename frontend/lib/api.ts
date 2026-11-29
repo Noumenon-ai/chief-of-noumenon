@@ -601,7 +601,7 @@ export type Engine = {
   models: EngineModel[];
   default_model: string | null;
   custom_models: boolean;
-  capabilities: { tools: boolean; approvals: boolean; mcp: boolean; images: boolean; resume: boolean; computers: boolean; steering?: boolean };
+  capabilities: { tools: boolean; approvals: boolean; mcp: boolean; images: boolean; resume: boolean; computers: boolean; steering?: boolean; plan?: boolean };
   configurable: boolean;
   can_write_text?: boolean;
   config: Record<string, unknown> | null;
@@ -1803,7 +1803,7 @@ async function requestForm<T>(path: string, body: FormData, signal?: AbortSignal
   return (await res.json()) as T;
 }
 
-async function requestBlobUrl(path: string): Promise<string> {
+export async function requestBlobUrl(path: string): Promise<string> {
   const res = await fetch(`${API_BASE}${path}`, { credentials: "include" });
   if (!res.ok) throw await errorFrom(res);
   return URL.createObjectURL(await res.blob());

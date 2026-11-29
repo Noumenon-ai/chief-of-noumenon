@@ -19,7 +19,10 @@ import { knowledgeRoutinesMessages } from "./locales/knowledge-routines-extra.ts
 import { chatAppsMessages } from "./locales/chat-apps-extra.ts";
 import { appSettingsMessages } from "./locales/app-settings-extra.ts";
 
+import { jobMessages } from "./locales/jobs.ts";
+
 export const en = {
+  ...jobMessages,
   "updates.available": "Update available",
   "voice.browserPrivacy": "Browser voice typing sends audio to your browser maker: Google in Chrome. Other browsers choose their own processor.",
   "voice.browserFallback": "Browser voice typing is unavailable. Using transcription on your computer; keep speaking.",
@@ -643,6 +646,7 @@ export const en = {
 
 // Locale catalogs provide translated shared interface copy; any missing entry uses English.
 export type MessageKey = Exclude<keyof typeof en,
+  `jobs.${string}`
   | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing"
   | "voice.recording" | "voice.language" | "voice.auto" | "voice.record" | "voice.stop" | "voice.opening" | "voice.transcribing"
   | "phone.account" | "phone.noPhone" | "phone.sameAccount" | "phone.counts"

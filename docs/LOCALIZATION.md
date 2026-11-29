@@ -5,3 +5,8 @@ The web interface offers English, German, Spanish, French, Italian, Japanese, Ko
 The shared catalog covers sign-in, the first-run guide's own copy and starter-agent templates (67 messages), chat and composer, sidebar, conversation search, common planner controls, approval cards and saved-rule controls, and team and room actions. An additional 85 messages cover selected General Settings and Planner copy, native Mac permission guidance, agent/team/skill/memory help, and routine access and safety notices. Other controls in those screens, nested engine setup, Apps and Marketplace forms, decision-log summaries, health-scan details, and text supplied by engines, agents, or the backend can still contain English. Missing catalog entries fall back to English.
 
 Frontend lint, the Webpack production build, frontend .mjs tests, desktop tests, and the SQLite backend suite passed for earlier localization changes. This update has not been qualified on a live browser or packaged app. The full PostgreSQL suite remains unqualified.
+
+Jobs controls and states use `frontend/lib/locales/jobs.ts` through the shared
+catalog; missing translations use the existing English fallback.
+The native phone's Job cards use the same English fallback catalog snapshot in
+`mobile/src/lib/job-messages.ts`; native language selection is not yet present.

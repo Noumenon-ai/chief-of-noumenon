@@ -228,6 +228,7 @@ class CodexAdapter:
     label = "Codex"
     kind = "cli"
     capabilities = Capabilities(
+        plan=True,
         tools=True, approvals=True, mcp=True, images=False, resume=True, computers=True, memory_tools=True,
         connected_apps=True, steering=True,
     )

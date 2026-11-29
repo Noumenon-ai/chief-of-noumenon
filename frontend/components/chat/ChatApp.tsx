@@ -28,6 +28,7 @@ import { EngineModelFields } from "./EngineModelFields";
 import { ComputerView } from "./ComputerPanel";
 import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
 import type { Remembered } from "./items";
+import { JobStartDialog, JobsPanel } from "./Jobs";
 import { Composer } from "./Composer";
 import { Conversation } from "./Conversation";
 import { NeedsYouCard } from "./NeedsYouCard";
@@ -142,6 +143,7 @@ export function ChatApp() {
   const [teamState, setTeamState] = useState<TeamState | null>(null);
   const [editAgent, setEditAgent] = useState<Agent | null>(null);
   const { session } = useSession();
+  const [jobStartOpen, setJobStartOpen] = useState(false);
   const admin = session?.scopes.includes("admin") === true;
   const canReadFiles = admin || session?.scopes.includes("files") === true;
 
@@ -1450,6 +1452,7 @@ export function ChatApp() {
             </div>
           )}
           <Composer
+            onJob={() => setJobStartOpen(true)}
             onAudioLink={admin ? () => setAudioOpen(true) : undefined}
             draftKey={threadId === null ? `new-${startingAgentId ?? "plain"}` : String(threadId)}
             focusRequested={focusComposer}
@@ -1480,6 +1483,8 @@ export function ChatApp() {
           </>}
         </main>
       </div>
+      {jobStartOpen && <JobStartDialog agents={agents ?? []} thread={thread} agentId={startingAgentId} goal={draft} files={attached} onClose={() => setJobStartOpen(false)} onCreated={job => { setJobStartOpen(false); setDraft(""); setAttached([]); setListTick(n => n + 1); router.push(`/chat?thread=${job.thread_id}`); }} />}
+      {(params.get("view") === "jobs") && <JobsPanel onClose={() => { if (params.get("view") === "jobs") router.replace(`/chat${threadId ? `?thread=${threadId}` : ""}`); }} />}
       {admin && panel === "usage" && (
         <Inspector title={t("header.usage")} inline={false} onClose={() => setPanel(null)}>
           <UsageView />

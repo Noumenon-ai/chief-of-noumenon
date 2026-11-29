@@ -18,6 +18,7 @@ class EngineCapabilities(BaseModel):
     resume: bool
     computers: bool
     steering: bool = False
+    plan: bool = False
 
 
 class EngineSetup(BaseModel):

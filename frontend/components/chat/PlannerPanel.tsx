@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CalendarDays, ChevronLeft, ChevronRight, Columns3, List, Plus, RefreshCw } from "lucide-react";
 import { Dialog } from "@/components/ui/Dialog";
 import { Button } from "@/components/ui/Button";
 import { Select } from "@/components/ui/Select";
 import { WorkItemEditor } from "./WorkItemEditor";
+import { JobStartDialog, JobsPanel } from "./Jobs";
 import { WorkExecutionPanel } from "./WorkExecutionPanel";
 import { EmptyPanel, ErrorState, LoadingState } from "./PanelState";
 import { ApiError, type Agent, type Thread } from "@/lib/api";
@@ -28,6 +30,7 @@ export function PlannerPanel({ agents, threads, onClose, onOpenRoutines, taskId 
   agents: Agent[]; threads: Thread[]; onClose: () => void; onOpenRoutines: () => void; taskId?: number | null;
 }) {
   const t = useT();
+  const router = useRouter();
   const [board, setBoard] = useState<WorkBoard | null>(null);
   const [items, setItems] = useState<WorkItem[] | null>(null);
   const [team, setTeam] = useState<{ id: number; name: string } | null>(null);
@@ -49,6 +52,8 @@ export function PlannerPanel({ agents, threads, onClose, onOpenRoutines, taskId 
   const requestedTask = items?.find(item => item.id === requestedTaskId);
   const editor = chosenEditor ?? (requestedTask ? { item: requestedTask } : null);
   const setEditor = (next: Editor | null) => { requestTask(null); chooseEditor(next); };
+  const [jobItem, setJobItem] = useState<WorkItem | null>(null);
+  const [jobsOpen, setJobsOpen] = useState(false);
   const [executionItem, setExecutionItem] = useState<WorkItem | null>(null);
   const [conflictItem, setConflictItem] = useState<WorkItem | null>(null);
   const mutationVersion = useRef(0);
@@ -172,6 +177,7 @@ export function PlannerPanel({ agents, threads, onClose, onOpenRoutines, taskId 
         <span className={isOverdue(item) ? "text-danger" : ""}>{isOverdue(item) ? `${t("appSettings.planner.overdue")} · ` : ""}{deadlineLabel(item)}</span>
       </div>
       <button type="button" className="mt-2 text-xs text-accent hover:underline" onClick={() => setExecutionItem(item)}>{t("planner.runHistory")}</button>
+      <Button className="ml-2 min-h-11 min-w-11" disabled={item.archived} onClick={() => setJobItem(item)}>{t("jobs.action")}</Button>
       {item.execution_state && <p className="mt-1 text-xs text-muted">{t("appSettings.planner.attempt", { count: item.execution_attempt ?? 1 })} · {item.execution_state === "needs_input" ? t("appSettings.planner.waitingApproval") : item.execution_state}</p>}
       {!compact && <>
         <p className="mt-2 truncate text-xs text-muted">{assigneeLabel(item)}</p>
@@ -206,6 +212,7 @@ export function PlannerPanel({ agents, threads, onClose, onOpenRoutines, taskId 
                 <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)} className={cn("flex items-center gap-1.5 rounded px-2 py-1.5 text-sm", view === value ? "bg-accent text-accent-fg" : "text-muted hover:bg-hover")}><Icon size={14} aria-hidden="true" />{label}</button>)}
             </div>
             <span className="mr-auto text-xs text-muted">{t("planner.taskCount", { count: filtered.length })} · {timezone}</span>
+            <Button className="min-h-11 min-w-11" onClick={() => setJobsOpen(true)}>{t("jobs.title")}</Button>
             <Button disabled={busy} onClick={() => { setTick(value => value + 1); }} icon={<RefreshCw size={14} aria-hidden="true" />}>{t("planner.refresh")}</Button>
             <Button variant="primary" disabled={!board || busy} onClick={() => setEditor({ item: null })} icon={<Plus size={14} aria-hidden="true" />}>{t("planner.newTask")}</Button>
           </div>
@@ -283,6 +290,8 @@ export function PlannerPanel({ agents, threads, onClose, onOpenRoutines, taskId 
     {editor && board && <WorkItemEditor key={editor.item?.id ?? "new"} item={editor.item} board={board} agents={agents} threads={threads} team={team}
       onRun={item => { setEditor(null); setExecutionItem(item); }}
       seedDate={editor.seedDate} seedColumn={editor.seedColumn} latestItem={conflictItem && conflictItem.id === editor.item?.id ? conflictItem : items?.find(item => item.id === editor.item?.id)} onReload={item => { setEditor({ item }); setConflictItem(null); }} onSave={save} onOpenThread={onClose} onClose={() => { if (!busy) { setEditor(null); setConflictItem(null); } }} />}
+    {jobsOpen && <JobsPanel onClose={() => setJobsOpen(false)} />}
+    {jobItem && <JobStartDialog agents={agents} thread={threads.find(thread => thread.id === jobItem.thread_id)} agentId={jobItem.agent_id} goal={`${jobItem.title}\n\n${jobItem.description}`} workItemId={jobItem.id} onClose={() => setJobItem(null)} onCreated={job => { setJobItem(null); onClose(); router.push(`/chat?thread=${job.thread_id}`); }} />}
     {executionItem && <WorkExecutionPanel key={executionItem.id} item={executionItem} agents={agents} onOpenThread={onClose}
       onClose={() => { setExecutionItem(null); setTick(value => value + 1); }} onReview={async () => {
         const current = await planner.item(executionItem.id);

@@ -322,3 +322,8 @@ Claude sign-in flow. Other providers' API-key storage is unchanged.
 The legacy desktop account sign-in endpoint belongs to the upstream hosted
 service, not to Chief of Noumenon. Its screen identifies that separate service.
 The self-hosted web app uses the local owner passphrase described above.
+
+Jobs use the existing session scopes: `chat` can read cards and approve, change or
+cancel a plan; Accept and Undo need `files`, `manage`, or owner access. Job file
+content and downloads need `files` or owner access. Autonomous assistant tokens
+cannot approve job plans. See [Jobs](JOBS.md).

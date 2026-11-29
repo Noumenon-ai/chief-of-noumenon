@@ -317,3 +317,7 @@ a ready engine. Skip and replay remain available.
 This setup flow was checked in Chromium at desktop and phone widths with
 scripted engine responses. Real preset accounts and packaged first run were
 not checked for this change.
+
+## Jobs
+
+Run `uv run alembic upgrade head` for the Jobs tables. Jobs use the conversation's pinned workspace and the selected engine's read-only plan mode. Checkpoints live beside attachments, outside the workspace; see [Jobs](JOBS.md) for limits, review and Undo.

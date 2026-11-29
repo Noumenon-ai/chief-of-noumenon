@@ -22,6 +22,8 @@ export type NeedsYouItem = { kind: "needs_you"; key: string; turnId: number | nu
 
 export type ChatCardItem = { kind: "chat_card"; key: string; turnId: number | null; cardId: string; cardKind: "question" | "connect" | "welcome" | "brief" | "call"; question: string; options: string[]; provider: string; name: string; brief: boolean; answer: string | null; answerTurnId?: number | null; phoneNumber?: string; purpose?: string; talkingPoints?: string[]; details?: string };
 
+export type WorkspaceJobTurn = { id: number; phase: "planning" | "execution"; goal: string };
+
 export type TranscriptItem =
   | ChatCardItem
   | TeamJobItem
@@ -30,7 +32,7 @@ export type TranscriptItem =
   | { kind: "team_setup"; key: string; turnId: number | null; requestId: string; undoAvailable: boolean; rows: { action: string; agentId: number; name: string; changes?: { field: string; before: unknown; after: unknown }[] }[] }
   | { kind: "routine_change"; key: string; turnId: number | null; requestId: string; routineId: number; name: string; action: string; paused: boolean; note: string }
   | { kind: "agent_created"; key: string; turnId: number | null; agentId: number; name: string; title: string }
-  | { kind: "user"; key: string; turnId: number | null; text: string; attachments: AttachmentRef[]; skills?: string[]; ts?: string }
+  | { kind: "user"; key: string; turnId: number | null; text: string; attachments: AttachmentRef[]; skills?: string[]; ts?: string; workspaceJob?: WorkspaceJobTurn }
   | {
       kind: "assistant";
       key: string;
@@ -38,6 +40,7 @@ export type TranscriptItem =
       text: string;
       // The message did not finish (the turn failed or was stopped while it was written).
       incomplete: boolean;
+      workspaceJob?: WorkspaceJobTurn;
       ts?: string;
     }
   | {
@@ -205,16 +208,21 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
     case "user.message":
       return { ...base, items: [...state.items, { kind: "user", key, turnId: id, text: text(data.text), attachments: [], ts: event.ts }] };
 
-    case "turn.started":
+    case "turn.started": {
+      const rawJob = record(data.workspace_job);
+      const workspaceJob: WorkspaceJobTurn | undefined = Number.isSafeInteger(rawJob.id) && Number(rawJob.id) > 0
+        && (rawJob.phase === "planning" || rawJob.phase === "execution") && typeof rawJob.goal === "string"
+        ? { id: Number(rawJob.id), phase: rawJob.phase, goal: rawJob.goal } : undefined;
       return {
         ...base,
         runningTurnId: id,
         typing: null,
         items: [
           ...state.items,
-          { kind: "user", key, turnId: id, text: text(data.prompt_text), attachments: attachmentRefs(data.attachments), ts: event.ts },
+          { kind: "user", key, turnId: id, text: workspaceJob?.goal ?? text(data.prompt_text), attachments: attachmentRefs(data.attachments), ts: event.ts, ...(workspaceJob ? { workspaceJob } : {}) },
         ],
       };
+    }
 
     case "turn.steered":
       return {
@@ -225,15 +233,18 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
         ],
       };
 
-    case "assistant.message":
+    case "assistant.message": {
+      const workspaceJob = workspaceJobForTurn(state.items, id);
       return {
         ...base,
         typing: null,
         items: [
           ...state.items,
-          { kind: "assistant", key, turnId: id, text: text(data.text), incomplete: data.incomplete === true, ts: event.ts },
+          { kind: "assistant", key, turnId: id, text: text(data.text), incomplete: data.incomplete === true, ts: event.ts, ...(workspaceJob ? { workspaceJob } : {}) },
         ],
       };
+
+    }
 
     case "tool.started":
       return {
@@ -519,4 +530,11 @@ export function pendingApprovals(state: Transcript) {
     (i): i is Extract<TranscriptItem, { kind: "approval" }> =>
       i.kind === "approval" && i.status === "pending"
   );
+}
+
+// Turn metadata comes from the server, never from matching prompt wording.
+export function workspaceJobForTurn(items: readonly TranscriptItem[], turnId: number | null): WorkspaceJobTurn | undefined {
+  if (turnId === null) return undefined;
+  const user = items.find(item => item.kind === "user" && item.turnId === turnId && item.workspaceJob);
+  return user?.kind === "user" ? user.workspaceJob : undefined;
 }

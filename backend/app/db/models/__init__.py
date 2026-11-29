@@ -21,6 +21,7 @@ from app.db.models.auth import AuthSession, OwnerAccount, PairingCode
 from app.db.models.work_item import WorkBoard, WorkColumn, WorkItem, WorkItemRun, WorkItemEvent
 from app.db.models.community_mcp import CommunityMcpConnection, CommunityMcpToolGrant
 from app.db.models.workflow import Workflow, WorkflowRun
+from app.db.models.workspace_job import WorkspaceJob, WorkspaceJobFile
 
 __all__ = [
     "WorkBoard", "WorkColumn", "WorkItem", "WorkItemRun", "WorkItemEvent",

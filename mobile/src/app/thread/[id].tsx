@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
+import { JobCards } from '@/components/job-cards';
 import { ApprovalCard } from '@/components/approval-card';
 import { Composer } from '@/components/composer';
 import { ConversationTitle } from '@/components/conversation-title';
@@ -95,6 +96,7 @@ export default function Thread() {
             onLayout={() => {
               if (stuckToEnd.current) list.current?.scrollToEnd({ animated: false });
             }}
+            ListFooterComponent={<JobCards threadId={Number(id)} />}
             data={rows}
             keyExtractor={(row) => row.key}
             renderItem={({ item }) => (

@@ -31,6 +31,7 @@ NOTICE_TABLES = {"team_notice"}
 PLANNER_TABLES = {"work_board", "work_column", "work_item"}
 WORK_EXECUTION_TABLES = {"work_item_run", "work_item_event"}
 COMMUNITY_MCP_TABLES = {"community_mcp_connection", "community_mcp_tool_grant"}
+WORKSPACE_JOB_TABLES = {"workspace_job", "workspace_job_file"}
 WORKFLOW_TABLES = {"workflow", "workflow_run"}
 
 
@@ -84,6 +85,7 @@ def test_every_table_is_covered_by_one_of_the_snapshots():
         | WORK_EXECUTION_TABLES
         | COMMUNITY_MCP_TABLES
         | WORKFLOW_TABLES
+        | WORKSPACE_JOB_TABLES
     )
     assert covered_tables == set(Base.metadata.tables)
     assert not original_tables() & F04_TABLES
@@ -141,3 +143,7 @@ def test_work_execution_tables_compile_to_their_reviewed_postgres_schema():
 
 def test_workflow_tables_compile_to_their_reviewed_postgres_schema():
     assert postgres_ddl(WORKFLOW_TABLES) == snapshot_text(HERE / "postgres_schema_workflows.sql")
+
+
+def test_workspace_jobs_compile_to_their_reviewed_postgres_schema():
+    assert postgres_ddl(WORKSPACE_JOB_TABLES) == snapshot_text(HERE / "postgres_schema_workspace_jobs.sql")

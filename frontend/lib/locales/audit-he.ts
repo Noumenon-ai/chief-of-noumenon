@@ -1,5 +1,7 @@
 // Owner audit: remaining editor, planner and notification interface copy.
 export const auditHebrew: Record<string, string> = {
+  "jobs.action": "משימה",
+  "jobs.title": "משימות לביצוע",
   "Choose a source for the bot profiles you want to import.": "בחרו מקור לפרופילי הבוטים שברצונכם לייבא.",
   "Copy the bundle prompt into Grok Bot, then paste its versioned manifest for roster preview.": "העתיקו את בקשת הייצוא אל Grok Bot והדביקו את קובץ הפרופילים לתצוגה מקדימה.",
   "Copy the basic single-profile prompt into Grok Bot, then paste its JSON reply below.": "העתיקו את בקשת ייצוא הפרופיל אל Grok Bot והדביקו כאן את תשובת ה־JSON.",

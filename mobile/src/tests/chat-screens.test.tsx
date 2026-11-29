@@ -9,7 +9,7 @@ import { emptyTranscript } from '@/lib/transcript';
 const mockPush = jest.fn();
 let mockThreadState: Record<string, unknown> = {};
 let mockParams: Record<string, string> = { id: '3' };
-const mockApi = { listThreads: jest.fn(), createThread: jest.fn(), listAgents: jest.fn() };
+const mockApi = { listJobs: jest.fn(), listThreads: jest.fn(), createThread: jest.fn(), listAgents: jest.fn() };
 
 jest.mock('expo-router', () => {
   const { useEffect } = jest.requireActual<typeof import('react')>('react');
@@ -46,6 +46,7 @@ beforeEach(() => {
   mockWelcome = false;
   mockParams = { id: '3' };
   mockApi.listAgents.mockResolvedValue([]);
+  mockApi.listJobs.mockResolvedValue([]);
   mockThreadState = {
     transcript: emptyTranscript(),
     thread: thread(3, 'Plan the week'),

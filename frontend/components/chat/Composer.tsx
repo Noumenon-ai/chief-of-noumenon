@@ -43,6 +43,7 @@ export function Composer({
   onToggleSkill,
   onSaveAsSkill,
   onAudioLink,
+  onJob,
   draftKey = null,
 }: {
   value: string;
@@ -80,6 +81,7 @@ export function Composer({
   // Opens the skill editor seeded from this conversation. Sends and saves nothing.
   onSaveAsSkill?: () => void;
   onAudioLink?: () => void;
+  onJob?: () => void;
   // Identifies the conversation (its id, or "new"). With it the unsent text is kept per
   // conversation and put back when you return. Without it nothing is stored.
   draftKey?: string | null;
@@ -362,7 +364,8 @@ export function Composer({
 
           {/* Action Toolbar */}
           <div className="flex items-center justify-between gap-2 px-1 pt-1">
-            <div className="flex items-center gap-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-1">
+              {onJob && <Button className="min-h-11 min-w-11 px-2" disabled={sending || running} onClick={onJob}>{t("jobs.action")}</Button>}
           <button type="button" className="app-mention" aria-expanded={appPickerOpen} aria-label={t("composer.chooseApp")} onClick={() => setAppPickerOpen(open => !open)}>@app</button>
               {onAddFiles && (
                 <div className="relative">

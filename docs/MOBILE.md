@@ -221,3 +221,8 @@ iOS, including whether it lets `http://` to an IP address through; a physical
 phone; a custom link opening the app; a release build (the HTTPS and local-network
 HTTP behavior, and whether the keyboard hides Save and Create there as it does in
 Expo Go); the web pairing QR code on an `http://` page; very long conversations.
+
+Job plans and summaries appear in the conversation on the phone. A chat pairing
+can Approve, Change or Cancel a waiting plan. Use the web Result view to inspect
+file changes and perform Accept or Undo with the required scope. Native Job card
+checks require the existing Expo dependencies; no new package is needed.
