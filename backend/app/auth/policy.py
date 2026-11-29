@@ -40,6 +40,8 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset(methods), re.compile(f"^{API}{path}$"))
     for methods, path in (
         ({"GET"}, "/auth/session"),
+        ({"GET"}, f"/agent-tests/{_ID}"),
+        ({"GET"}, f"/agent-tests/agent/{_ID}"),
         ({"GET", "POST"}, "/jobs"),
         ({"GET"}, f"/jobs/{_ID}"),
         ({"GET"}, f"/jobs/{_ID}/files"),
@@ -73,6 +75,7 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         ({"GET"}, "/search"),
         ({"POST"}, f"/threads/{_ID}/attachments"),
         ({"GET"}, f"/threads/{_ID}/attachments/[0-9a-f]{{32}}"),
+        ({"GET"}, "/templates"),
         ({"GET"}, "/agents"),
         ({"GET"}, f"/agents/{_ID}"),
         ({"GET"}, "/engines"),
@@ -107,6 +110,7 @@ MANAGE_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset(methods), re.compile(f"^{API}{path}$"))
     for methods, path in (
         ({"POST"}, "/agents"),
+        ({"POST"}, f"/agent-tests/{_ID}/(?:run|keep|change)"),
         ({"PATCH"}, f"/agents/{_ID}"),
         ({"POST"}, f"/agents/{_ID}/duplicate"),
         ({"POST"}, "/rooms"),

@@ -20,7 +20,7 @@ export type TeamJobItem = { kind: "team_job"; key: string; turnId: number | null
 
 export type NeedsYouItem = { kind: "needs_you"; key: string; turnId: number | null; cardId: string; revision: number; title: string; subtitle: string; emptyText: string; more: number; checkedAt?: string; providerCheckedAt?: string; timeZone?: string; sources?: Record<string, string>; rows: NeedsYouRow[] };
 
-export type ChatCardItem = { kind: "chat_card"; key: string; turnId: number | null; cardId: string; cardKind: "question" | "connect" | "welcome" | "brief" | "call"; question: string; options: string[]; provider: string; name: string; brief: boolean; answer: string | null; answerTurnId?: number | null; phoneNumber?: string; purpose?: string; talkingPoints?: string[]; details?: string };
+export type ChatCardItem = { kind: "chat_card"; key: string; turnId: number | null; cardId: string; cardKind: "question" | "connect" | "welcome" | "brief" | "call" | "bot_test" | "bot_test_result"; testId?: number; agentId?: number; integration?: "composio"; question: string; options: string[]; provider: string; name: string; brief: boolean; answer: string | null; answerTurnId?: number | null; phoneNumber?: string; purpose?: string; talkingPoints?: string[]; details?: string };
 
 export type WorkspaceJobTurn = { id: number; phase: "planning" | "execution"; goal: string };
 
@@ -196,12 +196,12 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
 
   switch (event.type) {
     case "chat.card": {
-      if (typeof data.id !== "string" || !/^[0-9a-f]{32}$/.test(data.id) || !["question", "connect", "welcome", "brief", "call"].includes(text(data.kind))) return base;
+      if (typeof data.id !== "string" || !/^[0-9a-f]{32}$/.test(data.id) || !["question", "connect", "welcome", "brief", "call", "bot_test", "bot_test_result"].includes(text(data.kind))) return base;
       const options = Array.isArray(data.options) ? data.options.filter((v): v is string => typeof v === "string" && v.length > 0 && v.length <= 200) : [];
       if (data.kind === "question" && (options.length < 2 || options.length > 5)) return base;
       if (data.kind === "call" && !validCallPayload(data)) return base;
       const call = data.kind === "call" ? { phoneNumber: text(data.phone_number), purpose: text(data.purpose), talkingPoints: data.talking_points as string[], details: text(data.details) } : {};
-      return { ...base, items: [...state.items, { kind: "chat_card", key, turnId: id, cardId: data.id, cardKind: data.kind as ChatCardItem["cardKind"], question: text(data.question), options, provider: text(data.provider), name: text(data.name), brief: data.brief === true, answer: null, ...call }] };
+      return { ...base, items: [...state.items, { kind: "chat_card", key, turnId: id, cardId: data.id, cardKind: data.kind as ChatCardItem["cardKind"], question: text(data.question), options, provider: text(data.provider), name: text(data.name), brief: data.brief === true, answer: null, ...(typeof data.test_id === "number" ? { testId: data.test_id } : {}), ...(typeof data.agent_id === "number" ? { agentId: data.agent_id } : {}), ...(data.integration === "composio" ? { integration: "composio" as const } : {}), ...call }] };
     }
     case "chat.card.answered":
       return { ...base, items: state.items.map(item => item.kind === "chat_card" && item.cardId === data.id && item.answer === null ? { ...item, answer: text(data.answer), answerTurnId: id } : item) };

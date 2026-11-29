@@ -327,3 +327,14 @@ Jobs use the existing session scopes: `chat` can read cards and approve, change 
 cancel a plan; Accept and Undo need `files`, `manage`, or owner access. Job file
 content and downloads need `files` or owner access. Autonomous assistant tokens
 cannot approve job plans. See [Jobs](JOBS.md).
+
+
+Guided bot setup makes the bundled template catalog readable with `chat` and
+extends `manage` with `POST /agent-tests/{id}/run|keep|change`. Test state reads are available to chat
+sessions. Every action still resolves the runtime owner and current lead/team
+server-side. A manage-device turn carries a `managed` origin and a narrow
+agent-setup capability: only existing specialist create/update operations and
+their connect/test suggestions are available. A correction preserves this
+origin. Grants, chosen workspace sharing, lead roles, routine activation and
+agent deletion retain their existing admin boundary. Assistant tokens cannot
+use test actions. Keep never starts another turn or resumes a routine.

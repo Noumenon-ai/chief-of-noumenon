@@ -8,7 +8,7 @@ def test_browser_controls_sqlite_roundtrip_preserves_agent_and_thread(tmp_path):
     with sqlite3.connect(path) as db:
         db.execute("INSERT INTO agent (owner_id, name) VALUES ('o', 'bot')")
         db.execute("INSERT INTO thread (owner_id, provider) VALUES ('o', 'claude')")
-    for direction, revision in [('upgrade', 'head'), ('downgrade', '-1'), ('upgrade', 'head')]:
+    for direction, revision in [('upgrade', 'd5f9a3b7c210'), ('downgrade', 'c4e8f2a6b109'), ('upgrade', 'd5f9a3b7c210')]:
         result = run_alembic(path, direction, revision)
         assert result.returncode == 0, result.stderr
         with sqlite3.connect(path) as db:

@@ -15,6 +15,7 @@ export type TurnEndStatus = 'completed' | 'failed' | 'cancelled' | 'interrupted'
 export type ApprovalStatus = 'pending' | 'allowed' | 'denied' | 'expired' | 'cancelled';
 
 export type TranscriptItem =
+  | { kind: 'chat_card'; key: string; cardId: string; cardKind: string; testId?: number; name: string; answer?: string }
   | { kind: 'user'; key: string; turnId: number | null; text: string; attachments: Attachment[] }
   | { kind: 'assistant'; key: string; turnId: number | null; text: string; incomplete: boolean }
   | { kind: 'tool'; key: string; turnId: number | null; callId: string; name: string; summary: string; state: 'running' | 'done' | 'error' | 'stopped' }
@@ -100,6 +101,11 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
   const base: Transcript = { ...state, lastSeq: event.seq };
 
   switch (event.type) {
+    case 'chat.card':
+      if (!['bot_test', 'bot_test_result', 'connect'].includes(text(data.kind)) || !/^[0-9a-f]{32}$/.test(text(data.id))) return base;
+      return { ...base, items: [...state.items, { kind: 'chat_card', key, cardId: text(data.id), cardKind: text(data.kind), testId: typeof data.test_id === 'number' ? data.test_id : undefined, name: text(data.name) }] };
+    case 'chat.card.answered':
+      return { ...base, items: state.items.map(item => item.kind === 'chat_card' && item.cardId === data.id ? { ...item, answer: text(data.answer) } : item) };
     case 'turn.started':
       return { ...base, runningTurnId: turnId, typing: null, items: [...state.items, { kind: 'user', key, turnId, text: text(data.prompt_text), attachments: readAttachments(data.attachments) }] };
 

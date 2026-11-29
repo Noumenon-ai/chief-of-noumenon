@@ -197,6 +197,8 @@ class _GuardedRoutines:
             await runtime.notices.tick()
             from app.services import workspace_jobs
             await workspace_jobs.tick(runtime)
+            from app.services import agent_tests
+            await agent_tests.tick(runtime)
 
 
 app = FastAPI(lifespan=lifespan)

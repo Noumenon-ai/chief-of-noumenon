@@ -2,6 +2,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { BotCreationChooser } from '@/components/bot-creation-chooser';
+import { setupText as t } from '@/lib/bot-setup-messages';
 import { Avatar } from '@/components/avatar';
 import { ActionSheet, Button, SwitchRow, type SheetAction } from '@/components/form';
 import { Text } from '@/components/text';
@@ -20,6 +22,7 @@ export default function Agents() {
   const styles = useStyles(createStyles);
   const { state } = useAuth();
   const allowed = state.status === 'paired' && canManageAgents(state.scopes);
+  const [choosing, setChoosing] = useState(false);
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -83,6 +86,8 @@ export default function Agents() {
     );
   }
 
+  if (choosing) return <BotCreationChooser onClose={() => setChoosing(false)} />;
+
   return (
     <View style={styles.flex}>
       {error ? (
@@ -101,7 +106,7 @@ export default function Agents() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListHeaderComponent={
             <View style={styles.header}>
-              <Button label="New agent" onPress={() => router.push({ pathname: '/agents/[id]', params: { id: 'new' } })} />
+              <Button label={t("botSetup.add")} onPress={() => setChoosing(true)} />
               <SwitchRow label="Show archived" value={showArchived} onValueChange={setShowArchived} />
             </View>
           }

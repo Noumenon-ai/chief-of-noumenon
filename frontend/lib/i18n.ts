@@ -22,7 +22,10 @@ import { appSettingsMessages } from "./locales/app-settings-extra.ts";
 import { localCapabilityMessages } from "./locales/local-capabilities.ts";
 import { jobMessages } from "./locales/jobs.ts";
 
+import { botSetupMessages } from "./locales/bot-setup.ts";
+
 export const en = {
+  ...botSetupMessages,
   ...jobMessages,
   ...localCapabilityMessages,
   "updates.available": "Update available",
@@ -648,7 +651,7 @@ export const en = {
 
 // Locale catalogs provide translated shared interface copy; any missing entry uses English.
 export type MessageKey = Exclude<keyof typeof en,
-  `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
+  `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
   | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing"
   | "voice.recording" | "voice.language" | "voice.auto" | "voice.record" | "voice.stop" | "voice.opening" | "voice.transcribing"
   | "phone.account" | "phone.noPhone" | "phone.sameAccount" | "phone.counts"

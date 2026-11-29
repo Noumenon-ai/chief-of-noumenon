@@ -58,9 +58,9 @@ function Icon({ app }: { app: CatalogApp }) {
   return <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-avatar text-sm font-semibold text-white" style={{ backgroundColor: appColor(app.app) }}>{app.name.charAt(0).toUpperCase()}</span>;
 }
 
-function AppsBrowser() {
+export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: string; onConnected?: (account: ComposioAccount) => void } = {}) {
   const tx = useUiText();
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(onlyProvider ?? "");
   const [filter, setFilter] = useState<AppFilter>(NO_FILTER);
   const [allCategories, setAllCategories] = useState(false);
   const [tick, setTick] = useState(0);
@@ -100,7 +100,7 @@ function AppsBrowser() {
   const ready = loaded !== null && loaded.key === key;
   const first = ready && !("error" in loaded) ? loaded : null;
   const extra = more !== null && more.key === key ? more : null;
-  const apps = useMemo(() => first ? mergeApps(first.apps, extra?.apps ?? []) : [], [first, extra]);
+  const apps = useMemo(() => first ? mergeApps(first.apps, extra?.apps ?? []).filter(app => !onlyProvider || app.app === onlyProvider) : [], [first, extra, onlyProvider]);
   const nextCursor = first ? (extra ? extra.next : first.page.next_cursor) : null;
 
   const loadMore = async () => {
@@ -143,7 +143,7 @@ function AppsBrowser() {
         if (cancelled) return;
         setAccounts(latest);
         const outcome = outcomeFor(latest, accountId);
-        if (outcome === "connected") { setWaiting(null); toast("App connected."); return; }
+        if (outcome === "connected") { setWaiting(null); toast("App connected."); const account = latest.find(a => a.id === accountId); if (account) onConnected?.(account); return; }
         if (outcome === "failed") { setWaiting(null); setError("The connection did not complete. Remove it below and try again."); return; }
         if (outcome === "gone") { setWaiting(null); setError("That connection is no longer there."); return; }
       } catch (err) {
@@ -155,7 +155,7 @@ function AppsBrowser() {
     };
     timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
     return () => { cancelled = true; clearTimeout(timer); };
-  }, [accountId, expiresIn, toast]);
+  }, [accountId, expiresIn, toast, onConnected]);
 
   const saveKey = async (event: React.FormEvent) => {
     event.preventDefault();

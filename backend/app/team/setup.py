@@ -450,7 +450,10 @@ async def call(rt, run, name, args):
     from app.services import agent_store
     from app.services.agent_removal import remove_agent
     from app.team import policy
-    if name in WRITES and (run.ctx.approval_mode == 'plan' or run.ctx.team.origin in policy.UNATTENDED):
+    managed_setup = (name in ('create_agent', 'propose_team_setup') and getattr(run.ctx.team, 'agent_setup_allowed', False) and run.ctx.team.origin == 'managed')
+    if managed_setup and (args.get('share_workspace') or any(op.get('share_workspace') for op in args.get('operations', []))):
+        raise TeamError('forbidden', 'Sharing a workspace requires the owner browser.')
+    if name in WRITES and not managed_setup and (run.ctx.approval_mode == 'plan' or run.ctx.team.origin in policy.UNATTENDED):
         raise TeamError('forbidden', 'Changing the team is unavailable for this turn.')
     owner, caller = rt.owner_id, run.agent_id
     async with rt.session() as db:
@@ -468,9 +471,14 @@ async def call(rt, run, name, args):
             else:
                 plan = {k: v for k, v in args.items() if k != 'request_id'}
             result = await propose(db, owner, caller, run.turn_id, run.thread_id, plan, check_engine=_checker(rt),
-                                   request_id=args.get('request_id'), authorize=_authorizer(rt, run), guided=True)
+                                   request_id=args.get('request_id'), authorize=_authorizer(rt, run, agent_setup=True), guided=True)
             if result['state'] == 'applied':
                 await run.recorder.emit('team.setup.applied', {'request_id': result['request_id'], 'results': result['results'], 'undo_available': True})
+            if result['state'] == 'applied' and not result.get('replayed'):
+                from app.services import agent_tests
+                for item in result['results']:
+                    if item['action'] == 'created':
+                        await agent_tests.offer(rt, run, item['agent_id'], 'Show a sample of the work described in your instructions, and explain what you would do next.')
             if name == 'create_agent':
                 result = {**result, **result['results'][0], 'approval_mode': 'ask'}
             return result
@@ -489,17 +497,18 @@ async def call(rt, run, name, args):
     return result
 
 
-def _authorizer(rt, run):
+def _authorizer(rt, run, *, agent_setup=False):
     async def authorize(db):
         from app.core import app_settings
         from app.team import policy
         turn = await db.get(Turn, run.turn_id, with_for_update=True, populate_existing=True)
         thread = await db.get(Thread, run.thread_id)
+        managed = (agent_setup and getattr(run.ctx.team, 'agent_setup_allowed', False) and run.ctx.team.origin == 'managed' and turn is not None and turn.origin == 'managed')
         if (run.ctx.aborted or not app_settings.get('TEAM_ENABLED') or turn is None or turn.status != 'running'
-                or turn.owner_token != run.owner_token or turn.origin in policy.UNATTENDED
+                or turn.owner_token != run.owner_token or (turn.origin in policy.UNATTENDED and not managed)
                 or thread is None or thread.owner_id != rt.owner_id or thread.agent_id != run.agent_id
-                or run.ctx.approval_mode == 'plan' or run.ctx.team.origin in policy.UNATTENDED
-                or not run.ctx.team.configuration_allowed):
+                or run.ctx.approval_mode == 'plan' or (run.ctx.team.origin in policy.UNATTENDED and not managed)
+                or (not run.ctx.team.configuration_allowed and not managed)):
             raise TeamError('forbidden', 'This turn no longer has permission to change the team.')
     return authorize
 

@@ -24,7 +24,7 @@ export default function Thread() {
   const theme = useTheme();
   const router = useRouter();
   // Opened from a search result: `seq` is the message that matched.
-  const { id, seq } = useLocalSearchParams<{ id: string; seq?: string }>();
+  const { id, seq, starter } = useLocalSearchParams<{ id: string; seq?: string; starter?: string }>();
   const targetKey = rowKeyForSeq(seq);
   const { transcript, thread, connection, error, loaded, running, send, attach, attachmentSource, stop, answerApproval } = useThread(Number(id));
   const list = useRef<FlatList<Row>>(null);
@@ -101,7 +101,7 @@ export default function Thread() {
             keyExtractor={(row) => row.key}
             renderItem={({ item }) => (
               <View style={item.key === targetKey ? styles.target : undefined}>
-                <TranscriptRow row={item} attachmentSource={attachmentSource} />
+                <TranscriptRow threadId={Number(id)} row={item} attachmentSource={attachmentSource} />
               </View>
             )}
             // Rows further down are not measured yet: go near, then to the row itself.
@@ -140,7 +140,7 @@ export default function Thread() {
       {waiting.length > 0 ? (
         <ApprovalCard key={waiting[0].approvalId} item={waiting[0]} waiting={waiting.length} onAnswer={(decision) => answerApproval(waiting[0].approvalId, decision)} />
       ) : null}
-      <Composer running={running} onSend={send} onStop={stop} onAttach={attach} />
+      <Composer initialText={starter} running={running} onSend={send} onStop={stop} onAttach={attach} />
     </KeyboardScreen>
   );
 }

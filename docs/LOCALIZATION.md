@@ -12,3 +12,9 @@ The native phone's Job cards use the same English fallback catalog snapshot in
 `mobile/src/lib/job-messages.ts`; native language selection is not yet present.
 
 Folder picker and local-browser controls use `frontend/lib/locales/local-capabilities.ts` through the shared English fallback catalog.
+
+
+Guided bot creation and rehearsal controls use
+`frontend/lib/locales/bot-setup.ts` in the shared English fallback catalog.
+The native phone uses the same messages in
+`mobile/src/lib/bot-setup-messages.ts`; native language selection is unchanged.

@@ -223,6 +223,7 @@ async def send_turn(
         return await rt.send_turn(
             thread_id, payload.prompt_text, attachment_ids=payload.attachment_ids, skills=payload.skills,
             configuration_allowed=principal is None or principal.is_admin,
+            agent_setup_allowed=principal is not None and 'manage' in principal.scopes and 'assistant' not in principal.scopes,
         )
     except SkillError as error:
         raise _error(error.status, error.code, error.message)
@@ -430,7 +431,7 @@ async def answer_card(thread_id: int, identifier: str, body: CardAnswer,
     await _thread_or_404(rt, thread_id)
     try:
         return await chat_cards.respond(rt, thread_id, identifier, body.choice, body.connection_id,
-                                        body.timezone, admin=principal.is_admin)
+                                        body.timezone, admin=principal.is_admin, manage='manage' in principal.scopes)
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from None
     except LookupError:

@@ -91,6 +91,8 @@ const stubs = {
   '@/lib/call-card':callHelpers,
   '@/lib/use-i18n':{useT:() => key => translate('en', key)},
   '@/components/AuthGate':{useSession:() => ({session:{scopes:['admin','chat']}})},
+  '@/components/AppsApp': {},
+  './BotTestCard': { BotTestCard: () => { throw new Error('Call cards must not render a bot test'); } },
   './items':{UserMessage:({item}) => createElement('p', {className:'message-bubble'}, item.text)},
   '@/components/ui/Button':{Button:({children, ...props}) => { delete props.variant; delete props.size; return createElement('button', props, children); }},
   '@/components/ui/Dialog':{}, '@/components/LocalApps':{}, '@/lib/local-apps-catalog':{},

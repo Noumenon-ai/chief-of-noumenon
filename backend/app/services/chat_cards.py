@@ -60,9 +60,18 @@ def validate(name, args):
     return args
 
 
-async def provider(db, owner, identifier):
+async def provider(db, owner, identifier, integration="connector"):
     if not isinstance(identifier, str) or not re.fullmatch(r'[a-z0-9_-]{1,200}', identifier) or policy.blocked(identifier):
         raise ValueError('This app is unavailable.')
+    if integration == 'composio':
+        from app import composio_catalog, composio_generic, composio_tools
+        from app.services import composio_service, composio_bridge
+        if not composio_generic.valid_app(identifier) or composio_generic.blocked_app(identifier):
+            raise ValueError('This app is unavailable.')
+        record = await composio_service.load(db, owner)
+        if identifier not in composio_tools.apps() and (not record or not await composio_catalog.is_known(composio_bridge.make_client(record['api_key']), identifier)):
+            raise ValueError('Choose an app from the Composio catalog.')
+        return {'service': identifier, 'displayName': identifier}
     async with await connector.client(db, owner) as client:
         catalog = await client.request('GET', '/v1/providers')
     found = next((p for p in catalog if p['service'] == identifier), None)
@@ -83,8 +92,11 @@ async def suggest(rt, run, name, args):
     args = validate(name, args)
     if run.ctx.aborted or run.ctx.draft_only or run.ctx.media_review_only or not getattr(run.ctx, 'chat_cards_allowed', False):
         raise ValueError('This turn cannot suggest cards.')
+    if name == 'offer_bot_test':
+        from app.services import agent_tests
+        return await agent_tests.offer(rt, run, args['agent_id'], args['sample'], args.get('required_apps', []))
     async with rt.session() as db:
-        app = await provider(db, rt.owner_id, args['provider']) if name == 'suggest_connect' else None
+        app = await provider(db, rt.owner_id, args['provider'], args.get('integration', 'connector')) if name == 'suggest_connect' else None
         await begin_write(db)
         thread = await db.get(Thread, run.thread_id, with_for_update=True)
         if thread is None or thread.owner_id != rt.owner_id or thread.agent_id != run.agent_id:
@@ -98,7 +110,13 @@ async def suggest(rt, run, name, args):
         elif name == 'prepare_call':
             card = {'kind': 'call', **args}
         elif app:
-            card = {'kind': 'connect', 'provider': app['service'], 'name': app['displayName']}
+            target_id = args.get('agent_id', thread.agent_id)
+            if target_id != thread.agent_id:
+                from app.services import agent_tests
+                from app.team import setup
+                await setup._authorizer(rt, run, agent_setup=True)(db)
+                await agent_tests.target(db, rt.owner_id, thread.id, target_id)
+            card = {'kind': 'connect', 'provider': app['service'], 'name': app['displayName'], 'agent_id': target_id, **({'integration': 'composio'} if args.get('integration') == 'composio' else {})}
         else:
             card = {'kind': 'question', **args}
         # Recorder checks the running lease before persistence; no credential fields
@@ -172,7 +190,7 @@ async def welcome(rt):
             return {'thread_id': thread.id}
 
 
-async def respond(rt, thread_id, identifier, choice, connection_id=None, timezone=None, *, admin=False):
+async def respond(rt, thread_id, identifier, choice, connection_id=None, timezone=None, *, admin=False, manage=False):
     from datetime import UTC, datetime
     from zoneinfo import ZoneInfo
     from app.db.models import Routine
@@ -187,7 +205,7 @@ async def respond(rt, thread_id, identifier, choice, connection_id=None, timezon
             if await store.running_turn_id(db, thread_id):
                 raise ValueError('Wait for the bot to finish before answering.')
             kind = card['kind']
-            if kind not in ('question', 'call') and not admin:
+            if kind not in ('question', 'call') and not admin and not (kind == 'connect' and choice == -1 and manage):
                 raise PermissionError('Open this card in your owner browser.')
             if kind == 'question':
                 if choice is None or choice < 0 or choice >= len(card['options']):
@@ -198,13 +216,32 @@ async def respond(rt, thread_id, identifier, choice, connection_id=None, timezon
                     raise ValueError('Choose Done or Didn\'t reach them.')
                 answer = 'Done' if choice == 0 else "Didn't reach them"
             elif kind == 'connect':
-                await provider(db, rt.owner_id, card['provider'])
-                grants = await connector.grants(db, rt.owner_id, thread.agent_id)
-                async with await connector.client(db, rt.owner_id) as client:
-                    accounts = await client.request('GET', '/api/connections')
-                if not any(c['id'] == connection_id and c['service'] == card['provider'] and c.get('status') in ('active', 'added') for c in accounts) or connection_id not in grants:
-                    raise ValueError('Connect this account and save access for this bot first.')
-                answer = f"I connected {card['name']} and saved this bot’s access. Continue my original request."
+                target_id = card.get('agent_id', thread.agent_id)
+                if target_id != thread.agent_id:
+                    from app.services import agent_tests
+                    await agent_tests.target(db, rt.owner_id, thread_id, target_id)
+                if choice == -1:
+                    answer = f"Skipped {card['name']} for bot {target_id}. This app is still missing. Continue setup and report it in the final summary."
+                else:
+                    await provider(db, rt.owner_id, card['provider'], card.get('integration', 'connector'))
+                    if card.get('integration') == 'composio':
+                        from app.services import composio_service, composio_bridge
+                        agent = await db.get(Agent, target_id)
+                        try:
+                            accounts = await composio_service.accounts(db, rt.owner_id, composio_bridge.make_client)
+                        except composio_service.UserError:
+                            raise ValueError('Reconnect this app in the owner browser, then retry.') from None
+                        allowed = (agent.connector_scopes or {}).get(card['provider']) in ('read', 'write') and connection_id in (agent.connector_account_scopes or {}).get(card['provider'], [])
+                        connected = any(c.id == connection_id and c.toolkit == card['provider'] and c.status == 'ACTIVE' for c in accounts)
+                    else:
+                        grants = await connector.grants(db, rt.owner_id, target_id)
+                        async with await connector.client(db, rt.owner_id) as client:
+                            accounts = await client.request('GET', '/api/connections')
+                        allowed = connection_id in grants
+                        connected = any(c['id'] == connection_id and c['service'] == card['provider'] and c.get('status') in ('active', 'added') for c in accounts)
+                    if not allowed or not connected:
+                        raise ValueError('Connect this account and save access for this bot first.')
+                    answer = f"I connected {card['name']} and saved access for bot {target_id}. Continue my original request."
             elif kind == 'welcome':
                 if choice not in (0, 1, 2, -1):
                     raise ValueError('Choose an answer.')
@@ -240,7 +277,7 @@ async def respond(rt, thread_id, identifier, choice, connection_id=None, timezon
         if kind in ('question', 'connect', 'call'):
             # The card answer and new turn are persisted in one transaction. A
             # double tap, reconnect or concurrent request can start only one turn.
-            await rt.send_turn(thread_id, answer, card_answer=(identifier, answer), configuration_allowed=admin)
+            await rt.send_turn(thread_id, answer, card_answer=(identifier, answer), configuration_allowed=admin, **({'agent_setup_allowed': True} if manage else {}))
         else:
             async with rt.session() as db:
                 await begin_write(db)

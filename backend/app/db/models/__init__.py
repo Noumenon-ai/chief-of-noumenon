@@ -55,3 +55,5 @@ __all__ = [
     "Workflow",
     "WorkflowRun",
 ]
+
+from app.db.models.agent_test import AgentTest

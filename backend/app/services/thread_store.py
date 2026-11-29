@@ -531,6 +531,8 @@ async def start_turn(
     origin: str | None = None,
     card_answer: tuple[str, str] | None = None,
     workspace_job_id: int | None = None,
+    agent_test_id: int | None = None,
+    agent_test_change_id: int | None = None,
 ) -> Turn:
     """Start the thread's next turn and store its `turn.started` event.
 
@@ -546,6 +548,9 @@ async def start_turn(
         raise ThreadNotFound(thread_id)
     from app.services import workspace_jobs
     workspace_job = await workspace_jobs.admit(db, thread, workspace_job_id)
+    from app.services import agent_tests
+    agent_test = await agent_tests.admit(db, thread, agent_test_id)
+    await agent_tests.admit_change(db, thread, agent_test_change_id)
     last = (
         await db.execute(select(func.coalesce(func.max(Turn.seq), 0)).where(Turn.thread_id == thread_id))
     ).scalar_one()
@@ -568,6 +573,8 @@ async def start_turn(
     except IntegrityError as exc:
         await db.rollback()
         raise ThreadBusy(thread_id) from exc
+    if agent_test is not None:
+        agent_test.turn_id = turn.id
     if thread.title is None:
         thread.title = make_title(workspace_job.goal if workspace_job is not None else prompt_text) or None
     if workspace_job is not None:

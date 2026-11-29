@@ -46,8 +46,8 @@ def routine_info(row):
 
 def capabilities():
     return {'available': ['create and edit team agents', 'profile and default model changes', 'delegation and follow-up',
-                          'rooms and job-thread housekeeping', 'routine schedules, pause, resume and run now', 'saved skill authoring', 'conversation search'],
-            'requires_settings': {'connections': 'App connections need a separate integration; chat cannot provision credentials or app-event subscriptions.',
+                          'rooms and job-thread housekeeping', 'routine schedules, pause, resume and run now', 'saved skill authoring', 'conversation search', 'specialist connect cards and read-only test offers'],
+            'requires_settings': {'connections': 'Use suggest_connect with the specialist agent_id for missing apps; the owner connects or skips on the existing card. Only the owner saves app grants. Chat cannot provision credentials or app-event subscriptions.',
                                   'computers': 'Allocate or remove a computer in Agent settings. Computer actions use existing approved tools.',
                                   'lead_role': 'Only the person chooses the team lead and coordinated agents in Agent settings.'},
             'unavailable': ['app-event and limit-reset triggers', 'voice settings and voice notes', 'shared team memory catalog', 'arbitrary MCP server installation'],

@@ -145,6 +145,7 @@ export function ChatApp() {
   const { session } = useSession();
   const [jobStartOpen, setJobStartOpen] = useState(false);
   const admin = session?.scopes.includes("admin") === true;
+  const manageBots = admin || session?.scopes.includes("manage") === true;
   const canReadFiles = admin || session?.scopes.includes("files") === true;
 
   const [gate, setGate] = useState<Gate>({ phase: "loading" });
@@ -210,7 +211,7 @@ export function ChatApp() {
     }
   }, [params, router]);
   const [deleteAgentTarget, setDeleteAgentTarget] = useState<Agent | null>(null);
-  // The Agents panel opened from New agent starts on the form.
+  // Add bot opens the chooser; each choice continues the existing setup flow.
   const [agentsCreate, setAgentsCreate] = useState(false);
   const [routinesShown, showRoutines] = useState(false);
   const [plannerShown, showPlanner] = useState(false);
@@ -1045,7 +1046,7 @@ export function ChatApp() {
     rows: todaySnapshot.items,
   } : null;
 
-  const onNewAgent = admin && agents !== null ? () => { setEditAgent(null); setDeleteAgentTarget(null); setAgentsCreate(true); setAgentsOpen(true); } : undefined;
+  const onNewAgent = manageBots && agents !== null ? () => { setEditAgent(null); setDeleteAgentTarget(null); setAgentsCreate(true); setAgentsOpen(true); } : undefined;
   const onEditAgent = session?.scopes.includes("admin") ? (agent: Agent) => { setEditAgent(agent); setDeleteAgentTarget(null); setAgentsCreate(false); setAgentsOpen(true); } : undefined;
   const onDeleteAgent = admin && agents !== null ? (agent: Agent) => { setEditAgent(null); setAgentsCreate(false); setDeleteAgentTarget(agent); setAgentsOpen(true); } : undefined;
   const [computerChoices, setComputerChoices] = useState<Record<number, boolean>>({});
@@ -1229,7 +1230,7 @@ export function ChatApp() {
         {t("shell.skip")}
       </a>
       {ready && <CommandPalette agents={agents} threads={threads} onNewChat={startChat} />}
-      {!admin && (agentsOpen || routinesOpen || plannerOpen || ["usage", "skills", "computer"].includes(panel ?? "")) && <Dialog open title={t("computer.only")} onOpenChange={() => { setAgentsOpen(false); setRoutinesOpen(false); setPlannerOpen(false); setPanel(null); }}><p>{t("computer.only")}</p></Dialog>}
+      {!admin && ((!manageBots && agentsOpen) || routinesOpen || plannerOpen || ["usage", "skills", "computer"].includes(panel ?? "")) && <Dialog open title={t("computer.only")} onOpenChange={() => { setAgentsOpen(false); setRoutinesOpen(false); setPlannerOpen(false); setPanel(null); }}><p>{t("computer.only")}</p></Dialog>}
       <BotRail onNewAgent={onNewAgent} onEditAgent={onEditAgent} onDeleteAgent={onDeleteAgent} agents={agents} threads={threads} selected={threadAgent?.id ?? startingAgent?.id ?? null} snapshots={railSnapshots} onNew={startChat} leadAgentId={teamState?.team?.lead_agent_id ?? null} />
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} label={t("header.allTools")}>{sidebar}</Drawer>
       <div className="control-chat relative flex min-w-0 flex-1 flex-col">
@@ -1307,10 +1308,10 @@ export function ChatApp() {
       {admin && workflowsOpen && agents !== null && (
         <WorkflowsPanel agents={agents} engines={engines ?? []} onClose={() => setWorkflowsOpen(false)} />
       )}
-      {admin && agentsOpen && agents !== null && (
+      {manageBots && agentsOpen && agents !== null && (
         <AgentsPanel
           agents={agents}
-          startCreating={agentsCreate}
+          startCreating={agentsCreate || params.get("setup") === "describe"}
           initialEditAgent={editAgent}
           onSetupChat={id => {
             setAgentTick(value => value + 1);

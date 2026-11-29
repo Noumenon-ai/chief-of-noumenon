@@ -6,6 +6,7 @@ import { MAX_ATTACHMENTS, type Attachment } from '@/lib/attachments';
 import { radius, touch, useStyles, useTheme, type Palette } from '@/lib/theme';
 
 type Props = {
+  initialText?: string;
   running: boolean;
   onSend: (text: string, attachmentIds: string[]) => Promise<boolean>;
   onStop: () => Promise<void>;
@@ -17,10 +18,10 @@ type Props = {
   maxLength?: number;
 };
 
-export function Composer({ running, onSend, onStop, onAttach, mentions = [], maxLength = 20_000 }: Props) {
+export function Composer({ initialText = "", running, onSend, onStop, onAttach, mentions = [], maxLength = 20_000 }: Props) {
   const styles = useStyles(createStyles);
   const theme = useTheme();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialText);
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [attached, setAttached] = useState<Attachment[]>([]);

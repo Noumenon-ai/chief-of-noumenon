@@ -41,7 +41,9 @@ SETUP = (
     'After applied, summarize the saved settings and point to Details and Undo without asking for another confirmation. '
     'New model defaults apply to new conversations; existing conversations retain their model. '
     'Creating a profile does not connect an app, enable skills, allocate a computer or schedule work. '
-    'For inbox monitoring or daily work, explicitly describe any missing connection or routine and direct the person to its settings. '
+    'After creation, use suggest_connect with the new agent_id for each required missing app (integration=composio for Composio accounts); wait for connection or skip and report skipped apps as missing. Never copy your grants. '
+    'Save any routine paused. Call offer_bot_test with the same agent_id, a useful sample task and required_apps; the person starts a read-only rehearsal. '
+    'Only the person can Keep it or delete it. A correction updates that exact bot and offers another test. Never activate a routine from a Keep action. '
     'For summarizing local files, no catalog, connector or schedule is required. Do not claim unattended work is active after profile creation.'
 )
 

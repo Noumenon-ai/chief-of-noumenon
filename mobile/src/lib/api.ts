@@ -1,3 +1,4 @@
+import type { BotTest, SetupTeam, BotTemplate } from "./bot-tests";
 import type { WorkspaceJob } from "./jobs";
 // The authenticated calls the chat screens make, as a paired chat-scope device (docs/AUTH.md).
 // Responses are decoded tolerantly: only the fields the app uses are named, unknown ones are ignored.
@@ -119,6 +120,12 @@ export function createApi(session: Session, options: { onRevoked?: () => void; f
 
   return {
     session,
+    setupTeam: () => request<SetupTeam>('GET', '/team'),
+    botTemplates: () => request<{ templates: BotTemplate[] }>('GET', '/templates'),
+    botTest: (id: number) => request<BotTest>('GET', `/agent-tests/${id}`),
+    botTestStatus: (id: number) => request<BotTest | null>('GET', `/agent-tests/agent/${id}`),
+    answerBotTest: (id: number, action: 'run' | 'keep' | 'change', body = {}) => request<BotTest>('POST', `/agent-tests/${id}/${action}`, body),
+    answerChatCard: (threadId: number, id: string, choice: number) => request('POST', `/threads/${threadId}/cards/${id}`, { choice }),
     listJobs: (threadId: number) => request<WorkspaceJob[]>('GET', `/jobs?thread_id=${threadId}&limit=100`),
     answerJob: (id: number, action: 'approve' | 'change' | 'cancel', correction?: string) =>
       request<WorkspaceJob>('POST', `/jobs/${id}/${action}`, action === 'change' ? { correction } : {}),

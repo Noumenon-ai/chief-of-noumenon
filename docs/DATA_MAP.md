@@ -69,3 +69,19 @@ conversation history under the existing history retention/export controls.
 Engine replay reads at most the latest 2,000 events and labels omitted older
 history; full transcript access and exports retain their existing scope. Note-file searches
 and note loading run outside the request event loop, as does connector cleaning.
+
+
+Guided bot tests store `agent_test` rows in the main database: owner and bot IDs,
+lead conversation ID, bounded suggested/accepted sample task, required and
+missing app provider IDs, a settings revision hash, test conversation and turn
+IDs, review status and creation/completion times. Test answers remain in the
+ordinary turn/event history; result cards contain the test and bot IDs. Connect cards also identify the
+local connector or Composio integration, without account credentials. No
+credentials or copied app grants are stored in a test. A correction is a normal
+person message in the lead conversation. Test prompts and results are sent to
+the chosen engine under the normal conversation rules. Startup reconciliation
+settles saved turns without rerunning them. Deleting the bot or either linked
+conversation cascades its test rows; deleting a bot keeps its conversations and
+card history under the existing retention/export lifecycle. Backups retain
+their own copies. Keep records readiness only; routine activation remains a
+separate routine write.

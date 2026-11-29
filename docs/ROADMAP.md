@@ -42,10 +42,13 @@ and live-provider/packaged qualification remain open. See [memory](MEMORY.md).
 
 ### P1 ;  Qualify guided agent setup by chatting
 
-The discoverable create-by-chat entry, clarification, exact engine/model
-discovery, applied details and safe Undo are implemented for Claude and Codex.
-Codex has a recorded live create/correct/Undo run. Qualify Claude, PostgreSQL
-and packaged artifacts; separately verify long Codex delegation and resume.
+The Add bot chooser, clarification, exact engine/model discovery, app connect/skip
+cards, single-turn read-only tests, person-only Keep/Change/Delete, test status,
+applied details and safe Undo are implemented for Claude and Codex. Web and
+native phone use the existing creation path and paired-device scopes.
+Codex has a recorded live create/correct/Undo run. Guided setup has 320 passing
+PostgreSQL checks and a reversible migration check. Qualify live Claude and
+packaged artifacts; separately verify long Codex delegation and resume.
 See [chat management](CHAT_MANAGEMENT.md).
 
 ### P1 ;  Connect calendar, email and a useful daily view

@@ -121,3 +121,6 @@ router.include_router(folders_router)
 
 from app.routers.local_browser_settings import router as local_browser_settings_router
 router.include_router(local_browser_settings_router)
+
+from app.routers.agent_tests import router as agent_tests_router
+router.include_router(agent_tests_router)

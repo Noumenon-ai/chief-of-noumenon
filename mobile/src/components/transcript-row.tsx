@@ -1,5 +1,6 @@
 import { Image, type ImageSourcePropType, StyleSheet, View } from 'react-native';
 
+import { BotTestCard } from '@/components/bot-test-card';
 import { Text } from '@/components/text';
 import { Markdown } from '@/components/markdown';
 import type { Attachment } from '@/lib/attachments';
@@ -20,6 +21,7 @@ const TOOL_MARKS: Record<string, string> = { running: '…', done: '✓', error:
 
 type Props = {
   row: Row;
+  threadId?: number;
   /** Where an attached image is loaded from (it needs the bearer token); left out, images show as file chips. */
   attachmentSource?: (attachmentId: string) => ImageSourcePropType | undefined;
 };
@@ -42,9 +44,11 @@ function Attachments({ files, source }: { files: Attachment[]; source: Props['at
   );
 }
 
-export function TranscriptRow({ row, attachmentSource }: Props) {
+export function TranscriptRow({ row, attachmentSource, threadId }: Props) {
   const styles = useStyles(createStyles);
   switch (row.kind) {
+    case 'chat_card':
+      return <BotTestCard card={row} threadId={threadId} />;
     case 'user':
       return (
         <View style={[styles.bubble, styles.user]}>

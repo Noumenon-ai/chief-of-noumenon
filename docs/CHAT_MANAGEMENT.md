@@ -60,7 +60,7 @@ Plan mode, unattended origins and chat-only paired-device sessions cannot use co
 
 This is source implementation, not a claim of full parity or installer availability. These controls still require separate work:
 
-- Connected-account setup, secure credential/sign-in requests, app-event subscriptions, and limit-reset triggers.
+- App-event subscriptions and limit-reset triggers. Guided app connection uses the existing credential-free connect cards described below.
 - Chat-based computer allocation/selection, shared-computer administration and arbitrary MCP-server installation. Existing approved computer execution remains separate.
 - Room reconfiguration through chat, general start-thread/attachment management, voice notes and voice preferences.
 - Shared team-memory editing and a reusable team/role library.
@@ -70,3 +70,60 @@ This is source implementation, not a claim of full parity or installer availabil
 Deterministic verification covers setup receipts, origin/approval restrictions, current-turn validation, profile corrections, routines, Codex MCP transport and compatible computer turns. `scripts/smoke-agent-setup.py` launches a fresh server/database and Chrome to check role creation/settings, coordination selection, demotion/promotion, the unsent starter and phone layout. Build `frontend/out` first; the test never uses the person's live agents.
 
 Source verification on 2026-10-24: 347 backend checks passed across team, agent/routine routes, Codex/computer integration and authentication; focused follow-up tests cover skill authoring, privileged-field refusal, stale routines, redaction and promoted-agent Undo. All 219 frontend tests and TypeScript checks passed. The isolated Chrome smoke test passed. A real Codex CLI 0.164.0 completed clarification → create → correction of the same persisted agent → Undo, with local host tools disabled. Real-Claude testing was unavailable because the CLI was signed out. The static production build passed using webpack; Turbopack could not open its worker port in this environment. No packaged installer or PostgreSQL multi-backend run was verified.
+
+## Describe, connect and test a bot
+
+**Add bot** in the sidebar or phone rail opens **Describe it**, **Start from a
+template**, and **Fill in a form**. Describe it opens the current lead's
+conversation with an editable, unsent starter. The welcome card offers the same
+entry. Claude or Codex must be installed, signed in and able to use team tools;
+otherwise the chooser explains the missing lead/engine and offers the form.
+Templates and the form still use the existing agent creation API.
+
+After `create_agent` or `propose_team_setup` creates a specialist, a Test run
+card remains in the lead conversation. The lead can refine its sample with
+`offer_bot_test(agent_id, sample, required_apps)`. For required apps it uses
+`suggest_connect(provider, agent_id, integration)` to show the existing connection card for
+that specialist. `integration` defaults to the local connector; `composio` reuses
+the existing optional Composio connection UI and exact account grants. The owner connects through the existing app sign-in flow and
+saves that bot's grant, or chooses **Skip this app**. Both answers continue the
+lead conversation. Nothing copies the lead's grants or asks for credentials in
+chat. Missing grants, including skipped apps, are reported in the test result.
+
+**Test run** accepts the suggested sample or a typed replacement. It creates a
+new conversation for the specialist and admits exactly one turn in plan mode,
+regardless of the bot's normal approval mode. File writes and connected-app
+writes are refused; reads use the normal approval gates. A test cannot fall
+back to an engine without plan support, start another turn in the same test
+conversation, or use team configuration tools. Its answer and description of
+what it would have done appear in a result card in the lead conversation.
+
+- **Keep it** records the bot as ready after a successful test of its current
+  settings. It does not run the bot or activate any routine. Paused routines
+  offer a separate **Turn on routine** action; doing nothing or **Not now**
+  leaves them off.
+- **Change something** sends the correction and the existing bot ID to the
+  lead. The lead updates that same bot using its current revision and offers
+  another test. If the lead is busy, the correction remains retryable.
+- **Delete it** asks the owner to confirm and uses the existing bot deletion
+  endpoint. Its conversations remain; its notes, skills and computer follow
+  the existing deletion lifecycle.
+
+A bot can still be used manually before testing. Settings show **Not tested
+yet**, or **Tested**, the last test time and its conversation link. A completed
+failed test is still a test; it cannot be kept as ready.
+
+Paired devices with `manage` (Chat, files and agents) can create and correct
+specialists through the existing lead tools, test them and keep them. This is a
+narrow exception to restricted-origin configuration: it cannot share a chosen
+workspace, assign a lead, grant apps, create rooms through chat, change approval
+settings or activate routines. Chat-only devices see the test cards but cannot
+use their management actions. The native phone offers the chooser, editable
+starter, templates, test cards and test status; app grants, routine activation
+and deletion continue to require the owner browser. Assistant tokens cannot
+start/keep tests or answer these cards. No model tool can keep a bot.
+
+Test admission and result settlement are durable and idempotent. After a
+restart, unfinished runs are settled from their saved turn; no test is replayed
+automatically. Keep refuses settings changed since the test. The review state
+is local database data, described in [DATA_MAP](DATA_MAP.md).

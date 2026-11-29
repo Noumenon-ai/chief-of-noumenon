@@ -9,6 +9,13 @@ platform and release qualification limits.
 
 ## Agent workspace
 
+- **Describe and test a bot.** Add bot offers description, templates and the
+  existing form. A capable Claude or Codex lead creates the bot, offers app
+  connections scoped to that bot, and a single read-only test before owner
+  review. Keep leaves routines paused until separately enabled; corrections
+  update the same bot. Web and native phone cards respect paired-device scopes.
+  Settings link to the last test. See [chat management](CHAT_MANAGEMENT.md).
+
 - **Work folders.** Owner-only folder browsing, search, breadcrumbs, recent
   folders and new-folder creation share the agent API and sandbox’s protected
   folder policy. Review access before selecting; existing conversations keep

@@ -43,6 +43,8 @@ import { TemplateSkillChoices, TemplatesGallery } from "./TemplatesGallery";
 import { installTemplateSkills, skillInstallNotice, uniqueAgentName, type AgentTemplate } from "@/lib/templates";
 import { useSession } from "@/components/AuthGate";
 import { collaboration, type TeamState } from "@/lib/collaboration";
+import { BotCreationChooser } from "./BotCreationChooser";
+import { BotTestStatus } from "./BotTestCard";
 import { AgentSetupEntry } from "./AgentSetupEntry";
 import { SkillsPanel } from "./SkillsPanel";
 import { useT } from "@/lib/use-i18n";
@@ -223,7 +225,7 @@ export function AgentsPanel({
   onSetupChat?: (id: number) => void;
   initialEditAgent?: Agent | null;
   onClose: () => void;
-  // Open straight on the new-agent form (the sidebar's New agent button).
+  // Open the creation chooser from the sidebar or phone rail.
   startCreating?: boolean;
   // Open with the delete confirmation for an agent selected from the sidebar.
   initialDeleteAgent?: Agent | null;
@@ -235,10 +237,11 @@ export function AgentsPanel({
 }) {
   const tx = useUiText();
   // The template browser, and the template (with the suggested skills still ticked) the form was filled from.
+  const [choosing, setChoosing] = useState(startCreating);
   const [gallery, setGallery] = useState(false);
   const [fromTemplate, setFromTemplate] = useState<{ template: AgentTemplate; skills: string[] } | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(() => initialEditAgent ? toDraft(initialEditAgent) : startCreating ? EMPTY : null);
-  const [originalDraft, setOriginalDraft] = useState<Draft | null>(() => initialEditAgent ? toDraft(initialEditAgent) : startCreating ? EMPTY : null);
+  const [draft, setDraft] = useState<Draft | null>(() => initialEditAgent ? toDraft(initialEditAgent) : null);
+  const [originalDraft, setOriginalDraft] = useState<Draft | null>(() => initialEditAgent ? toDraft(initialEditAgent) : null);
   const [editorSection, setEditorSection] = useState<EditorSection>("basics");
   const [notes, setNotes] = useState<NotesState | null>(null);
   const [exporting, setExporting] = useState<ExportState | null>(null);
@@ -323,11 +326,12 @@ export function AgentsPanel({
   const save = () => {
     if (!draft || draft.name.trim() === "") return;
     const input = toInput(draft);
+    if (!admin) { delete input.workspace_path; delete input.connector_scopes; delete input.connector_account_scopes; delete input.local_browser_enabled; }
     let created: Agent | null = null;
     if (draft.id === null && fromTemplate) return createFromTemplate(input, fromTemplate);
     run(
       async () => {
-        const agent = draft.id === null ? await api.createAgent({ ...input, make_lead: isLead }) : await api.updateAgent(draft.id, { ...input, ...(roleChoice?.id === draft.id ? { make_lead: isLead } : {}) });
+        const agent = draft.id === null ? await api.createAgent({ ...input, ...(admin ? { make_lead: isLead } : {}) }) : await api.updateAgent(draft.id, { ...input, ...(admin && roleChoice?.id === draft.id ? { make_lead: isLead } : {}) });
         if (draft.id === null) created = agent;
         // Creation is already saved; subsequent coordination errors must not create another agent on retry.
         const savedDraft = toDraft(agent);
@@ -359,7 +363,7 @@ export function AgentsPanel({
     setBusy(true);
     setError(null);
     try {
-      const agent = await api.createAgent({ ...input, make_lead: isLead });
+      const agent = await api.createAgent({ ...input, ...(admin ? { make_lead: isLead } : {}) });
       const savedDraft = toDraft(agent);
       setDraft(savedDraft);
       setOriginalDraft(savedDraft);
@@ -370,7 +374,7 @@ export function AgentsPanel({
         else if (team?.agents.some(member => member.id === Number(id))) await collaboration.removeMember(Number(id));
       }
       setTeam(await collaboration.team());
-      const chosen = source.template.skills.filter((skill) => source.skills.includes(skill.name));
+      const chosen = admin ? source.template.skills.filter((skill) => source.skills.includes(skill.name)) : [];
       const notice = skillInstallNotice(await installTemplateSkills(agent.id, source.template.id, chosen, api.installTemplateSkill));
       setDraft(null);
       setFromTemplate(null);
@@ -646,10 +650,10 @@ export function AgentsPanel({
   const editorDirty = draft !== null && (
     (originalDraft !== null && draftSignature(draft) !== draftSignature(originalDraft)) || leadDirty || membersDirty || templateSkillsDirty
   );
-  const availableApprovalModes = approvalModesForProvider(draft?.provider);
+  const availableApprovalModes = approvalModesForProvider(draft?.provider).filter(mode => admin || ["ask", "plan"].includes(mode.value));
   const modeInfo = availableApprovalModes.find((m) => m.value === draft?.approval_mode);
-  const canEditConnectedApps = draft !== null && draft.id !== null && supportsConnectedApps(draft.provider);
-  const heading = draft
+  const canEditConnectedApps = admin && draft !== null && draft.id !== null && supportsConnectedApps(draft.provider);
+  const heading = choosing ? t("rail.addBot") : draft
     ? draft.id === null
       ? fromTemplate ? `${tx("New bot")} · ${fromTemplate.template.name}` : tx("New bot")
       : tx("Edit bot")
@@ -723,7 +727,7 @@ export function AgentsPanel({
       open
       onOpenChange={(open) => { if (!open) requestClose(true); }}
       title={heading}
-      size={draft || gallery ? "lg" : "wide"}
+      size={choosing ? "sm" : draft || gallery ? "lg" : "wide"}
       footer={draft ? (
         <AgentEditorFooter
           dirty={editorDirty}
@@ -744,7 +748,7 @@ export function AgentsPanel({
             </p>
           )}
 
-          {draft ? (
+          {choosing ? <BotCreationChooser agents={agents} engines={engines} onDescribe={onSetupChat} onTemplate={() => { setChoosing(false); setGallery(true); }} onForm={() => { setChoosing(false); openDraft({ ...EMPTY }); }} /> : draft ? (
             <form
               id="agent-editor-form"
               className="flex min-h-[min(28rem,calc(85dvh-8rem))] flex-col"
@@ -818,9 +822,10 @@ export function AgentsPanel({
                         className={`${FIELD} mt-1 resize-y`}
                       />
                     </label>
-                    <FolderPicker value={draft.workspace_path} mode={draft.approval_mode} onChange={workspace_path => setDraft({ ...draft, workspace_path })} />
-                    <LocalBrowserSettings agentId={draft.id} provider={draft.provider} enabled={draft.local_browser_enabled} onChange={local_browser_enabled => setDraft({ ...draft, local_browser_enabled })} />
-                    {draft.id === null && fromTemplate && fromTemplate.template.skills.length > 0 && (
+                    {draft.id !== null && <BotTestStatus agentId={draft.id} />}
+                    {admin && <FolderPicker value={draft.workspace_path} mode={draft.approval_mode} onChange={workspace_path => setDraft({ ...draft, workspace_path })} />}
+                    {admin && <LocalBrowserSettings agentId={draft.id} provider={draft.provider} enabled={draft.local_browser_enabled} onChange={local_browser_enabled => setDraft({ ...draft, local_browser_enabled })} />}
+                    {admin && draft.id === null && fromTemplate && fromTemplate.template.skills.length > 0 && (
                       <TemplateSkillChoices
                         skills={fromTemplate.template.skills}
                         chosen={fromTemplate.skills}
@@ -1249,7 +1254,7 @@ export function AgentsPanel({
             <>
               <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <div className="flex shrink-0 items-center gap-3">
-                  <Button variant="primary" onClick={() => openDraft({ ...EMPTY })}>
+                  <Button variant="primary" onClick={() => setChoosing(true)}>
                     {t("sidebar.newAgent")}
                   </Button>
                   {onSetupChat && admin && (

@@ -2,10 +2,10 @@
 from dataclasses import dataclass
 
 
-# Origins that no person is watching: they may not create agents or rooms.
-UNATTENDED = ('outside', 'webhook', 'routine', 'harness', 'restricted')
+# Origins without general configuration authority. Managed setup has a narrow exception below.
+UNATTENDED = ('outside', 'webhook', 'routine', 'harness', 'restricted', 'managed')
 # Least to most trusted-away; a room turn takes the strictest origin it read.
-_RANK = ('person', 'restricted', 'harness', 'routine', 'webhook', 'outside')
+_RANK = ('person', 'managed', 'restricted', 'harness', 'routine', 'webhook', 'outside')
 
 
 def strictest(origins):
@@ -23,6 +23,7 @@ class TurnTeam:
     depth: int = 0
     delegation_enabled: bool = True
     configuration_allowed: bool = True
+    agent_setup_allowed: bool = False
 
 
 def automatic(tool, mode, team, arguments):
@@ -33,7 +34,7 @@ def automatic(tool, mode, team, arguments):
     name = tool.removeprefix('mcp__team__')
     from app.services import pdf_contract, chat_cards
     if name in chat_cards.TOOLS:
-        if team.origin != 'person':
+        if team.origin not in ('person', 'managed'):
             return 'denied', 'outside_origin'
         try:
             chat_cards.validate(name, arguments)
@@ -62,6 +63,11 @@ def automatic(tool, mode, team, arguments):
         if team.origin != 'person':
             return 'denied', 'outside_origin'
         return 'allowed', 'team_read'
+    managed_setup = team.agent_setup_allowed and team.origin == 'managed' and name in ('create_agent', 'propose_team_setup')
+    if managed_setup:
+        if mode == 'plan':
+            return 'denied', 'plan_mode'
+        return ('allowed', 'team_policy') if team.is_lead and team.lead_auto else None
     if not team.configuration_allowed and name in ('create_agent', 'create_room', 'propose_team_setup', 'propose_bot_deletion',
                                                   'propose_profile', 'propose_model', 'create_routine', 'manage_routine', 'skill_manage', 'close_thread'):
         return 'denied', 'admin_scope_required'

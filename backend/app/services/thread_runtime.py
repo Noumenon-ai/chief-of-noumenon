@@ -861,6 +861,9 @@ class ThreadRuntime:
         internal: bool = False,
         card_answer: tuple[str, str] | None = None,
         workspace_job_id: int | None = None,
+        agent_test_id: int | None = None,
+        agent_test_change_id: int | None = None,
+        agent_setup_allowed: bool = False,
     ) -> store.Turn:
         """Start a turn and run it in the background. Raises ThreadNotFound,
         UnknownProvider, SessionBroken, ProviderUnavailable, ThreadBusy (a
@@ -876,7 +879,10 @@ class ThreadRuntime:
         replaces the approval timeout setting for this turn's approvals."""
         if not configuration_allowed:
             from app.team.policy import strictest
-            team_origin = strictest([team_origin, 'restricted'])
+            team_origin = 'managed' if agent_setup_allowed and team_origin == 'person' else strictest([team_origin, 'restricted'])
+        if agent_test_id is not None:
+            approval_mode, configuration_allowed, agent_setup_allowed = 'plan', False, False
+            team_origin = 'restricted'
         if self._closing:
             raise ProviderUnavailable("The app is shutting down; send this again after it restarts.")
         async with self.session() as db:
@@ -888,6 +894,8 @@ class ThreadRuntime:
         adapter = self.adapters.get(thread.provider)
         if adapter is None:
             raise UnknownProvider(thread.provider)
+        if agent_test_id is not None and not capabilities_of(adapter).plan:
+            raise ProviderUnavailable('This engine cannot enforce read-only plan mode.')
         if thread.session_state == "broken":
             raise SessionBroken(thread_id)
         prompt_text, removed_credentials = await asyncio.to_thread(agent_memory.redact_secrets, prompt_text)
@@ -954,6 +962,8 @@ class ThreadRuntime:
                 origin=team_origin,
                 card_answer=card_answer,
                 workspace_job_id=workspace_job_id,
+                agent_test_id=agent_test_id,
+                agent_test_change_id=agent_test_change_id,
             )
         if chosen_skills:
             async with self.session() as db:
@@ -1045,7 +1055,7 @@ class ThreadRuntime:
             else (agent.approval_mode if agent is not None else None),
             engine_config=config,
         )
-        ctx.chat_cards_allowed = agent is not None and team_origin == "person" and not draft_only and app_settings.get("LOCAL_TOOLS_ENABLED")
+        ctx.chat_cards_allowed = agent is not None and team_origin in ("person", "managed") and not draft_only and app_settings.get("LOCAL_TOOLS_ENABLED")
         if ctx.chat_cards_allowed:
             from app.services.chat_card_schema import NOTE
             ctx.instructions = (ctx.instructions or "") + "\n" + NOTE
@@ -1061,7 +1071,7 @@ class ThreadRuntime:
             agent_id=agent.id if agent is not None else None,
             approval_timeout=approval_timeout,
             engine_id=thread.provider,
-            fallback=None if draft_only or workspace_job_id is not None else _fallback_of(agent, thread.provider),
+            fallback=None if draft_only or workspace_job_id is not None or agent_test_id is not None else _fallback_of(agent, thread.provider),
             continues=turn.seq > 1,
             prompt_text=prompt_text,
             log_memory=not draft_only and agent is not None and agent.memory_enabled,
@@ -1083,7 +1093,7 @@ class ThreadRuntime:
             if team is not None and team.owner_id == self.owner_id:
                 ctx.team = TurnTeam(team.id, agent.id, team.lead_agent_id == agent.id,
                                     app_settings.get("TEAM_LEAD_AUTO"), origin=team_origin,
-                                    delegation_enabled=agent.delegation_enabled, configuration_allowed=configuration_allowed)
+                                    delegation_enabled=agent.delegation_enabled, configuration_allowed=configuration_allowed, agent_setup_allowed=agent_setup_allowed)
                 from app.team import prompt as team_prompt
                 async with self.session() as db:
                     intro = await team_prompt.build(db, team=team, agent=agent, owner_id=self.owner_id)
@@ -1536,6 +1546,8 @@ class ThreadRuntime:
             from app.services import workspace_jobs
             try:
                 await workspace_jobs.after_turn(self, run.turn_id)
+                from app.services import agent_tests
+                await agent_tests.after_turn(self, run.turn_id)
             except Exception as exc:  # noqa: BLE001
                 # The scheduler retries result settlement. Preserve ordinary
                 # turn logging and notifications even if checkpoint IO fails.

@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-r
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 
+import { BotTestStatus } from '@/components/bot-test-card';
 import { Avatar } from '@/components/avatar';
 import { Button, Field, FormInput, PickerField, RadioGroup, SectionTitle, SwitchRow, type Option } from '@/components/form';
 import { KeyboardScreen } from '@/components/keyboard-screen';
@@ -37,7 +38,7 @@ const NONE = '__none__';
 // make an agent that asks first or only plans; "Accept edits", the workspace folder, connected apps and the lead role
 // stay in the web app, and the server refuses them from a phone.
 export default function AgentEditor() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, template } = useLocalSearchParams<{ id: string; template?: string }>();
   const creating = id === 'new';
   const api = useApi();
   const router = useRouter();
@@ -63,6 +64,10 @@ export default function AgentEditor() {
         const [list, agent] = await Promise.all([api.listEngines(), creating ? null : api.getAgent(Number(id))]);
         if (cancelled) return;
         setEngines(list);
+        if (creating && template) {
+          const chosen = (await api.botTemplates()).templates.find(item => item.id === template && item.available);
+          if (!cancelled && chosen) setDraft(current => ({ ...current, name: chosen.name, title: chosen.role, description: chosen.description, instructions: chosen.instructions }));
+        }
         if (agent) {
           const next = draftFromAgent(agent);
           setOriginal(next);
@@ -83,7 +88,7 @@ export default function AgentEditor() {
     return () => {
       cancelled = true;
     };
-  }, [api, allowed, creating, id]);
+  }, [api, allowed, creating, id, template]);
 
   const dirty = original !== null && isDirty(draft, original);
   // Leaving with unsaved changes asks first. While a save runs nothing is held back, so going back after it is not asked.
@@ -218,6 +223,7 @@ export default function AgentEditor() {
           <FormInput accessibilityLabel="Instructions" value={draft.instructions} onChangeText={(text) => set('instructions', text)} lines={8} invalid={instructionBytes > INSTRUCTIONS_MAX_BYTES} />
         </Field>
 
+        {!creating && <BotTestStatus agentId={Number(id)} />}
         <SectionTitle>Model</SectionTitle>
         <Field label="Engine" helper={noteForEngine ?? undefined}>
           <PickerField

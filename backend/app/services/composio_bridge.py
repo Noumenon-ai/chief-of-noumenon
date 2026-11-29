@@ -335,6 +335,8 @@ class ComposioBridge:
         from app.db.models import Approval
         from sqlalchemy import select
         write = is_action(name, args)
+        if write and self.run.ctx.approval_mode == 'plan':
+            return {'error': 'Connected-app writes are refused in plan mode.', 'code': 'not_allowed'}
         if not write:
             return await self._execute_with_receipt(name, args)
         identity = {"legacy_tool": name, "arguments": args}

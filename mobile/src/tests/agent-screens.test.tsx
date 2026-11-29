@@ -17,7 +17,9 @@ let mockScopes: string[] = ['chat', 'manage'];
 let mockPrevent: { active: boolean; callback?: (options: { repeat: () => void }) => void } = { active: false };
 
 const mockApi = {
+  setupTeam: jest.fn(),
   listAgents: jest.fn(),
+  botTestStatus: jest.fn().mockResolvedValue(null),
   getAgent: jest.fn(),
   createAgent: jest.fn(),
   updateAgent: jest.fn(),
@@ -71,6 +73,7 @@ beforeEach(() => {
   mockParams = { id: 'new' };
   mockScopes = ['chat', 'manage'];
   mockPrevent = { active: false };
+  mockApi.setupTeam.mockResolvedValue({ enabled: true, team: null, lead_ready: { ok: false } });
   mockApi.listAgents.mockResolvedValue([]);
   mockApi.listEngines.mockResolvedValue(readEngines(engines));
   mockApi.createAgent.mockResolvedValue(agent(9, 'Ada'));
@@ -94,7 +97,10 @@ describe('Agents list', () => {
     expect(screen.getByText('Accept edits · Archived')).toBeTruthy();
     await fireEvent.press(screen.getByLabelText('Edit Reviewer'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/agents/[id]', params: { id: '4' } });
-    await fireEvent.press(screen.getByText('New agent'));
+    await fireEvent.press(screen.getByText('Add bot'));
+    expect(await screen.findByText('Describe it')).toBeTruthy();
+    expect(screen.getByText('Start from a template')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Fill in a form'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/agents/[id]', params: { id: 'new' } });
   });
 
