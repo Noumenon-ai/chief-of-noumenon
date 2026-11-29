@@ -56,6 +56,8 @@ export function ChatCard({ item, threadId, agentId, running }: { item: ChatCardI
     finally { setBusy(false); lock.current = false; }
   };
   const receipt = item.answer || answered;
+  // A typed reply is rendered by turn.started, including when replaying saved events.
+  if (receipt && item.cardKind === "welcome" && item.answerTurnId != null) return null;
   if (receipt && item.cardKind === "welcome" && receipt !== "Dismissed" && receipt !== t("Dismissed")) return <UserMessage item={{ kind: "user", key: item.key, turnId: null, text: t(receipt), attachments: [] }} threadId={threadId} />;
   if (receipt && item.cardKind !== "call") return <p className="rounded-field border border-line px-3 py-2 text-sm" data-testid="answered-card">{item.cardKind === "connect" ? t("Connected") : t(receipt)}</p>;
   const choices = item.cardKind === "welcome" ? [t("Connect Gmail"), t("Set up a daily brief"), t("Just chat")] : item.cardKind === "brief" ? [t("Every morning at 8"), t("Not now")] : item.options;

@@ -130,8 +130,8 @@ class DevelopmentScriptTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(prefix="open-dots-dev-test-")
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
-        for name in ("scripts", "backend", "frontend", "bin", "caller"):
-            (self.root / name).mkdir()
+        for name in ("scripts", "backend", "frontend", "bin", "caller", "connector/server"):
+            (self.root / name).mkdir(parents=True)
         for name in ("dev.sh", "dev-env.py"):
             shutil.copyfile(SCRIPTS / name, self.root / "scripts" / name)
         shutil.copyfile(
@@ -141,6 +141,7 @@ class DevelopmentScriptTests(unittest.TestCase):
         (self.root / "frontend" / ".env.example").write_text(
             "NEXT_PUBLIC_API_BASE_URL=http://localhost:8000\n"
         )
+        (self.root / "connector/server/requirements.lock").write_text("# fixture lockfile\n")
         self.env_file = self.root / "backend" / ".env"
         self.calls = self.root / "calls.log"
         # An isolated PATH also lets us verify missing prerequisite tools.
@@ -168,9 +169,20 @@ case "$*" in
   inspect*) printf '%s\n' "${TEST_HEALTH:-healthy}" ;;
 esac
 """)
+        self.stub("connector-python", """#!/bin/sh
+printf 'connector %s\n' "$*" >> "$TEST_CALL_LOG"
+[ "$CONNECTOR_DEV" = 1 ] || exit 2
+[ "$*" = '-m app.serve' ] || exit 2
+exec "$TEST_SLEEP" 60
+""")
         self.stub("uv", """#!/bin/sh
 printf 'uv %s\n' "$*" >> "$TEST_CALL_LOG"
 if [ "$*" = sync ]; then exit "${TEST_SYNC_STATUS:-0}"; fi
+if [ "$1" = venv ]; then
+  [ "${TEST_CONNECTOR_VENV_STATUS:-0}" = 0 ] || exit "$TEST_CONNECTOR_VENV_STATUS"
+  exec "$TEST_PYTHON" -c 'import pathlib, shutil, sys; dest = pathlib.Path(sys.argv[1]) / "bin"; dest.mkdir(parents=True); shutil.copy2(sys.argv[2], dest / "python")' "$2" "$(dirname "$0")/connector-python"
+fi
+if [ "$1 $2" = 'pip sync' ]; then exit "${TEST_CONNECTOR_SYNC_STATUS:-0}"; fi
 if [ "$1" = run ] && [ "$2" = --no-sync ]; then
   shift 3
   if [ "$2" = --check-tls ]; then exit "${TEST_TLS_STATUS:-0}"; fi
@@ -199,7 +211,7 @@ printf 'sleep %s\n' "$*" >> "$TEST_CALL_LOG"
         configured = dotenv_values(self.env_file) if self.env_file.exists() else {}
         boat_key = self.env.get("BOAT_API_KEY", configured.get("BOAT_API_KEY", ""))
         bot_token = self.env.get("TELEGRAM_BOT_TOKEN", configured.get("TELEGRAM_BOT_TOKEN", ""))
-        expected = ["uv run fastapi dev"]
+        expected = ["uv run fastapi dev", "connector -m app.serve"]
         if "--no-frontend" not in args:
             expected.append("npm run dev")
         if "--no-bot" not in args and boat_key and bot_token:
@@ -232,6 +244,12 @@ printf 'sleep %s\n' "$*" >> "$TEST_CALL_LOG"
                 self.assertIn(result.returncode, (0, 130), result.stderr)
                 self.assertIn("uv run fastapi dev", calls)
                 self.assertIn("npm install", calls)
+                self.assertIn("connector -m app.serve", calls)
+                connector = self.root / "backend/../connector/server"
+                # Only the first start installs the bundled connector environment.
+                if shell == "bash":
+                    self.assertIn(f"uv venv {connector}/.venv", calls)
+                    self.assertIn(f"uv pip sync --python {connector}/.venv/bin/python {connector}/requirements.lock", calls)
                 self.assertIn("npm run dev", calls)
                 self.assertNotIn("run python -m app.telegram_bot", calls)
                 self.assertIn("Sandbox tasks require a Boat API key", result.stdout)
@@ -249,6 +267,9 @@ printf 'sleep %s\n' "$*" >> "$TEST_CALL_LOG"
                 self.assertEqual(cipher.decrypt(token), b"saved credential")
                 self.assertIn("9000", frontend_env.read_text())
                 self.assertNotIn("npm install", calls)
+                self.assertNotIn("uv venv", calls)
+                self.assertNotIn("uv pip sync", calls)
+                self.assertIn("connector -m app.serve", calls)
                 (self.root / "frontend" / "node_modules").rmdir()
 
     def test_configured_bot_and_skip_flags(self):
@@ -256,7 +277,7 @@ printf 'sleep %s\n' "$*" >> "$TEST_CALL_LOG"
             for flags in ((), ("--no-bot",), ("--no-frontend",), ("--no-bot", "--no-frontend")):
                 with self.subTest(shell=shell, flags=flags):
                     self.env_file.write_text(
-                        "BOAT_API_KEY=fixture-boat\nTELEGRAM_BOT_TOKEN=fixture-bot\n"
+                        "BOAT_API_KEY=fixture-boat\nTELEGRAM_BOT_TOKEN=fixture-bot\nTELEGRAM_OWNER_ID=77\n"
                         "PERMISSION_HOOK_BASE_URL=http://localhost:8000\n"
                     )
                     result, calls = self.run_dev(shell, *flags)

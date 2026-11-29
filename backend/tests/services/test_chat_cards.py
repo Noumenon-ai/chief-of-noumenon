@@ -271,3 +271,17 @@ def test_call_tool_description_requires_source_and_owner_dialing():
     description = next(d['description'] for d in definitions() if d['name'] == 'prepare_call')
     for text in ['Never invent', 'owner, his contacts or a web lookup', 'source in purpose or details', 'places the call himself', 'bot never dials or talks']:
         assert text in description
+
+
+async def test_typed_welcome_answer_is_linked_to_its_single_user_turn(rt):
+    first = await chat_cards.welcome(rt)
+    async with rt.session() as db:
+        turn = await store.start_turn(db, first['thread_id'], 'Help me plan today')
+    async with rt.session() as db:
+        events = await store.list_all_events(db, first['thread_id'])
+        assert [e.type for e in events] == ['chat.card', 'chat.card.answered', 'turn.started']
+        assert events[1].turn_id == events[2].turn_id == turn.id
+        assert events[1].data == {'id': events[0].data['id'], 'answer': 'Help me plan today'}
+        assert events[2].data['prompt_text'] == 'Help me plan today'
+        with pytest.raises(ValueError, match='already been answered'):
+            await chat_cards.pending(db, first['thread_id'], events[0].data['id'])

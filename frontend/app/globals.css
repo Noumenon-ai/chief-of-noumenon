@@ -406,7 +406,11 @@ body:has(.control-room) { position: fixed; inset-inline: 0; top: var(--viewport-
 /* Starter action shares the bot rail and stays reachable on narrow screens. */
 .bot-channels > .starter-team { margin-top: 12px; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
-  .bot-channels > .starter-team { flex: 0 0 130px; margin-top: 0; overflow-y: auto; }
+  .control-room:has(.bot-channels > .starter-team),
+  .control-room.computer-open:has(.bot-channels > .starter-team) { grid-template-rows: minmax(64px, auto) minmax(0, 1fr); }
+  .bot-channels:has(> .starter-team) { height: auto; }
+  .bot-channels > .starter-team { flex: 0 0 130px; margin-top: 0; }
+  .bot-channels > .starter-team > button { height: auto; min-height: 44px; width: 100%; }
 }
 
 /* Owner's white-default update, 2026-11-04: identity and real state carry colour. */

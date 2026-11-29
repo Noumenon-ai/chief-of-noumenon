@@ -339,14 +339,28 @@ async def test_child_interrupted_before_the_engine_took_it_is_requeued_once(team
     await wait_until(finished)
 
 
-async def test_job_status_refuses_this_turn_and_blocking_jobs_cannot_delegate(team, sessions):
+@pytest.mark.parametrize('recalled_nested', [False, True])
+async def test_job_status_refuses_this_turn_and_blocking_jobs_cannot_delegate(team, sessions, monkeypatch, recalled_nested):
     rt, engine, lead, one, two = team
     thread = await rt.create_thread(agent_id=lead.id)
     seen = {}
     async def nested(ctx):
-        out = await rt.team_jobs.delegate(rt._runs[ctx.turn_id], {'agent_ids': [two.id], 'brief': 'deeper'})
+        run = rt._runs[ctx.turn_id]
+        # ctx.prompt includes recalled conversations. Depending on scheduling,
+        # another job can recall NESTED and overwrite this job's observation.
+        # Only the actual assignment should issue the scripted tool call.
+        if '"brief": "NESTED please"' not in run.prompt_text:
+            return
+        out = await rt.team_jobs.delegate(run, {'agent_ids': [two.id], 'brief': 'deeper'})
         seen['nested'] = {'code': out.get('code')}
     engine.nested = nested
+    if recalled_nested:
+        original = engine.run_turn
+        async def with_recalled_assignment(ctx, sink, gate):
+            # Force the otherwise timing-dependent recall into unrelated turns.
+            ctx.prompt = 'Recalled conversation: NESTED please\n' + ctx.prompt
+            return await original(ctx, sink, gate)
+        monkeypatch.setattr(engine, 'run_turn', with_recalled_assignment)
     async def first(run):
         out = await rt.team_jobs.delegate(run, {'agent_ids': [one.id], 'brief': 'Do it'})
         job_id = out['receipts'][0]['job_id']

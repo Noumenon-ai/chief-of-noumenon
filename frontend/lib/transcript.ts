@@ -20,7 +20,7 @@ export type TeamJobItem = { kind: "team_job"; key: string; turnId: number | null
 
 export type NeedsYouItem = { kind: "needs_you"; key: string; turnId: number | null; cardId: string; revision: number; title: string; subtitle: string; emptyText: string; more: number; checkedAt?: string; providerCheckedAt?: string; timeZone?: string; sources?: Record<string, string>; rows: NeedsYouRow[] };
 
-export type ChatCardItem = { kind: "chat_card"; key: string; turnId: number | null; cardId: string; cardKind: "question" | "connect" | "welcome" | "brief" | "call"; question: string; options: string[]; provider: string; name: string; brief: boolean; answer: string | null; phoneNumber?: string; purpose?: string; talkingPoints?: string[]; details?: string };
+export type ChatCardItem = { kind: "chat_card"; key: string; turnId: number | null; cardId: string; cardKind: "question" | "connect" | "welcome" | "brief" | "call"; question: string; options: string[]; provider: string; name: string; brief: boolean; answer: string | null; answerTurnId?: number | null; phoneNumber?: string; purpose?: string; talkingPoints?: string[]; details?: string };
 
 export type TranscriptItem =
   | ChatCardItem
@@ -201,7 +201,7 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
       return { ...base, items: [...state.items, { kind: "chat_card", key, turnId: id, cardId: data.id, cardKind: data.kind as ChatCardItem["cardKind"], question: text(data.question), options, provider: text(data.provider), name: text(data.name), brief: data.brief === true, answer: null, ...call }] };
     }
     case "chat.card.answered":
-      return { ...base, items: state.items.map(item => item.kind === "chat_card" && item.cardId === data.id && item.answer === null ? { ...item, answer: text(data.answer) } : item) };
+      return { ...base, items: state.items.map(item => item.kind === "chat_card" && item.cardId === data.id && item.answer === null ? { ...item, answer: text(data.answer), answerTurnId: id } : item) };
     case "user.message":
       return { ...base, items: [...state.items, { kind: "user", key, turnId: id, text: text(data.text), attachments: [], ts: event.ts }] };
 

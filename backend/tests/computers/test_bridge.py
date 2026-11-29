@@ -16,6 +16,7 @@ from tests.computers.test_computer_turns import (
     rt, cli, sessions, owner, cleanup, rows_cleanup, docker,
     agent_with_computer, tool_step, pending_approval, finished, events_of,
 )
+from tests.services.thread_harness import wait_until
 
 
 @pytest.fixture
@@ -105,9 +106,12 @@ async def test_handoff_waits_notifies_and_resumes_only_once(rt, sessions, cli, d
     run = rt._runs[approval.turn_id]
     assert run.gate.waiting and run.handoff_waiting
     assert not cli.log("mcp_result")
-    async with sessions() as db:
-        notice = await db.scalar(select(Notification).where(Notification.thread_id == thread.id))
-        assert notice.kind == "needs_input"
+    # The notice is written after the approval becomes visible; wait for it instead of racing it.
+    async def notice_written():
+        async with sessions() as db:
+            return await db.scalar(select(Notification).where(Notification.thread_id == thread.id))
+    notice = await wait_until(notice_written)
+    assert notice.kind == "needs_input"
     if decision == "timeout":
         async with sessions() as db:
             assert await store.expire_approval(db, approval.id)

@@ -12,7 +12,7 @@ const thread = { id: 1, agent_id: 1, title: 'Cards', provider: 'claude', session
 const cardId = 'a'.repeat(32), attack = '<img src=x onerror=alert(1)> [link](https://evil.test)';
 let count = 0;
 try {
-  for (const width of [1440, 390]) for (const language of ['en', 'he']) {
+  for (const width of [1440, 390, 320]) for (const language of ['en', 'he']) {
     const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce', serviceWorkers: 'block', permissions: ['clipboard-read', 'clipboard-write'] });
     await context.addInitScript(language => localStorage.setItem('od-language', language), language);
     const page = await context.newPage();
@@ -91,11 +91,16 @@ try {
     const welcome = page.getByTestId('chat-welcome'); await welcome.waitFor();
     assert.ok((await welcome.boundingBox()).width <= width * .94);
     const members = page.locator('[data-starter-members]');
+    await members.locator('..').scrollIntoViewIfNeeded();
     const namesFit = await members.evaluate(el => {
       const rect = el.getBoundingClientRect(), rail = el.closest('.bot-rail').getBoundingClientRect();
-      return rect.top >= rail.top && rect.bottom <= rail.bottom;
+      return rect.top >= rail.top && rect.bottom <= rail.bottom && rect.left >= rail.left && rect.right <= rail.right;
     });
     assert.equal(namesFit, true, 'starter team names fit inside the rail');
+    const starterBox = await members.locator('..').boundingBox();
+    assert.ok(starterBox.width >= 44 && starterBox.height >= 44, 'starter tap target is at least 44 px');
+    assert.equal(await members.locator('..').evaluate(el => el.scrollHeight <= el.clientHeight), true, 'starter copy fits without clipping');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'chat has no horizontal page overflow');
     await page.screenshot({path:`${screenshots}welcome-${width}-${language}.png`});
     const dismiss = welcome.getByRole('button').last();
     assert.equal(await dismiss.evaluate(el => el.parentElement.classList.contains('border-t')), true);
@@ -121,6 +126,19 @@ try {
     await page.getByTestId('answered-card').waitFor();
     assert.deepEqual(grants, {account:'read'});
     for (const popup of context.pages()) if (popup !== page) await popup.close();
+    // Recorded typed welcome replies have both an answer event and a turn.
+    const typed = 'Help me plan today';
+    flowEvents = [makeEvent(1, 'chat.card', {id:cardId, kind:'welcome', name:'Chief'}),
+      {...makeEvent(2, 'chat.card.answered', {id:cardId, answer:typed}), turn_id:1},
+      {...makeEvent(3, 'turn.started', {prompt_text:typed}), turn_id:1},
+      {...makeEvent(4, 'assistant.message', {text:'Let us begin.'}), turn_id:1},
+      {...makeEvent(5, 'turn.completed', {}), turn_id:1}];
+    for (let replay = 0; replay < 2; replay++) {
+      await page.reload();
+      await page.getByRole('log').getByText('Let us begin.', {exact:true}).waitFor();
+      assert.equal(await page.getByRole('log').getByText(typed, {exact:true}).count(), 1, 'typed welcome reply appears once after reload');
+      assert.equal(await page.getByTestId('chat-welcome').count(), 0);
+    }
     // Auto-read receipts resolve immediately without ever requesting approval.
     flowEvents = [makeEvent(1, 'user.message', {text:'Read my notes and connected inbox'})];
     for (let n = 0; n < 8; n++) {

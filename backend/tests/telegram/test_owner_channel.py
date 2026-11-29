@@ -636,3 +636,23 @@ async def test_notice_open_link_goes_to_exact_chat(channel, sessions, monkeypatc
     async with sessions() as db:
         await db.execute(delete(Notification).where(Notification.owner_id == channel.rt.owner_id))
         await db.commit()
+
+
+async def test_flush_visits_thread_once_with_multiple_pending_approvals(channel, sessions, cli, tools_on, monkeypatch):
+    cli.script({'type': 'tool', 'tool_name': 'Bash', 'tool_input': {'command': 'printf first'}})
+    thread = await conversation(channel)
+    await channel.rt.send_turn(thread.id, 'work from app')
+    first = await pending_approval(sessions, thread.id)
+    async with sessions() as db:
+        second = await thread_store.create_approval(db, thread_id=thread.id, turn_id=first.turn_id,
+            request_id='second', tool='Bash', input={'command': 'printf second'}, kind='command')
+    listing = AsyncMock(wraps=thread_store.list_approvals)
+    monkeypatch.setattr(thread_store, 'list_approvals', listing)
+    await channel.flush()
+    listing.assert_awaited_once()
+    assert listing.await_args.args[1] == thread.id
+    assert listing.await_args.kwargs == {'status': 'pending'}
+    assert len(channel.bot.messages) == 2
+    cards = (await tg.preferences(channel.rt))['cards']
+    assert set(cards) == {first.id, second.id}
+    await channel.rt.stop_turn(thread.id)

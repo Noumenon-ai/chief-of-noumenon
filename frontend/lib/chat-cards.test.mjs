@@ -91,7 +91,7 @@ const stubs = {
   '@/lib/call-card':callHelpers,
   '@/lib/use-i18n':{useT:() => key => translate('en', key)},
   '@/components/AuthGate':{useSession:() => ({session:{scopes:['admin','chat']}})},
-  './items':{},
+  './items':{UserMessage:({item}) => createElement('p', {className:'message-bubble'}, item.text)},
   '@/components/ui/Button':{Button:({children, ...props}) => { delete props.variant; delete props.size; return createElement('button', props, children); }},
   '@/components/ui/Dialog':{}, '@/components/LocalApps':{}, '@/lib/local-apps-catalog':{},
 };
@@ -128,5 +128,42 @@ test('call controls have English and Hebrew copy', () => {
   for (const key of ['Prepared call', 'Call', 'Copy number', 'Details to give', 'Done', "Didn’t reach them", 'Opens your phone’s dialer. You place the call and talk.', 'Could not copy the number. Select it and copy.', 'Invalid phone number. Ask the bot to prepare the card again.']) {
     assert.equal(translate('en', key), key);
     assert.match(translate('he', key), /[\u0590-\u05ff]/);
+  }
+});
+
+
+test('typed welcome reply renders once live and after replay while the card stays answered', () => {
+  const prompt = 'Help me plan today';
+  const events = [
+    {...event(1, 'chat.card', {id, kind:'welcome', name:'Chief'}), turn_id:null},
+    event(2, 'chat.card.answered', {id, answer:prompt}),
+    event(3, 'turn.started', {prompt_text:prompt}),
+    event(4, 'assistant.message', {text:'Let us begin.'}),
+    event(5, 'turn.completed', {}),
+  ];
+  let live = emptyTranscript();
+  for (const entry of events) {
+    live = applyEvent(live, entry);
+    if (entry.seq >= 2) {
+      assert.equal(live.items[0].answer, prompt);
+      assert.equal(live.items[0].answerTurnId, 1);
+      assert.equal(renderCall(live.items[0]), '');
+    }
+  }
+  const replay = events.reduce(applyEvent, emptyTranscript());
+  assert.deepEqual(replay, live);
+  for (const state of [live, replay]) {
+    assert.deepEqual(state.items.filter(item => item.kind === 'user').map(item => item.text), [prompt]);
+    assert.equal(renderCall(state.items[0]), '');
+  }
+});
+
+test('standalone welcome choices still render a user bubble and dismissal keeps its receipt', () => {
+  for (const answer of ['Connect Gmail', 'Set up a daily brief', 'Just chat', 'Dismissed']) {
+    const state = [event(1, 'chat.card', {id, kind:'welcome'}),
+      {...event(2, 'chat.card.answered', {id, answer}), turn_id:null}].reduce(applyEvent, emptyTranscript());
+    const html = renderCall(state.items[0]);
+    assert.ok(html.includes(answer));
+    assert.equal(html.includes('message-bubble'), answer !== 'Dismissed');
   }
 });

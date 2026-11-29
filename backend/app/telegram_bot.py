@@ -218,8 +218,9 @@ class TelegramChannel:
             await self.rt.sweep_stale()
             prefs = await preferences(self.rt)
             async with self.rt.session() as db:
-                threads = list(await db.scalars(select(Thread).join(Approval, Approval.thread_id == Thread.id).where(
-                    Thread.owner_id == self.rt.owner_id, Approval.status == 'pending').distinct()))
+                threads = list(await db.scalars(select(Thread).where(
+                    Thread.owner_id == self.rt.owner_id,
+                    select(Approval.id).where(Approval.thread_id == Thread.id, Approval.status == 'pending').exists())))
                 notices = list(await db.scalars(select(Notification).where(Notification.owner_id == self.rt.owner_id,
                     Notification.id > prefs.get('notice_cursor', 0)).order_by(Notification.id)))
             routine_notify = bool(settings.ROUTINE_TELEGRAM_CHAT_ID) and settings.ROUTINE_TELEGRAM_CHAT_ID == str(self.owner)
