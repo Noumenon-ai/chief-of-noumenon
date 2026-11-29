@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalBrowserSettings } from "./LocalBrowserSettings";
 import { PhoneSettingsMenu } from "./PhoneSettingsMenu";
 import Link from "next/link";
 import { AppUpdates } from "@/components/AppUpdates";
@@ -15,6 +16,7 @@ export function GeneralSettings() {
   const confirmation = useSavedConfirmation();
   return <div className="space-y-6">
     <PhoneSettingsMenu />
+    <LocalBrowserSettings />
     <div id="setting-general-appearance" data-setting-id="setting-general-appearance" data-setting-container tabIndex={-1}>
       <SettingsCard title={t("appSettings.general.appearance")} description={t("appSettings.general.appearanceHelp")} action={<ThemeToggle onChange={() => confirmation.showSaved("theme")} />}>
         <div className="flex items-center gap-3"><Applies when="now" /><SavedConfirmation visible={confirmation.saved.has("theme")} /></div>

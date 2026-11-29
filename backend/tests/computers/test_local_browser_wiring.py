@@ -31,6 +31,9 @@ async def test_no_browser_is_attached_while_the_setting_is_off(service):
 
 
 async def test_a_turn_gets_the_browser_server_and_release_removes_its_permits(service, monkeypatch):
+    from app.computers import local_browser
+    monkeypatch.setattr(local_browser, "runtime_available", lambda: True)
+    monkeypatch.setattr(local_browser, "find_chrome", lambda: "/test/chrome")
     monkeypatch.setattr(settings, "LOCAL_BROWSER_ENABLED", True)
     binding = await service.attach_browser(7, 11)
     assert binding.provider == "local-browser" and binding.kind == "browser" and binding.computer_id == -7
@@ -67,11 +70,13 @@ def test_the_browser_server_is_what_the_launch_names():
 
 def test_the_browser_permit_is_issued_into_the_browsers_grants(tmp_path):
     ctx = SimpleNamespace(computer=None, browser=SimpleNamespace(grants_dir=grants.private_dir(tmp_path / "g"), provider="local-browser"), thread_id=1)
+    from app.computers.local_browser_approval import bind
+    bind(ctx.browser.grants_dir, "browser_click", {"ref": "e1"}, "https://example.com")
     handle = SimpleNamespace(tool="mcp__computer__browser_click")
     assert claude_adapter._issue_permit(ctx, handle, {"ref": "e1"}) is True
     assert any((tmp_path / "g").iterdir())
     plain = SimpleNamespace(computer=None, browser=None, thread_id=1)
-    assert claude_adapter._issue_permit(plain, handle, {"ref": "e1"}) is True and len(list((tmp_path / "g").iterdir())) == 1
+    assert claude_adapter._issue_permit(plain, handle, {"ref": "e1"}) is True and len(list((tmp_path / "g").iterdir())) == 2
 
 
 def test_claude_keeps_strict_mcp_config_and_the_browser_server_is_mounted():

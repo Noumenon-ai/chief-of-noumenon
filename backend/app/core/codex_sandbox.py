@@ -43,7 +43,11 @@ def login_home(env: dict[str, str]) -> Path:
 
 
 def _check_path(path: Path, env: dict[str, str], *, resolver: bool = False, workspace: bool = False) -> None:
-    turn_sandbox._check_grant(path, resolver_file=resolver)
+    from app.core import app_settings
+    from app.services.workspaces import canonical_workspace
+    managed = canonical_workspace(app_settings.get("LOCAL_WORKSPACE_ROOT")) / 'agents'
+    internal = not workspace or (path != managed and turn_sandbox._contains(managed, path))
+    turn_sandbox._check_grant(path, resolver_file=resolver, runtime=internal)
     from app.computers.service import state_root
     home = Path(env.get('HOME') or Path.home()).resolve()
     private = [login_home(env), home / '.codex', home / '.ssh', home / '.claude',

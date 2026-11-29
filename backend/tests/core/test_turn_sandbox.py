@@ -74,6 +74,61 @@ def test_plan_has_minimal_root_private_proc_tmp_and_scoped_mailboxes(fake_linux)
     assert args[-3:] == ['--', 'codex', 'app-server']
 
 
+@pytest.fixture
+def internal_folders(fake_linux, monkeypatch):
+    from app.core import folder_policy
+    # Model an app temp root under a protected tree such as /var/tmp without
+    # writing outside pytest's temporary directory.
+    root = fake_linux / 'internal-temp'
+    work, mailbox = root / 'engine-box', root / 'mailbox'
+    work.mkdir(parents=True)
+    mailbox.mkdir()
+    protected = folder_policy.protected_folders()
+    monkeypatch.setattr(folder_policy, 'protected_folders', lambda: [*protected, root])
+    assert folder_policy.refusal(work)
+    assert folder_policy.refusal(mailbox)
+    return work, mailbox
+
+
+@pytest.mark.parametrize('network', [False, True])
+def test_prepare_internal_engine_box_and_mailbox(monkeypatch, internal_folders, network):
+    from app.core import app_settings
+    work, mailbox = internal_folders
+    monkeypatch.setattr(settings, 'TURN_SANDBOX_NETWORK_ENABLED', network)
+    # Only the kernel probe is simulated; use the real self_check, command,
+    # owner policy and captured application settings together.
+    monkeypatch.setattr(box.subprocess, 'run', lambda *a, **k: SimpleNamespace(
+        returncode=0, stdout='pid:[isolated]\n' + ('net:[isolated]\n' if network else '')))
+    monkeypatch.setattr(app_settings, '_rows', {'LOCAL_BROWSER_ENABLED': (False, 1)})
+    original = ['/bin/sh', '-c', 'true']
+    with app_settings.use(app_settings.capture()):
+        argv, active = box.prepare(original, cwd=work, env={}, writable=[mailbox],
+                                   engine='claude', engine_workspace=True)
+    assert active and argv is not original
+    assert ('--tmpfs', str(work)) in list(zip(argv, argv[1:]))
+    assert ('--remount-ro', str(work)) in list(zip(argv, argv[1:]))
+    assert (str(work), str(work)) not in mounts(argv, '--bind') + mounts(argv, '--ro-bind')
+    assert (str(mailbox), str(mailbox)) in mounts(argv, '--bind')
+    assert argv[-5:] == [*original, '--settings', '{"sandbox":{"enabled":false},"disableAllHooks":true}']
+    assert ('supervise' in argv) is network
+
+
+def test_owner_workspace_still_rejected_in_internal_temp_tree(internal_folders):
+    work, _ = internal_folders
+    with pytest.raises(box.SandboxUnavailable, match='Choose a narrower work folder'):
+        box.command(['/bin/sh'], cwd=work, env={})
+
+
+@pytest.mark.parametrize('kind', ['READONLY', 'WRITABLE'])
+@pytest.mark.parametrize('target', ['engine-box', 'mailbox'])
+def test_operator_grants_cannot_claim_internal_folder_exemption(monkeypatch, internal_folders, kind, target):
+    work, mailbox = internal_folders
+    path = work if target == 'engine-box' else mailbox
+    monkeypatch.setattr(settings, f'TURN_SANDBOX_{kind}_PATHS', str(path))
+    with pytest.raises(box.SandboxUnavailable, match='Choose a narrower work folder'):
+        box.command(['/bin/sh'], cwd=work, env={}, writable=[mailbox], engine_workspace=True)
+
+
 def test_mounting_data_parent_or_symlink_to_home_refused(monkeypatch, fake_linux):
     workspace = fake_linux / 'workspace'
     workspace.mkdir()

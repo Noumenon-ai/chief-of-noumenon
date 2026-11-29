@@ -39,7 +39,12 @@ _RESOLVER_FILES = frozenset({
 })
 
 
-def _check_grant(path: Path, *, resolver_file: bool = False) -> None:
+def _check_grant(path: Path, *, resolver_file: bool = False, runtime: bool = False) -> None:
+    if not runtime:
+        from app.core.folder_policy import refusal
+        reason = refusal(path)
+        if reason:
+            raise SandboxUnavailable(reason)
     # An operator may expose runtime/login folders, never the database or its
     # enclosing data directory. Also reject a whole home or filesystem root.
     from app.core import app_settings
@@ -105,13 +110,13 @@ def _base() -> list[str]:
     # mailboxes start absent. Keep standard runtimes read-only.
     for name in ('/usr', '/bin', '/sbin', '/lib', '/lib64'):
         if Path(name).exists():
-            _check_grant(Path(name).resolve())
+            _check_grant(Path(name).resolve(), runtime=True)
             result.extend(['--ro-bind', name, name])
     for name in ('/etc/resolv.conf', '/etc/hosts', '/etc/nsswitch.conf', '/etc/ssl',
                  '/etc/ld.so.cache', '/etc/localtime', '/etc/passwd', '/etc/group'):
         if Path(name).exists():
             source = Path(name).resolve()
-            _check_grant(source, resolver_file=name == '/etc/resolv.conf')
+            _check_grant(source, resolver_file=name == '/etc/resolv.conf', runtime=True)
             # Bind the resolved file at /etc/resolv.conf, without exposing the
             # host /run tree or recreating a dangling systemd-resolved symlink.
             result.extend(['--ro-bind', str(source), name])
@@ -136,7 +141,7 @@ class _RuntimeGrants:
 
     def grant(self, path: Path) -> Path:
         resolved = _path(path)
-        _check_grant(resolved)
+        _check_grant(resolved, runtime=True)
         if self.env.get('HOME') and _contains(resolved, Path(self.env['HOME']).resolve()):
             raise SandboxUnavailable('A runtime mount would expose the whole home. Use a dedicated install folder.')
         self.paths[resolved] = None
@@ -166,8 +171,8 @@ class _RuntimeGrants:
             if followed > 64:
                 raise SandboxUnavailable(f'Engine symlink chain is too long: {path}. Reinstall the engine in a dedicated install folder.')
             target = os.readlink(candidate)
-            _check_grant(candidate)
-            _check_grant(_path(candidate))
+            _check_grant(candidate, runtime=True)
+            _check_grant(_path(candidate), runtime=True)
             self.links[candidate] = target
             replacement = Path(target)
             if replacement.is_absolute():
@@ -286,7 +291,14 @@ def command(args: list[str], *, cwd: str | Path, env: Mapping[str, str],
     from app.services.local_claude_runner import workspace_dir
     if work == workspace_dir():
         raise SandboxUnavailable('Choose an agent workspace before using the turn sandbox.')
-    _check_grant(work)
+    from app.core import app_settings
+    from app.services.workspaces import canonical_workspace
+    managed = canonical_workspace(app_settings.get("LOCAL_WORKSPACE_ROOT")) / "agents"
+    # Engine boxes get an empty, read-only tmpfs below; their host directory
+    # does not grant owner files. Managed agent folders are also app-created.
+    # Both still pass the mount checks that protect credentials and state.
+    internal_workspace = engine_workspace or (work != managed and _contains(managed, work))
+    _check_grant(work, runtime=internal_workspace)
     runtime = _RuntimeGrants(env, work)
     runtime.program(args[0])
     runtime.program(sys.executable, interpreter=True)
@@ -296,6 +308,15 @@ def command(args: list[str], *, cwd: str | Path, env: Mapping[str, str],
     read_paths = [Path(__file__).resolve().parents[1], Path(sys.prefix), *readonly]
     if not tool_worker:
         read_paths += [Path(x.strip()) for x in settings.TURN_SANDBOX_READONLY_PATHS.split(',') if x.strip()]
+    # Operator grants keep the standard mount checks, but may not overlap the folders this turn
+    # treats as app-internal (the engine box, mailboxes and other code-supplied writable grants).
+    internal = [_path(p) for p in writable] + ([work] if internal_workspace else [])
+    for value in (settings.TURN_SANDBOX_READONLY_PATHS + ',' + settings.TURN_SANDBOX_WRITABLE_PATHS).split(','):
+        if value.strip() and not tool_worker:
+            granted = _path(value.strip())
+            if any(_contains(granted, item) or _contains(item, granted) for item in internal):
+                raise SandboxUnavailable('An operator grant overlaps a folder the app manages for this turn. '
+                                         'Choose a narrower work folder.')
     write_paths = list(writable)
     if not engine_workspace:
         (read_paths if workspace_readonly else write_paths).insert(0, work)
@@ -323,7 +344,7 @@ def command(args: list[str], *, cwd: str | Path, env: Mapping[str, str],
     result.extend(['--setenv', 'PATH', env.get('PATH', os.defpath)])
     for flag, paths in (('--ro-bind', read_paths), ('--bind', write_paths)):
         for path in dict.fromkeys(_path(p) for p in paths):
-            _check_grant(path)
+            _check_grant(path, runtime=path != work or internal_workspace)
             if workspace_readonly and flag == '--bind' and (_contains(work, path) or _contains(path, work)):
                 raise SandboxUnavailable('A writable grant overlaps the read-only workspace. Remove that grant for plan mode.')
             result.extend([flag, str(path), str(path)])

@@ -69,13 +69,21 @@ def debug_port(folder: Path) -> int | None:
     return port if 0 < port < 65536 else None
 
 
-async def page_socket_url(port: int) -> str | None:
+def debug_target(folder: Path) -> str | None:
+    try:
+        value = json.loads((folder / CDP_FILE).read_text()).get("target")
+        return value if isinstance(value, str) and value.isalnum() else None
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+async def page_socket_url(port: int, target_id: str | None = None) -> str | None:
     """The DevTools WebSocket of the most recently used page. The host and port are fixed to loopback and
     the debug port: the address the browser reports is never followed."""
     async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
         reply = await client.get(f"http://127.0.0.1:{port}/json/list")
     for target in reply.json():
-        if target.get("type") == "page":
+        if target.get("type") == "page" and (target_id is None or target.get("id") == target_id):
             identity = str(target.get("id", ""))
             if identity.isalnum():
                 return f"ws://127.0.0.1:{port}/devtools/page/{identity}"
@@ -241,11 +249,11 @@ class Session:
         return None
 
 
-async def serve(websocket, port: int, valid: Callable[[], Awaitable[bool]], check_url=local_browser_egress.check_url, view_only: bool = False) -> None:
+async def serve(websocket, port: int, valid: Callable[[], Awaitable[bool]], check_url=local_browser_egress.check_url, view_only: bool = False, target_id: str | None = None) -> None:
     """Relay until either side ends, the hold is lost (`valid` False) or no frame arrives at first."""
     import websockets
 
-    url = await page_socket_url(port)
+    url = await page_socket_url(port, target_id) if target_id else await page_socket_url(port)
     if not url:
         await websocket.close(code=4404)
         return

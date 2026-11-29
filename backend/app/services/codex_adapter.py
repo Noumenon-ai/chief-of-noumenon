@@ -147,7 +147,7 @@ def _mcp_text(result) -> str | None:
     return "\n".join(texts) if texts else None
 
 
-_BROWSER_TOOLS = frozenset(name for name in browser_tools.DEFINITIONS)
+_BROWSER_TOOLS = frozenset(browser_tools.DEFINITIONS) | {"request_handoff"}
 
 
 def _computer_kind(tool: str) -> str:
@@ -1218,7 +1218,9 @@ class _CodexTurn:
         if allow and permit_target is not None and handle.tool.startswith(COMPUTER_TOOL_PREFIX):
             # The computer's MCP server runs a call only after it removes this one-use permit.
             try:
-                grants.issue(permit_target.grants_dir, handle.tool[len(COMPUTER_TOOL_PREFIX):], permit_input)
+                from app.computers import local_browser_approval
+                issue = local_browser_approval.issue if permit_target.provider == "local-browser" else grants.issue
+                issue(permit_target.grants_dir, handle.tool[len(COMPUTER_TOOL_PREFIX):], permit_input)
             except OSError:
                 logger.exception("could not write a computer permit", thread_id=self.ctx.thread_id)
                 allow = False

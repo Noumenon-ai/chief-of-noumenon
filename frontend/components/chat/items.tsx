@@ -324,8 +324,9 @@ export function ApprovalCard({
   // A decided card is one line; the input it was asked about is behind the arrow.
   const [open, setOpen] = useState(false);
   const { session } = useSession();
-  const rememberable = session?.scopes.includes("admin") === true && canAlwaysAllow(item.tool, item.input);
-  const screenInput = isScreenInput(item.tool);
+  const browserSite = item.approvalKind === "browser_site";
+  const rememberable = session?.scopes.includes("admin") === true && (browserSite || canAlwaysAllow(item.tool, item.input));
+  const screenInput = !browserSite && isScreenInput(item.tool);
   const handoff = item.approvalKind === "handoff";
   const byRule = item.resolvedBy === "saved_rule";
   const savedRuleId = remembered?.ruleId ?? (byRule ? item.ruleId : null);
@@ -382,7 +383,7 @@ export function ApprovalCard({
               disabled={answering}
               title={t("approval.alwaysAllowHint")}
             >
-              {t("approval.alwaysAllow")}
+              {t(browserSite ? "localBrowser.site" : "approval.alwaysAllow")}
             </Button>
           )}
           <Button className="approval-deny" onClick={() => onAnswer("deny")} disabled={answering} title="Deny with thumbs down">

@@ -398,7 +398,7 @@ async def answer_approval(
         raise _error(
             409, "approval_not_waiting", "That request is no longer waiting for an answer."
         )
-    if not (payload.remember and payload.decision == "allow"):
+    if approval.kind == "browser_site" or not (payload.remember and payload.decision == "allow"):
         return ApprovalAnswerResponse(decision=payload.decision)
     async with rt.session() as db:
         thread = await store.get_thread(db, thread_id)

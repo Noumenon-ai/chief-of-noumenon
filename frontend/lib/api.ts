@@ -455,6 +455,7 @@ export type Computer = ComputerSummary & {
   needs_recreate: boolean;
   problem: string | null;
   last_error: string | null;
+  local_browser_enabled?: boolean;
   workspace_path: string | null;
   guest_workspace: string;
   container_id: string | null;
@@ -488,6 +489,7 @@ export type Agent = {
   provider: string;
   model: string | null;
   effort?: string | null;
+  local_browser_enabled?: boolean;
   workspace_path: string | null;
   approval_mode: ApprovalMode;
   pinned?: boolean;
@@ -554,6 +556,7 @@ export type AgentInput = {
   provider?: string;
   model?: string | null;
   effort?: string | null;
+  local_browser_enabled?: boolean;
   workspace_path?: string | null;
   approval_mode?: ApprovalMode;
   pinned?: boolean;
@@ -773,6 +776,7 @@ export type Thread = {
   model: string | null;
   effort?: string | null;
   // The folder Claude works in; saved command rules can be tied to it.
+  local_browser_enabled?: boolean;
   workspace_path?: string | null;
   // The computer this conversation's tools run in (its agent's), or null.
   computer?: ComputerSummary | null;

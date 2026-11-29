@@ -64,15 +64,14 @@ async def _serving(app: FastAPI):
     shutdown.reset()
     shutdown.install_signal_hooks()
     thread_runtime.reopen()
-    if profile.active():
-        from app.db.session import AsyncSessionLocal
-        try:
-            async with AsyncSessionLocal() as db:
-                await app_settings.refresh(db)
-        except Exception:  # noqa: BLE001
-            # A damaged settings row must never stop startup (D-013 4.4a);
-            # the resolver then serves the profile defaults.
-            logger.exception("could not load saved settings; using defaults")
+    from app.db.session import AsyncSessionLocal
+    try:
+        async with AsyncSessionLocal() as db:
+            await app_settings.refresh(db)
+    except Exception:  # noqa: BLE001
+        # A damaged settings row must never stop startup (D-013 4.4a);
+        # the resolver then serves the profile defaults.
+        logger.exception("could not load saved settings; using defaults")
     logger.info(f"Database in use: {settings.DATABASE_DESCRIPTION}")
     # Engine processes a hard kill of an earlier backend left running (they
     # run in sessions of their own) are ended now; only ones verifiably ours

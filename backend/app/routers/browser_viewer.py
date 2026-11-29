@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, Request, Response, WebSocket, WebSocketD
 from pydantic import BaseModel, Field
 
 from app.auth.middleware import principal_of
+from app.routers.folders import require_owner
 from app.computers import local_browser_viewer as live
 from app.computers import screen
 from app.computers.service import local_browser_enabled
@@ -23,7 +24,7 @@ from app.routers.computers import _agent_or_404, _error, get_runtime
 from app.services.local_access_policy import LocalAccessDenied, get_local_access_policy, require_local_access
 from app.services.thread_runtime import ThreadRuntime
 
-router = APIRouter(tags=["Browser viewer"])
+router = APIRouter(tags=["Browser viewer"], dependencies=[Depends(require_owner)])
 
 
 class BrowserControl(BaseModel):
@@ -133,6 +134,7 @@ async def browser_viewer(websocket: WebSocket, agent_id: int, rt: ThreadRuntime 
         service.control.viewer_opened(key, ident)
     principal = principal_of(websocket.scope)
     folder = live.state_folder(service.state_dir(), agent_id)
+    target_id = live.debug_target(folder)
 
     def give_up() -> None:
         if not view_only:
@@ -151,6 +153,10 @@ async def browser_viewer(websocket: WebSocket, agent_id: int, rt: ThreadRuntime 
         if live.debug_port(folder) != port:  # the browser ended, or restarted on another port
             give_up()
             return False
+        if live.debug_target(folder) != target_id:
+            # Watching reconnects to the active tab instead of showing a stale page.
+            give_up()
+            return False
         if view_only:
             await service._call(screen.mark_watching, folder)  # keeps the resource guard from ending a watched browser
         return True
@@ -159,7 +165,7 @@ async def browser_viewer(websocket: WebSocket, agent_id: int, rt: ThreadRuntime 
         await websocket.accept()
         if view_only:
             await service._call(screen.mark_watching, folder)
-        await live.serve(websocket, port, valid, view_only=view_only)
+        await live.serve(websocket, port, valid, view_only=view_only, target_id=target_id)
     except (WebSocketDisconnect, OSError):
         pass
     except Exception:  # noqa: BLE001  (a page that went away mid-stream ends the view, not the app)

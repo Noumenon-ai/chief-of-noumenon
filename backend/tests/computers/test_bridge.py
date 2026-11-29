@@ -143,7 +143,7 @@ async def test_page_instructions_cannot_create_permits_or_request_passwords(brid
     assert "request_handoff" in note
 
 
-async def test_real_bubblewrap_turn_calls_backend_docker_without_permits_or_socket(rt, sessions, cli, docker, monkeypatch):
+async def test_real_bubblewrap_turn_calls_backend_docker_without_permits_or_socket(rt, sessions, cli, docker, monkeypatch, tmp_path):
     """Real runtime, approval gate, bwrap and egress; only engine/Docker are scripted."""
     monkeypatch.setattr(settings, "TURN_SANDBOX_ENABLED", True)
     monkeypatch.setattr(settings, "TURN_SANDBOX_NETWORK_ENABLED", True)
@@ -155,7 +155,9 @@ async def test_real_bubblewrap_turn_calls_backend_docker_without_permits_or_sock
     from tests.computers import test_computer_turns as harness
     source = harness.FAKE_CLI.read_text()
     # The engine box has an empty workspace, so the script lives beside it.
-    scratch = tempfile.TemporaryDirectory(prefix="con-engine-", dir="/var/tmp")
+    # This is an operator-configured writable grant, so it must satisfy the
+    # owner folder policy too. /var/tmp is in the protected /var tree.
+    scratch = tempfile.TemporaryDirectory(prefix="con-engine-", dir=tmp_path)
     request_cleanup = scratch.cleanup
     tmp = Path(scratch.name)
     monkeypatch.setattr(settings, "TURN_SANDBOX_WRITABLE_PATHS", str(tmp))

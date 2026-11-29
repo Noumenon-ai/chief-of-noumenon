@@ -118,6 +118,10 @@ organization catalog is a separate future decision.
 
 ### P2 ;  Improve file and computer reach
 
+Owner folder selection and an opt-in browser on the laptop now extend the
+existing workspace and local-browser paths. Packaged installation and live
+provider qualification remain separate release checks; see [BROWSER.md](BROWSER.md).
+
 Add bounded PDF and Office document extraction with visible failures. Decide
 whether remote VPS computers are needed; if so, design workspace placement,
 SSH trust, viewer transport, lifecycle, egress and cost before building them.

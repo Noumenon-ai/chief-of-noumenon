@@ -56,6 +56,7 @@ class Agent(Base):
     fallback_provider: Mapped[str | None] = mapped_column(String, nullable=True)
     fallback_model: Mapped[str | None] = mapped_column(String, nullable=True)
     # Null means the default workspace root, resolved when a thread is created.
+    local_browser_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=expression.false())
     workspace_path: Mapped[str | None] = mapped_column(String, nullable=True)
     approval_mode: Mapped[str] = mapped_column(
         String, nullable=False, default="ask", server_default="ask"

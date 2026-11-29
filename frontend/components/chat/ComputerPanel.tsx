@@ -206,7 +206,7 @@ function DockerComputerView({
         <div className="space-y-2 text-sm text-muted">
           <p>{docker.error}</p>
           <p data-testid="hosted-browser-state">{hostedBrowserLine(docker)}</p>
-          {docker.browser_local && <LiveBrowser agentId={agent.id} />}
+          {docker.browser_local && agent.local_browser_enabled && <LiveBrowser agentId={agent.id} />}
         </div>
       );
     }

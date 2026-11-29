@@ -48,6 +48,7 @@ class Thread(Base):
     )
     # Small, adapter-private state. Never secrets, endpoints or keys.
     provider_state: Mapped[dict | None] = mapped_column(JSONValue, nullable=True)
+    browser_origins: Mapped[list | None] = mapped_column(JSONValue, nullable=True)
     workspace_path: Mapped[str | None] = mapped_column(String, nullable=True)
     # The named agent this thread was created from, if any. Not a database
     # foreign key: deleting an agent never deletes or rewrites its threads.

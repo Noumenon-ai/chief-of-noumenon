@@ -168,3 +168,34 @@ mode too. Paths still pass the existing relative-path, descriptor-based no-follo
 symlink/hardlink and private-login-file guards. Writes, edits, shell commands and
 outside-folder access retain their existing gates. A free read is not permission
 to escape the workspace or read engine login material.
+
+
+## Laptop folders and local browser
+
+Folder listing/creation and local-browser settings, clear, stop and viewer
+endpoints require the server-authenticated owner principal. All paired-device
+bearers are refused, including admin bearers; browser mutations retain CSRF.
+Directory paths are canonicalized before a common rule checks system roots,
+app data/config (including CHIEF_CONFIG_DIR), private credential stores, browser
+profiles and their ancestors/descendants. Directory creation accepts one bounded
+name, opens parents without following links, and never overwrites an entry.
+Trusted engine/runtime mounts and app-created default workspaces are separate
+internal grants, not user-selected folders.
+
+Local browser input cannot reuse desktop turn grants or routine grants. An
+individual approval may save the exact broker-observed origin for that
+conversation. A private, exact one-use permit carries that origin, and the broker
+rechecks it at execution. Cross-origin iframe inputs require human takeover.
+Reads do not grant input; plan mode refuses inputs. Password/verification fields
+and prompt-dialog text require the owner. The live viewer shares the existing
+lease and single-use tickets, and takeover blocks agent calls.
+
+The local Chromium profile is isolated per bot under app data, never mounted
+as a workspace. The public HTTP(S) proxy blocks private/LAN, loopback, metadata,
+link-local, reserved and multicast addresses, pins resolved addresses, and
+rechecks redirects. It does not sandbox the browser process at OS level or
+prevent sending data to public sites. The trusted host and Chromium binary can
+access host resources; profile privacy is not protection against a malicious
+host administrator or compromised trusted process. No normal browser cookies
+or saved passwords are copied. Browser settings do not change shell/network
+permissions of the bot’s other tools. See [browser behavior](BROWSER.md).

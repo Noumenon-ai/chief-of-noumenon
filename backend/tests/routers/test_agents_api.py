@@ -156,8 +156,10 @@ async def test_a_workspace_must_be_an_absolute_existing_folder(api, tmp_path):
     assert relative.status_code == 422 and code_of(relative) == "workspace_unavailable"
     missing = await api.post("/api/v1/agents", json={"name": "m", "workspace_path": str(tmp_path / "nope")})
     assert missing.status_code == 422 and code_of(missing) == "workspace_unavailable"
-    agent = await make(api, workspace_path=str(tmp_path))
-    assert agent["workspace_path"] == str(tmp_path.resolve())
+    workspace = tmp_path / "ordinary-work"
+    workspace.mkdir()
+    agent = await make(api, workspace_path=str(workspace))
+    assert agent["workspace_path"] == str(workspace.resolve())
 
 
 async def test_names_are_unique_among_live_agents_and_archiving_frees_one(api):

@@ -129,7 +129,9 @@ def _issue_permit(ctx: TurnContext, handle: ApprovalHandle, tool_input: dict, na
     if target is None or not tool.startswith(COMPUTER_TOOL_PREFIX):
         return True
     try:
-        file = grants.issue(target.grants_dir, tool[len(COMPUTER_TOOL_PREFIX):], tool_input)
+        from app.computers import local_browser_approval
+        issue = local_browser_approval.issue if target.provider == "local-browser" else grants.issue
+        file = issue(target.grants_dir, tool[len(COMPUTER_TOOL_PREFIX):], tool_input)
         if getattr(ctx.computer, "provider", None) == "native":
             if native_epoch is None:
                 file.unlink(missing_ok=True)

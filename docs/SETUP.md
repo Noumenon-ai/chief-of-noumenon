@@ -321,3 +321,42 @@ not checked for this change.
 ## Jobs
 
 Run `uv run alembic upgrade head` for the Jobs tables. Jobs use the conversation's pinned workspace and the selected engine's read-only plan mode. Checkpoints live beside attachments, outside the workspace; see [Jobs](JOBS.md) for limits, review and Undo.
+
+
+## Choosing a work folder
+
+Create and edit bot screens share an owner-only folder picker, starting at Home.
+Browse breadcrumbs, search the current directory, show hidden folders, create a
+single folder, or revisit one of eight recent choices stored in this browser.
+Only directory names and access metadata are returned; listings are sorted and
+bounded to 2,000 entries. Symlinks are marked and checked at their resolved path.
+Refused folders explain why before confirmation. The confirmation describes the
+selected approval mode and Jobs checkpoint/Undo limits.
+
+Custom workspaces cannot expose system roots, whole homes, application config or
+data, credential stores or browser profiles, including their children and any
+ancestor that would contain them. Documents, Desktop, project folders and ordinary
+mounted drives are available. The picker, agent API and sandbox workspace checks
+share this rule. App-created per-agent default workspaces and trusted runtime
+mounts remain internal grants; the picker cannot grant application data.
+
+Changing a bot’s folder only changes new conversations. Existing conversations
+and Jobs retain their pinned workspace; no files or existing conversations move.
+Paired devices, including admin devices, cannot browse or create laptop folders.
+
+## Browser on this computer
+
+A fresh `bash scripts/install.sh` installs Python Playwright with the backend.
+Install Google Chrome or your distribution's Chromium, then enable **Browser on
+this computer** in Settings > General and in a Claude or Codex bot's settings.
+Google Chrome is preferred when both are available. No browser download is
+needed; Playwright's own browser download is not used by default. Settings
+explains which browser to install when neither is found, and still reports a
+missing Python Playwright runtime if the backend environment is incomplete.
+
+The app probes the selected browser's own sandbox and shows a warning if it
+must run without it. Prefer Google Chrome or your distribution's Chromium on
+Ubuntu with AppArmor restrictions. Snap browsers keep private bot profiles under
+`~/snap/<snap name>/common/chief-of-noumenon/browser-profiles/agent-<id>`;
+other browsers use the app's computer data folder. See [BROWSER.md](BROWSER.md)
+for approvals, live control and clearing browser data.

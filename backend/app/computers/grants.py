@@ -42,32 +42,42 @@ def private_dir(path: Path) -> Path:
     return path
 
 
-def issue(folder: Path, tool: str, arguments: object) -> Path:
+def issue(folder: Path, tool: str, arguments: object, *, metadata: dict | None = None) -> Path:
     """Write one permit. `tool` is the computer tool's own name (`exec`)."""
     private_dir(folder)
     path = folder / f"{key(tool, arguments)}-{secrets.token_hex(8)}"
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    os.close(fd)
+    with os.fdopen(fd, "w") as handle:
+        if metadata is not None:
+            json.dump(metadata, handle)
     return path
 
 
 def consume(folder: Path, tool: str, arguments: object, *, now: float | None = None) -> bool:
+    return consume_metadata(folder, tool, arguments, now=now) is not None
+
+
+def consume_metadata(folder: Path, tool: str, arguments: object, *, now: float | None = None) -> dict | None:
     """Remove one matching, unexpired permit. True if this call took one."""
     prefix = key(tool, arguments) + "-"
     now = time.time() if now is None else now
     try:
         names = sorted(os.listdir(folder))
     except OSError:
-        return False
+        return None
     for name in names:
         if not name.startswith(prefix):
             continue
         path = folder / name
         try:
             fresh = now - path.stat().st_mtime <= TTL_SECONDS
+            try:
+                metadata = json.loads(path.read_text() or "{}")
+            except ValueError:
+                metadata = None
             os.unlink(path)  # whoever unlinks it first owns it
         except OSError:
             continue
-        if fresh:
-            return True
-    return False
+        if fresh and isinstance(metadata, dict):
+            return metadata
+    return None

@@ -51,6 +51,9 @@ import { ConnectedAppsSection } from "./agents/ConnectedAppsSection";
 import { filterAgents, shouldShowAgentSearch, unavailableEnginesInUse } from "./agents/agent-list";
 import { draftSignature } from "./agents/draft-state";
 
+import { FolderPicker } from "./FolderPicker";
+import { LocalBrowserSettings } from "../settings/LocalBrowserSettings";
+
 type Draft = {
   id: number | null;
   name: string;
@@ -61,6 +64,7 @@ type Draft = {
   model: string | null;
   effort: string | null;
   workspace_path: string;
+  local_browser_enabled: boolean;
   approval_mode: ApprovalMode;
   memory_enabled: boolean;
   fallback_provider: string | null;
@@ -83,6 +87,7 @@ const EMPTY: Draft = {
   model: null,
   effort: null,
   workspace_path: "",
+  local_browser_enabled: false,
   approval_mode: "ask",
   memory_enabled: true,
   fallback_provider: null,
@@ -103,6 +108,7 @@ function toDraft(agent: Agent): Draft {
     model: agent.model,
     effort: agent.effort ?? null,
     workspace_path: agent.workspace_path ?? "",
+    local_browser_enabled: agent.local_browser_enabled ?? false,
     approval_mode: agent.approval_mode === "approve_for_me" && !approvalModesForProvider(agent.provider).some((mode) => mode.value === "approve_for_me") ? "ask" : agent.approval_mode,
     memory_enabled: agent.memory_enabled ?? true,
     fallback_provider: agent.fallback_provider ?? null,
@@ -123,6 +129,7 @@ function toInput(draft: Draft): AgentInput {
     model: draft.model?.trim() || null,
     effort: draft.effort,
     workspace_path: draft.workspace_path.trim() || null,
+    local_browser_enabled: draft.local_browser_enabled,
     approval_mode: draft.approval_mode,
     memory_enabled: draft.memory_enabled,
     // The agent's own engine cannot be its fallback.
@@ -811,16 +818,8 @@ export function AgentsPanel({
                         className={`${FIELD} mt-1 resize-y`}
                       />
                     </label>
-                    <details><summary className="cursor-pointer text-sm">{tx("Advanced")}</summary>
-                    <label className="block text-xs text-muted">
-                      {tx("Folder for this bot’s files")}<input
-                        value={draft.workspace_path}
-                        onChange={(e) => setDraft({ ...draft, workspace_path: e.target.value })}
-                        placeholder={tx("Automatic")}
-                        className={`${FIELD} mt-1 font-mono`}
-                      />
-                    </label>
-                    </details>
+                    <FolderPicker value={draft.workspace_path} mode={draft.approval_mode} onChange={workspace_path => setDraft({ ...draft, workspace_path })} />
+                    <LocalBrowserSettings agentId={draft.id} provider={draft.provider} enabled={draft.local_browser_enabled} onChange={local_browser_enabled => setDraft({ ...draft, local_browser_enabled })} />
                     {draft.id === null && fromTemplate && fromTemplate.template.skills.length > 0 && (
                       <TemplateSkillChoices
                         skills={fromTemplate.template.skills}

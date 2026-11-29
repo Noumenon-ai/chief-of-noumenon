@@ -379,6 +379,10 @@ async def test_the_page_address_is_built_from_loopback_and_the_port_never_the_re
 
     monkeypatch.setattr(live.httpx, "AsyncClient", Client)
     assert await live.page_socket_url(9444) == "ws://127.0.0.1:9444/devtools/page/A1B2"
+    targets.append({"type": "page", "id": "SECOND"})
+    assert await live.page_socket_url(9444, "SECOND") == "ws://127.0.0.1:9444/devtools/page/SECOND"
+    assert await live.page_socket_url(9444, "MISSING") is None
+    targets.pop()
     targets[1]["id"] = "../x"
     assert await live.page_socket_url(9444) is None
 
@@ -410,6 +414,9 @@ async def rows_cleanup(sessions, owner):  # noqa: F811
 async def api(rt, cli, tmp_path):  # noqa: F811
     rt.computers = ComputerService(providers={}, owner_id=rt.owner_id, root=tmp_path / "computers", _session_factory=rt.session)
     app = FastAPI()
+    from app.routers.folders import require_owner
+    from app.auth.policy import Principal
+    app.dependency_overrides[require_owner] = lambda: Principal(kind="browser")
     for router, dependency in ((agents_router, agents_runtime), (browser_viewer_router, computers_runtime)):
         app.include_router(router, prefix="/api/v1")
         app.dependency_overrides[dependency] = lambda: rt

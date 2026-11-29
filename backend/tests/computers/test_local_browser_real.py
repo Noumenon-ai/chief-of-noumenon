@@ -256,3 +256,20 @@ async def test_real_live_view_streams_frames_and_relays_a_click(tmp_path, monkey
         assert group_gone(pgid)
     finally:
         b.release()
+
+
+def test_input_permit_rechecks_exact_origin_and_rejects_passwords(browser, page, tmp_path):
+    """A changed origin cannot inherit an input permit, including another port."""
+    (tmp_path / 'www' / 'input.html').write_text('<input id="name"><input id="password" type="password"><button id="save">Save</button>')
+    result, _ = call(browser, 'browser_open', {'url': page + 'input.html'})
+    assert not result.get('isError')
+    from app.computers.local_browser_approval import origin
+    site = origin(page)
+    context = browser.request({'name': '__approval_origin', 'args': {'tool': 'browser_fill', 'arguments': {'selector': '#name', 'text': 'hello'}}})
+    assert context['content'][0]['text'] == site
+    def fill(target, expected):
+        return browser.request({'name': 'browser_fill', 'args': {'selector': target, 'text': 'synthetic'}, 'owner': 'turn-1', 'epoch': 1, 'required_origin': expected})
+    assert not fill('#name', site).get('isError')
+    assert fill('#name', 'https://example.com')['isError']
+    assert fill('#name', site + '0')['isError']
+    assert fill('#password', site)['isError']

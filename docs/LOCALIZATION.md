@@ -10,3 +10,5 @@ Jobs controls and states use `frontend/lib/locales/jobs.ts` through the shared
 catalog; missing translations use the existing English fallback.
 The native phone's Job cards use the same English fallback catalog snapshot in
 `mobile/src/lib/job-messages.ts`; native language selection is not yet present.
+
+Folder picker and local-browser controls use `frontend/lib/locales/local-capabilities.ts` through the shared English fallback catalog.

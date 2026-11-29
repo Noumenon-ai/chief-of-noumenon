@@ -7,6 +7,7 @@ CREATE TABLE thread (
 	provider_session_id VARCHAR, 
 	session_state VARCHAR DEFAULT 'new' NOT NULL, 
 	provider_state JSON, 
+	browser_origins JSON,
 	workspace_path VARCHAR, 
 	agent_id BIGINT,
 	origin VARCHAR DEFAULT 'app' NOT NULL,

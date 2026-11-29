@@ -48,6 +48,7 @@ class AgentCreateRequest(BaseModel):
     effort: str | None = Field(default=None, max_length=64)
     # Omitted: the agent gets its own folder under the default workspace root.
     # Otherwise an absolute path (or `~/...`) to an existing folder.
+    local_browser_enabled: bool = False
     workspace_path: str | None = Field(default=None, max_length=1000)
     approval_mode: ApprovalMode = "ask"
     pinned: bool = False
@@ -100,6 +101,7 @@ class AgentUpdateRequest(BaseModel):
     provider: str | None = Field(default=None, min_length=1, max_length=64)
     model: str | None = Field(default=None, max_length=200)
     effort: str | None = Field(default=None, max_length=64)
+    local_browser_enabled: bool | None = None
     workspace_path: str | None = Field(default=None, max_length=1000)
     approval_mode: ApprovalMode | None = None
     pinned: bool | None = None
@@ -136,7 +138,7 @@ class AgentUpdateRequest(BaseModel):
     def _something_to_change(self):
         if not self.model_fields_set:
             raise ValueError("send at least one field to change")
-        for field in ("name", "instructions", "provider", "approval_mode", "pinned", "memory_enabled", "recall_enabled", "memory_upkeep", "compaction_summary", "use_helper", "archived"):
+        for field in ("name", "instructions", "provider", "approval_mode", "pinned", "memory_enabled", "recall_enabled", "memory_upkeep", "compaction_summary", "use_helper", "archived", "local_browser_enabled"):
             if field in self.model_fields_set and getattr(self, field) is None:
                 raise ValueError(f"{field} cannot be null")
         return self
@@ -155,6 +157,7 @@ class AgentResponse(BaseModel):
     effort: str | None = None
     # Null: a thread started from this agent gets its own folder, named by the
     # agent's id, under the default workspace root.
+    local_browser_enabled: bool = False
     workspace_path: str | None
     approval_mode: ApprovalMode
     pinned: bool

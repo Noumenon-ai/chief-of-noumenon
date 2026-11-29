@@ -11,6 +11,8 @@ class Server(Mailbox):
     def __init__(self, mailbox, kind="shell", browser_enabled=False):
         super().__init__(mailbox, {})
         self.tools = mcp_server.TOOLS + (screen.TOOLS + [mcp_server.HANDOFF_TOOL] if kind == "desktop" else []) + (browser.TOOLS if kind == "desktop" and browser_enabled else [])
+        if kind == "browser":
+            self.tools = [*browser.TOOLS, mcp_server.HANDOFF_TOOL]
         self.names = {tool["name"] for tool in self.tools}
 
     def handle(self, message):
@@ -26,7 +28,7 @@ class Server(Mailbox):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--mailbox", required=True)
-    parser.add_argument("--kind", choices=("shell", "desktop"), default="shell")
+    parser.add_argument("--kind", choices=("shell", "desktop", "browser"), default="shell")
     parser.add_argument("--browser", action="store_true")
     args = parser.parse_args()
     server = Server(args.mailbox, args.kind, args.browser)

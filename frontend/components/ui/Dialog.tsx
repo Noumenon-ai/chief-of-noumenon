@@ -73,7 +73,7 @@ export function Dialog({
             </div>
             <RadixDialog.Close
               aria-label={t("common.close")}
-              className="-mr-2 -mt-1 inline-flex size-9 cursor-pointer items-center justify-center rounded-field text-muted hover:bg-hover hover:text-ink touch:size-11"
+              className="-mr-2 -mt-1 inline-flex size-11 cursor-pointer items-center justify-center rounded-field text-muted hover:bg-hover hover:text-ink touch:size-11"
             >
               <X size={18} aria-hidden="true" />
             </RadixDialog.Close>

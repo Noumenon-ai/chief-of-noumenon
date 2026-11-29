@@ -27,6 +27,7 @@ dependencies = [
     "openpyxl>=3.1.5",
     "faster-whisper>=1.2.1",
     "av>=14,<19",
+    "playwright==1.58.0",
 ]
 
 [project.optional-dependencies]

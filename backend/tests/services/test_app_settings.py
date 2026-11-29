@@ -108,7 +108,7 @@ async def test_saved_paths_are_validated_and_missing_cli_never_autodetects(confi
 async def test_desktop_ignores_all_six_hostile_environment_values(configured, monkeypatch):
     for key in config.REGISTRY:
         monkeypatch.setenv(key, "hostile")
-        assert config.resolve(key).source == "default"
+        assert config.resolve(key).source == ("environment" if key == "LOCAL_BROWSER_ENABLED" else "default")
         assert config.get(key) != "hostile"
 
 

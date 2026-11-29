@@ -115,3 +115,9 @@ router.include_router(workflows_router)
 
 from app.routers.workspace_jobs import router as workspace_jobs_router
 router.include_router(workspace_jobs_router)
+
+from app.routers.folders import router as folders_router
+router.include_router(folders_router)
+
+from app.routers.local_browser_settings import router as local_browser_settings_router
+router.include_router(local_browser_settings_router)

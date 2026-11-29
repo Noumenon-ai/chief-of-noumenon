@@ -6,6 +6,8 @@ from app.services import agent_memory, agent_skills, agent_store as store, onboa
 async def remove_agent(rt, agent_id: int) -> None:
     """Raises agent_store.AgentNotFound. Conversations stay, unlinked; notes, skills and
     the agent's computer go; the project folder never does."""
+    from app.routers.local_browser_settings import stop_browser
+    await stop_browser(rt, agent_id, clear=True)
     async with rt.session() as db:
         await store.delete_agent(db, agent_id)
     async with rt.session() as db:

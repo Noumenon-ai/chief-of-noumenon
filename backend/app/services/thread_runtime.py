@@ -28,7 +28,7 @@ from app.core.config import settings
 from app.core import app_settings
 from app.core.logging import get_logger
 from app.services import agent_memory, agent_skills, agent_store, attachments, context_compaction, memory_entries, memory_explicit, memory_journal, memory_log, memory_recall, recent_work
-from app.db.models import Room
+from app.db.models import Room, Agent
 from app.db.transactions import begin_write
 from app.services import side_jobs
 from app.services.memory_bridge import MemoryBridge
@@ -364,8 +364,9 @@ class ThreadApprovalGate:
                 if unknown_retry:
                     summary = "Retry after UNKNOWN outcome; this may duplicate the action. " + (summary or name)
         handoff = tool == "mcp__computer__request_handoff"
-        handoff_valid = (handoff and run.ctx.computer is not None
-                         and run.ctx.computer.provider == "docker" and run.ctx.computer.kind == "desktop"
+        handoff_target = run.ctx.computer or getattr(run.ctx, "browser", None)
+        handoff_valid = (handoff and handoff_target is not None
+                         and ((handoff_target.provider == "docker" and handoff_target.kind == "desktop") or handoff_target.provider == "local-browser")
                          and set(input) == {"reason"} and isinstance(input.get("reason"), str)
                          and input["reason"].strip() and len(input["reason"]) <= 300
                          and not run.ctx.draft_only and not run.ctx.media_review_only
@@ -397,7 +398,34 @@ class ThreadApprovalGate:
             auto = None if handoff_valid else ("denied", "invalid_handoff")
         elif getattr(run, "handoff_waiting", False):
             auto = ("denied", "handoff_waiting")
+        browser_site = None
+        local_target = getattr(run.ctx, "browser", None)
+        if local_target is not None and tool.startswith("mcp__computer__browser_"):
+            from app.computers import local_browser_approval as browser_approval
+            name = tool.removeprefix("mcp__computer__")
+            if run.ctx.draft_only or run.ctx.media_review_only or getattr(run, "handoff_waiting", False):
+                auto = ("denied", "restricted_turn")
+            elif name in browser_approval.READS:
+                auto = ("allowed", "local_browser_read")
+            elif name in browser_approval.INPUTS:
+                if run.ctx.approval_mode == "plan":
+                    auto = ("denied", "plan_mode")
+                else:
+                    state = runtime.computers.state_dir() / f"browser-{run.agent_id}"
+                    browser_site = await asyncio.to_thread(browser_approval.inspect, state, name, input)
+                    if browser_site is None:
+                        auto = ("denied", "browser_site_unavailable")
+                    else:
+                        await asyncio.to_thread(browser_approval.bind, local_target.grants_dir, name, input, browser_site)
+                        async with runtime.session() as db:
+                            conversation = await store.get_thread(db, run.thread_id)
+                        auto = (("allowed", "browser_site_grant") if browser_site in (conversation.browser_origins or []) else None)
+                        kind = "browser_site"
+            else:
+                auto = ("denied", "unknown_browser_tool")
         stored_input = durable_input(tool, input)
+        if browser_site:
+            stored_input = {**stored_input, "_browser_origin": browser_site}
         if tool.startswith("mcp__team__"):
             from app.services.chat_card_schema import TOOLS
             if tool.removeprefix("mcp__team__") in TOOLS:
@@ -450,7 +478,7 @@ class ThreadApprovalGate:
                 db.add(Notification(owner_id=runtime.owner_id, kind="needs_input", title="Computer needs your input",
                                     body=summary, thread_id=run.thread_id))
                 await db.commit()
-            await run.recorder.emit("computer.handoff", {"status": "waiting", "computer_id": run.ctx.computer.computer_id,
+            await run.recorder.emit("computer.handoff", {"status": "waiting", "computer_id": handoff_target.computer_id,
                                                          "approval_id": approval.id, "reason": summary})
         if auto is not None:
             status, source = auto
@@ -533,8 +561,9 @@ class ThreadApprovalGate:
 
         if handle.approval_id in self._handoffs:
             self._handoffs.discard(handle.approval_id)
-            if run.ctx.computer is not None and status == "allowed":
-                computer_id = run.ctx.computer.computer_id
+            handoff_target = run.ctx.computer or getattr(run.ctx, "browser", None)
+            if handoff_target is not None and status == "allowed":
+                computer_id = handoff_target.computer_id
                 # Web viewer and Telegram engine can live in separate processes.
                 if not await runtime.computers.handback(computer_id):
                     async with runtime.session() as db:
@@ -585,7 +614,7 @@ class ThreadApprovalGate:
             if not delivered:
                 run.recorder.lose()
                 return Decision(LOST)
-            if (not uninterrupted_allowed and handle.tool and handle.tool in SCREEN_INPUT
+            if (getattr(run.ctx, "browser", None) is None and not uninterrupted_allowed and handle.tool and handle.tool in SCREEN_INPUT
                     and handle.tool != "mcp__computer__screen_read"):
                 run.screen_granted = True
             return Decision(ALLOW)
@@ -1373,7 +1402,15 @@ class ThreadRuntime:
                     authorized = await routine_uninterrupted.automatic(self, run, "mcp__computer__read_file", {})
                     binding.routine_uninterrupted = authorized == ("allowed", "routine_uninterrupted_grant")
                 if not getattr(run.ctx, "draft_only", False) and binding is None and run.agent_id is not None and capabilities_of(adapter).computers:
-                    binding = run.ctx.browser = await self.computers.attach_browser(run.agent_id, run.turn_id)
+                    async with self.session() as db:
+                        browser_agent = await db.get(Agent, run.agent_id)
+                    if browser_agent and browser_agent.local_browser_enabled and adapter.key in ("claude", "codex"):
+                        binding = run.ctx.browser = await self.computers.attach_browser(run.agent_id, run.turn_id)
+                        if binding is not None:
+                            from app.computers.bridge import ComputerBridge
+                            computer_bridge = ComputerBridge(self, run, binding)
+                            binding.launch = computer_bridge.launch
+                            computer_bridge.start()
                 if run.ctx.team is not None or (getattr(run.ctx, "chat_cards_allowed", False) and (capabilities_of(adapter).mcp or capabilities_of(adapter).local_connected_apps)):
                     team_bridge = TeamBridge(self, run, pdf_only=run.ctx.team is not None and not capabilities_of(adapter).mcp, cards_only=run.ctx.team is None)
                     run.ctx.team_launch = team_bridge.launch
@@ -1801,6 +1838,8 @@ class ThreadRuntime:
             won = await store.decide_approval(db, approval_id, status)
             approval = await store.get_approval(db, approval_id)
         if won:
+            if remember and decision == ALLOW and approval is not None:
+                await self._remember(approval)
             future = self._waiters.get(approval_id)
             if future is not None and not future.done():
                 future.set_result(status)
@@ -1817,8 +1856,6 @@ class ThreadRuntime:
                     remembered=remember and decision == ALLOW,
                     mode=self._mode_of(approval.turn_id),
                 )
-            if remember and decision == ALLOW and approval is not None:
-                await self._remember(approval)
         if approval is not None:
             self.hub.notify(approval.thread_id)
         return won
@@ -1831,6 +1868,20 @@ class ThreadRuntime:
         return run.ctx.approval_mode or approval_modes.DEFAULT_MODE
 
     async def _remember(self, approval) -> None:
+        if approval.kind == "browser_site":
+            from app.computers.local_browser_approval import origin
+            site = approval.input.get("_browser_origin")
+            if not isinstance(site, str) or origin(site) != site:
+                return
+            async with self.session() as db:
+                await begin_write(db)
+                from sqlalchemy import select
+                from app.db.models import Thread
+                thread = await db.scalar(select(Thread).where(Thread.id == approval.thread_id).with_for_update())
+                if thread is not None and thread.owner_id == self.owner_id:
+                    thread.browser_origins = sorted(set(thread.browser_origins or []) | {site})[:200]
+                    await db.commit()
+            return
         command = approval.input.get("command") if isinstance(approval.input, dict) else None
         if approval.tool not in approval_allowlist.COMMAND_TOOLS or not isinstance(command, str):
             return

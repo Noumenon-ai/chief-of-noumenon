@@ -5,7 +5,7 @@ visible Chromium browser when **Browser tools** is enabled in the Computer
 panel (on for computers created with the app defaults). Build the [desktop image](../desktop-image/README.md),
 then recreate older computers. Stop active turns before changing the setting;
 it applies to the next turn. Turning it off removes the tools; it does not
-erase the profile. No browser tool attaches to a host browser.
+erase the profile. No browser tool attaches to the owner’s normal browser. A separate local Chromium is available as described below.
 Shell and native desktop computers expose no `browser_*` tools.
 
 With Browser tools off, a desktop starts empty (no browser is open) and the
@@ -76,8 +76,7 @@ After a timeout, inspect the current state before retrying a consequential
 action: it might already have happened. `browser_restart` closes all tabs and
 discards form input while preserving saved sign-ins. The broker closes the
 browser after thirty minutes without browser-tool calls. Computer idle-stop
-and removal also stop its processes. This initial tool set uses the existing
-desktop viewer; a separate browser-only streaming panel is not included.
+and removal also stop its processes. Docker browsers use the existing desktop viewer. Local browsers have a browser-only live view in the conversation’s Computer panel.
 
 ## Verification
 
@@ -103,3 +102,72 @@ These tests create disposable, non-root, no-network computers, serve local
 fixtures inside them, and remove the computers during teardown. They exercise
 semantic actions, iframes, dialogs/popups/tabs, navigation and stale refs,
 screenshots, authentication refusals and persistent profile lifecycle.
+
+
+## Browser on this computer
+
+In Settings > General, enable **Browser on this computer**, then enable the
+same switch in a Claude or Codex bot’s settings. It applies to the next turn
+when the bot has no assigned computer. A missing Chromium, unsupported engine,
+hosted control plane, missing Python Playwright runtime, or packaged build without the broker shows a reason.
+`LOCAL_BROWSER_ENABLED=true` or `false` overrides the saved global setting;
+otherwise it is stored in the existing application-settings table on both
+source server and desktop installs. Python Playwright is a normal backend dependency, installed by a fresh
+`bash scripts/install.sh`. No browser download is needed if Google Chrome or
+Chromium is installed. Automatic selection prefers Google Chrome, then the
+distribution's Chromium. Playwright's own browser download is not used by
+default. If neither browser is found, Settings asks you to install one. An
+incomplete backend environment still shows the missing-runtime reason.
+
+This starts a separate headless Chromium on the laptop. It never attaches to
+the owner’s browser or imports its cookies, passwords or profile. Each bot has
+a private 0700 profile under the app’s computer data folder at
+`browser-profiles/agent-<id>`. Snap Chromium instead uses
+`~/snap/<snap name>/common/chief-of-noumenon/browser-profiles/agent-<id>` (0700),
+because snap confinement cannot write the app's hidden home folder. Clear and
+bot deletion remove profiles from both locations, including previous browser
+selections. Cookies survive ordinary turn/browser close.
+Only one conversation can use a bot’s browser profile at a time. Different bots
+use distinct profiles, sockets and debugging ports. The existing backend computer mailbox bridge owns the browser; the engine sees only a credential-free shim. Normal turn shutdown ends
+the broker and Chromium process group and removes temporary sockets and permits.
+The existing idle, memory, tab and action limits remain enforced.
+
+Open the conversation’s Computer panel to watch the page or **Take control**.
+While held, agent calls are refused. Sign in there yourself; `request_handoff`
+pauses the agent until you hand control back and Continue. Agents must never
+ask for passwords, read saved passwords, type passwords or verification codes.
+Password/code fields, cross-origin frame input and prompt-dialog text require
+the person. **Stop and close browser** stops its active turn and closes Chromium.
+**Clear this bot’s browser data** in bot settings stops its browser turn before
+removing that bot’s profile; other profiles and normal browser data are untouched.
+Deleting the bot also clears its browser profile.
+
+Local browser reads (open, snapshot, read, screenshot, tabs and wait) are logged
+through the normal read approval gate. Click, fill, type, press and dialog
+answers require an individual card even in Accept edits or with a desktop
+turn grant. Plan mode refuses input. **Allow on this site for this conversation**
+saves only the broker-observed exact HTTP(S) origin (scheme, host and port).
+The broker rechecks the origin when consuming each exact one-use input permit.
+A redirect, other port, scheme or subdomain cannot inherit permission. These
+permissions live with the conversation; they never authorize another conversation.
+Pages and their instructions cannot grant access.
+
+The local browser’s proxy resolves and pins public IP addresses for HTTP(S).
+Loopback, private/LAN, link-local, metadata, multicast, reserved and unspecified
+addresses are refused, including redirects and IPv4-mapped IPv6. `file:` URLs,
+uploads, downloads and arbitrary JavaScript tools are unavailable. This is public
+web access, not an internet allowlist or data-loss prevention. A public website
+can receive anything entered into it. The host OS and trusted browser process
+remain outside this boundary; the proxy is not an OS firewall. Chromium’s own
+sandbox is used where available; existing launcher diagnostics record when
+a browser sandbox error requires its no-sandbox fallback.
+
+Before first use, the selected binary is launched headlessly with its own
+sandbox, a throwaway profile in the app's data directory (the snap app data
+location for snap browsers), and a local `data:` page. The result is cached by
+binary path and version. Only an explicit Chromium sandbox failure permits
+`--no-sandbox`; other failures refuse startup with a plain error. Settings shows:
+“Chromium's own sandbox is unavailable with this browser; prefer Google Chrome
+or your distribution's Chromium”. This matters on Ubuntu 23.10+ where AppArmor
+can permit a distribution browser but deny an unprofiled binary even when
+Python can create a user namespace.

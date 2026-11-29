@@ -124,15 +124,12 @@ def _check_workspace(path: str | None) -> str | None:
     its canonical spelling, as a thread's pinned workspace is."""
     if path is None:
         return None
-    folder = Path(path.strip()).expanduser()
-    if not folder.is_absolute():
-        raise _error(422, "workspace_unavailable", "The workspace must be an absolute path.")
+    from app.core.folder_policy import require_allowed
     try:
-        return str(require_workspace(folder.resolve()))
-    except OSError:
-        raise _error(
-            422, "workspace_unavailable", "The workspace folder does not exist or cannot be used."
-        ) from None
+        return str(require_allowed(path.strip()))
+    except (ValueError, OSError, RuntimeError) as exc:
+        raise _error(422, "workspace_unavailable", str(exc)) from None
+
 
 
 def _start_notes(agent_id: int, notes: str | None) -> None:
@@ -354,6 +351,9 @@ async def _check_connector_account_scopes(rt: ThreadRuntime, account_scopes: dic
 @router.post("", response_model=AgentResponse, status_code=201)
 async def create_agent(payload: AgentCreateRequest, request: Request, rt: ThreadRuntime = Depends(get_runtime)):
     _guard_create(request, payload)
+    if payload.local_browser_enabled:
+        from app.routers.local_browser_settings import validate_agent_browser
+        await validate_agent_browser(request, payload.provider)
     if payload.make_lead:
         from app.services.engine_registry import capabilities_of
         adapter = rt.adapters.get(payload.provider)
@@ -375,6 +375,7 @@ async def create_agent(payload: AgentCreateRequest, request: Request, rt: Thread
                 model=payload.model,
                 effort=payload.effort,
                 workspace_path=workspace,
+                local_browser_enabled=payload.local_browser_enabled,
                 approval_mode=payload.approval_mode,
                 pinned=payload.pinned,
                 memory_enabled=payload.memory_enabled,
@@ -431,6 +432,7 @@ async def update_agent(
             "model",
             "effort",
             "workspace_path",
+            "local_browser_enabled",
             "approval_mode",
             "pinned",
             "memory_enabled",
@@ -496,6 +498,13 @@ async def update_agent(
             changes.get("fallback_provider", agent.fallback_provider),
             changes.get("fallback_model", agent.fallback_model),
         )
+    browser_changed = ("local_browser_enabled" in changes and changes["local_browser_enabled"] != agent.local_browser_enabled)
+    if browser_changed:
+        from app.routers.folders import require_owner
+        require_owner(request)
+    if changes.get("local_browser_enabled", agent.local_browser_enabled) and (browser_changed or provider != agent.provider):
+        from app.routers.local_browser_settings import validate_agent_browser
+        await validate_agent_browser(request, provider)
     if "workspace_path" in changes:
         changes["workspace_path"] = _check_workspace(changes["workspace_path"])
     try:
@@ -503,6 +512,9 @@ async def update_agent(
             agent = await store.update_agent(
                 db, agent_id, archived=payload.archived, make_lead=payload.make_lead, **changes
             )
+        if changes.get("local_browser_enabled") is False:
+            from app.routers.local_browser_settings import stop_browser
+            await stop_browser(rt, agent_id)
         if "connector_scopes" in changes or "connector_account_scopes" in changes or payload.archived:
             # What an agent has already run once (generic connected-app actions) is not carried over to new access.
             from app.services import composio_actions

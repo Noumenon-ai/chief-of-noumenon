@@ -96,9 +96,9 @@ async def test_the_guard_runs_before_any_other_check(phone):
 
 
 async def test_admin_still_sets_everything(admin, tmp_path):
-    agent = await made(admin, approval_mode="accept_edits", workspace_path=str(tmp_path))
+    agent = await made(admin, approval_mode="accept_edits", workspace_path=str(tmp_path / "work"))
     assert agent["approval_mode"] == "accept_edits"
-    assert agent["workspace_path"] == str(tmp_path)
+    assert agent["workspace_path"] == str(tmp_path / "work")
 
 
 # --- edit -----------------------------------------------------------------------------------------
@@ -150,17 +150,17 @@ async def test_a_phone_may_tighten_an_agent_set_to_accept_edits_but_not_set_it_a
 async def test_admin_still_edits_everything(admin, tmp_path):
     agent = await made(admin)
     changed = await admin.patch(
-        f"/api/v1/agents/{agent['id']}", json={"approval_mode": "accept_edits", "workspace_path": str(tmp_path)}
+        f"/api/v1/agents/{agent['id']}", json={"approval_mode": "accept_edits", "workspace_path": str(tmp_path / "work")}
     )
     assert changed.status_code == 200
-    assert changed.json()["approval_mode"] == "accept_edits" and changed.json()["workspace_path"] == str(tmp_path)
+    assert changed.json()["approval_mode"] == "accept_edits" and changed.json()["workspace_path"] == str(tmp_path / "work")
 
 
 # --- duplicate ------------------------------------------------------------------------------------
 
 
 async def test_a_phone_duplicate_of_a_loosened_agent_is_not_loosened(phone, admin, tmp_path):
-    source = await made(admin, approval_mode="accept_edits", workspace_path=str(tmp_path), title="Source", instructions="Keep.")
+    source = await made(admin, approval_mode="accept_edits", workspace_path=str(tmp_path / "work"), title="Source", instructions="Keep.")
     copy = (await phone.post(f"/api/v1/agents/{source['id']}/duplicate")).json()
     assert copy["id"] != source["id"]
     assert copy["approval_mode"] == "ask"
@@ -176,12 +176,18 @@ async def test_a_phone_duplicate_keeps_a_mode_that_is_already_safe(phone, admin,
 
 
 async def test_an_admin_duplicate_is_an_exact_copy(admin, tmp_path):
-    source = await made(admin, approval_mode="accept_edits", workspace_path=str(tmp_path))
+    source = await made(admin, approval_mode="accept_edits", workspace_path=str(tmp_path / "work"))
     copy = (await admin.post(f"/api/v1/agents/{source['id']}/duplicate")).json()
-    assert copy["approval_mode"] == "accept_edits" and copy["workspace_path"] == str(tmp_path)
+    assert copy["approval_mode"] == "accept_edits" and copy["workspace_path"] == str(tmp_path / "work")
 
 
 async def test_a_phone_gets_not_found_for_an_agent_that_does_not_exist(phone):
     response = await phone.patch("/api/v1/agents/999999", json={"title": "x"})
     assert response.status_code == 404
     assert (await phone.post("/api/v1/agents/999999/duplicate")).status_code == 404
+
+
+@pytest.fixture(autouse=True)
+def ordinary_work_folder(tmp_path):
+    # Keep selectable work separate from the harness application data.
+    (tmp_path / "work").mkdir()

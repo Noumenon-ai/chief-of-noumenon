@@ -9,6 +9,12 @@ platform and release qualification limits.
 
 ## Agent workspace
 
+- **Work folders.** Owner-only folder browsing, search, breadcrumbs, recent
+  folders and new-folder creation share the agent API and sandbox’s protected
+  folder policy. Review access before selecting; existing conversations keep
+  their pinned folder. See [setup](SETUP.md#choosing-a-work-folder).
+
+
 - **Agents and starting roles.** Create named agents with their own
   instructions, engine/model, workspace, approval mode, notes and skills. Use
   the bundled, searchable role gallery to start an agent; the person reviews
@@ -34,6 +40,13 @@ platform and release qualification limits.
   permissions. See [skills](SKILLS.md).
 
 ## Engines, approvals and computers
+
+- **Browser on this computer.** Claude and Codex bots can use separate local
+  Chromium profiles with global and per-bot switches, individual input cards,
+  conversation permissions for exact site origins, live viewing, human sign-in,
+  stop and profile clearing. Normal browser profiles are never used. See
+  [browser tools](BROWSER.md#browser-on-this-computer).
+
 
 - **Engines.** The source includes Claude, Codex, generic ACP and
   OpenAI-compatible/OpenRouter paths, plus opt-in Gemini and Cursor ACP presets

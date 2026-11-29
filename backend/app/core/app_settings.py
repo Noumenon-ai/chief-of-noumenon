@@ -27,6 +27,7 @@ class Definition:
 
 
 REGISTRY = {
+    "LOCAL_BROWSER_ENABLED": Definition("boolean", True, "next_run"),
     "TEAM_ENABLED": Definition("boolean", False, "next_run"),
     "TEAM_LEAD_AUTO": Definition("boolean", True, "next_run"),
     "TEAM_ESCALATIONS": Definition("boolean", False, "next_run"),
@@ -105,7 +106,10 @@ def resolve(key: str, *, live: bool = False) -> Resolved:
         return _context.get()[key]
     definition = REGISTRY[key]
     fallback = default(key)
-    if not profile.active():
+    if key == "LOCAL_BROWSER_ENABLED" and (key in settings.model_fields_set or key in os.environ):
+        value = getattr(settings, key)
+        return Resolved(key, value, value, "environment", fallback, definition.applies, definition.sensitive)
+    if not profile.active() and key != "LOCAL_BROWSER_ENABLED":
         # Preserve all existing headless values and defaults, including test tuning.
         value = getattr(settings, key)
         source = "environment" if key in settings.model_fields_set else "default"
@@ -161,7 +165,7 @@ async def save(db, key: str, value: object, expected_version: int, actor: str = 
     from app.db.transactions import begin_write
     if key not in REGISTRY:
         raise KeyError(key)
-    if not profile.active():
+    if not profile.active() and key != "LOCAL_BROWSER_ENABLED":
         raise PermissionError("Desktop settings can only be changed in the app.")
     async with _save_lock:
         try:

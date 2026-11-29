@@ -29,7 +29,8 @@ from typing import Callable
 
 from app.computers import browser, grants, local_browser_egress, local_browser_guard as guard, screen
 from app.computers.local_browser import LocalBrowser, LocalBrowserError
-from app.computers.mcp_server import NOT_APPROVED, PROTOCOL_VERSION, _text
+from app.computers.local_browser_approval import INPUTS
+from app.computers.mcp_server import HANDOFF_TOOL, NOT_APPROVED, PROTOCOL_VERSION, _text
 
 LAST_COMMAND_FILE = "last-command.json"
 UNAVAILABLE = "Browser unavailable here. Use browser_restart after a timeout, or tell the person."
@@ -71,7 +72,7 @@ class LocalServer:
             elif method == "ping":
                 result = {}
             elif method == "tools/list":
-                result = {"tools": browser.TOOLS}
+                result = {"tools": [*browser.TOOLS, HANDOFF_TOOL]}
             elif method == "tools/call":
                 result = self.call(params.get("name"), params.get("arguments") or {})
             else:
@@ -82,7 +83,13 @@ class LocalServer:
 
     # -- tools -------------------------------------------------------------------------
 
-    def call(self, name: object, arguments: object) -> dict:
+    def call(self, name: object, arguments: object, *, _permit: dict | None = None) -> dict:
+        if name == "request_handoff":
+            if not isinstance(arguments, dict) or set(arguments) != {"reason"} or not isinstance(arguments["reason"], str) or not 1 <= len(arguments["reason"]) <= 300:
+                return _text("Invalid hand-off reason.", error=True)
+            if not grants.consume(self.grants_dir, name, arguments):
+                return _text(NOT_APPROVED, error=True)
+            return _text("The person finished the hand-off. Take a fresh snapshot before acting. No takeover input is returned.")
         if not isinstance(name, str) or name not in browser.DEFINITIONS:
             return _text("Unknown browser tool.", error=True)
         if not isinstance(arguments, dict):
@@ -94,9 +101,12 @@ class LocalServer:
             problem = self.url_check(arguments["url"])
         if problem:
             return _text(problem, error=True)
-        if not grants.consume(self.grants_dir, name, arguments):
+        permit = _permit if _permit is not None else grants.consume_metadata(self.grants_dir, name, arguments)
+        if permit is None:
             return _text(NOT_APPROVED, error=True)
-        return self.run(name, arguments)
+        if name in INPUTS and not permit.get("origin"):
+            return _text("Browser input needs an approval bound to the current site.", error=True)
+        return self.run(name, arguments, permit.get("origin"))
 
     def page_refusal(self) -> str | None:
         """A plain refusal when memory is low or the tab cap is reached, else None."""
@@ -112,7 +122,7 @@ class LocalServer:
             return None
         return guard.check_tabs(tabs, self.max_tabs)
 
-    def run(self, name: str, args: dict) -> dict:
+    def run(self, name: str, args: dict, origin: str | None = None) -> dict:
         """The same take-over, ownership and action-limit checks as Browser.run, then the local broker."""
         with screen.driver_lock(self.state_dir):
             if screen.held(self.state_dir):
@@ -130,7 +140,7 @@ class LocalServer:
                 screen.write_state(owner_path, {"turn_id": self.screen.turn_id, "until": time.time() + 60})
             epoch = screen.read_state(self.state_dir / "browser-epoch.json").get("at", 0)
             try:
-                result = self.local.request({"name": name, "args": args, "owner": self.screen.turn_id, "epoch": epoch})
+                result = self.local.request({"name": name, "args": args, "owner": self.screen.turn_id, "epoch": epoch, **({"required_origin": origin} if name in INPUTS else {})})
             except LocalBrowserError as exc:
                 return _text(f"{UNAVAILABLE} ({exc})", error=True)
             self._remember(name, 1 if result.get("isError") else 0)

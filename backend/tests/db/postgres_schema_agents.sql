@@ -10,6 +10,7 @@ CREATE TABLE agent (
 	effort VARCHAR(64),
 	fallback_provider VARCHAR, 
 	fallback_model VARCHAR, 
+	local_browser_enabled BOOLEAN DEFAULT false NOT NULL,
 	workspace_path VARCHAR, 
 	approval_mode VARCHAR DEFAULT 'ask' NOT NULL, 
 	memory_enabled BOOLEAN DEFAULT true NOT NULL, 

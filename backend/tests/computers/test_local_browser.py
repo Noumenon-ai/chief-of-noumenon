@@ -73,6 +73,19 @@ def test_profiles_and_sockets_are_per_agent(local):
     assert a.profile != b.profile and a.socket_path != b.socket_path and a.port != b.port
 
 
+def test_lazy_brokers_cannot_receive_the_same_free_port(monkeypatch):
+    ports = iter([32001, 32001, 32002])
+    class Probe:
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def bind(self, address): assert address == ('127.0.0.1', 0)
+        def getsockname(self): return ('127.0.0.1', next(ports))
+    monkeypatch.setattr(local_browser.socket, 'socket', Probe)
+    monkeypatch.setattr(local_browser, '_PORTS', set())
+    assert local_browser.free_port() == 32001
+    assert local_browser.free_port() == 32002
+
+
 def test_release_kills_the_whole_group_and_forgets(local, tmp_path):
     b = local()
     b.request({"name": "browser_snapshot", "args": {}, "owner": "t", "epoch": 0})
@@ -119,15 +132,80 @@ def test_missing_chrome_or_broker_and_bad_agent(local, monkeypatch, tmp_path):
         local("../escape")
 
 
-def test_sandbox_decision_is_recorded(local, monkeypatch):
-    monkeypatch.setattr(local_browser, "sandbox_usable", lambda: False)
-    b = local()
+def fake_chrome(tmp_path, *, error="", version="Chromium 130", hang=False):
+    binary = tmp_path / "probe-chrome"
+    binary.write_text("#!" + sys.executable + "\n" + f"""
+import json, pathlib, sys, time
+if '--version' in sys.argv:
+    print({version!r})
+else:
+    with open({str(tmp_path / 'probe-calls')!r}, 'a') as calls:
+        calls.write(json.dumps(sys.argv[1:]) + '\\n')
+    if {hang!r}: time.sleep(30)
+    print({error!r}, file=sys.stderr)
+    sys.exit({1 if error else 0})
+""")
+    binary.chmod(0o755)
+    return str(binary)
+
+
+@pytest.mark.parametrize('error,disabled', [('', False), ('No usable sandbox!', True),
+    ('Running as root without --no-sandbox is not supported.', True)])
+def test_sandbox_decision_is_recorded(local, tmp_path, error, disabled):
+    binary = fake_chrome(tmp_path, error=error)
+    b = local(chrome=binary)
     b.start()
-    assert b.no_sandbox is True and seen(b)["env"]["OD_BROWSER_NO_SANDBOX"] == "1"
-    b.release()
-    monkeypatch.setattr(local_browser, "sandbox_usable", lambda: True)
+    assert b.no_sandbox is disabled
+    assert seen(b)["env"]["OD_BROWSER_NO_SANDBOX"] == str(int(disabled))
+    args = json.loads((tmp_path / 'probe-calls').read_text())
+    assert '--no-sandbox' not in args and '--headless' in args
+    assert any(arg.startswith('data:') for arg in args)
+    profile = Path(next(arg.split('=', 1)[1] for arg in args if arg.startswith('--user-data-dir=')))
+    assert profile.parent == tmp_path / 'profiles' and not profile.exists()
+
+
+@pytest.mark.parametrize('error,hang,match', [
+    ('Failed to create SingletonLock: Permission denied', False, 'could not start'),
+    ('', True, 'timed out'),
+])
+def test_probe_other_failure_refuses_start_without_resources(local, tmp_path, monkeypatch, error, hang, match):
+    monkeypatch.setattr(local_browser, 'PROBE_SECONDS', .2 if hang else 10)
+    b = local(chrome=fake_chrome(tmp_path, error=error, hang=hang))
+    with pytest.raises(LocalBrowserError, match=match):
+        b.start()
+    assert b.process is None and b.runtime is None and b.profile_lock is None
+    assert b.no_sandbox is None
+    assert not list((tmp_path / 'profiles').glob('.sandbox-probe-*'))
+
+
+@pytest.mark.parametrize('error', ['', 'No usable sandbox!'])
+def test_probe_cache_reused_across_instances_and_invalidated_by_version(local, tmp_path, error):
+    binary = fake_chrome(tmp_path, error=error)
+    for name in ('one', 'two'):
+        b = local(name, chrome=binary)
+        b.start(); b.release()
+    assert len((tmp_path / 'probe-calls').read_text().splitlines()) == 1
+    fake_chrome(tmp_path, error=error, version='Chromium 131')
+    b = local('three', chrome=binary)
     b.start()
-    assert b.no_sandbox is False and seen(b)["env"]["OD_BROWSER_NO_SANDBOX"] == "0"
+    assert len((tmp_path / 'probe-calls').read_text().splitlines()) == 2
+
+
+@pytest.mark.parametrize('path', ['/snap/chromium/123/usr/lib/chromium', '/snap/bin/chromium'])
+def test_snap_profile_and_probe_use_snap_app_data(local, tmp_path, monkeypatch, path):
+    binary = fake_chrome(tmp_path)
+    real_resolve = Path.resolve
+    monkeypatch.setattr(Path, 'resolve', lambda self, *a, **kw: Path(path) if str(self) == binary else real_resolve(self, *a, **kw))
+    monkeypatch.setattr(Path, 'home', lambda: tmp_path / 'home')
+    b = local(chrome=binary)
+    b.start()
+    expected = tmp_path / 'home/snap/chromium/common/chief-of-noumenon/browser-profiles'
+    assert b.profile == expected / 'agent-1'
+    assert b.profile.stat().st_mode & 0o777 == 0o700
+    assert seen(b)['env']['OD_BROWSER_PROFILE'] == str(b.profile)
+    assert seen(b)['env']['HOME'] == str(tmp_path / 'home')
+    args = json.loads((tmp_path / 'probe-calls').read_text())
+    assert Path(next(arg.split('=', 1)[1] for arg in args if arg.startswith('--user-data-dir='))).parent == expected
 
 
 # -- the MCP server ---------------------------------------------------------------------------
@@ -139,12 +217,12 @@ def server(local, tmp_path):
 
 
 def permit(server, name, args):
-    grants.issue(server.grants_dir, name, args)
+    grants.issue(server.grants_dir, name, args, metadata={"origin": "https://example.com"})
 
 
 def test_only_browser_tools_are_listed_and_callable(server):
     names = {t["name"] for t in server.handle({"id": 1, "method": "tools/list"})["result"]["tools"]}
-    assert names == set(browser.DEFINITIONS)
+    assert names == set(browser.DEFINITIONS) | {"request_handoff"}
     for other in ("exec", "read_file", "write_file", "click", "screenshot"):
         assert server.call(other, {})["isError"]
     assert server.handle({"id": 2, "method": "initialize", "params": {}})["result"]["serverInfo"]["name"] == "open-dots-browser"
@@ -237,7 +315,7 @@ def test_main_runs_over_stdio_and_releases_the_browser_at_end(local, tmp_path):
         input=requests, capture_output=True, text=True, timeout=60, env=env, cwd=Path(__file__).parents[2])
     assert done.returncode == 0, done.stderr
     replies = {r["id"]: r for r in map(json.loads, done.stdout.splitlines())}
-    assert len(replies[1]["result"]["tools"]) == len(browser.TOOLS)
+    assert len(replies[1]["result"]["tools"]) == len(browser.TOOLS) + 1
     assert replies[2]["result"]["content"][0]["text"].startswith("ok ")
 
 
@@ -278,20 +356,11 @@ def test_the_debug_port_is_published_for_the_live_view_and_removed_on_release(lo
     b = local(state_dir=state)
     b.start()
     record = json.loads((state / local_browser.CDP_FILE).read_text())
-    assert record == {"port": b.port, "pid": b.process.pid} and oct((state / local_browser.CDP_FILE).stat().st_mode & 0o777) == "0o600"
+    assert record == {"port": b.port, "pid": b.process.pid, "socket": str(b.socket_path)} and oct((state / local_browser.CDP_FILE).stat().st_mode & 0o777) == "0o600"
     b.release()
     assert not (state / local_browser.CDP_FILE).exists()
 
 
-def test_sandbox_is_unusable_when_the_namespace_call_is_refused(monkeypatch):
-    from app.computers import local_browser as lb
-
-    monkeypatch.setattr(lb.sys, "platform", "linux")
-    monkeypatch.setattr(lb.os, "geteuid", lambda: 1000, raising=False)
-    monkeypatch.setattr(lb, "_can_make_user_namespace", lambda: False)
-    assert lb.sandbox_usable() is False
-    monkeypatch.setattr(lb, "_can_make_user_namespace", lambda: True)
-    assert lb.sandbox_usable() is True
 
 
 def _load_broker():
@@ -359,3 +428,13 @@ def test_broker_recognises_bot_checks_without_copying_page_text():
     assert not broker.challenge_frame("https://www.google.com/recaptcha/api2/anchor?k=1&size=invisible")
     assert not broker.challenge_frame("https://example.com/")
     assert "<" not in broker.CHALLENGE_NOTICE and "Do not try to solve or bypass" in broker.CHALLENGE_NOTICE
+
+
+def test_same_agent_profile_cannot_be_opened_twice(local):
+    first, second = local('one'), local('one')
+    first.start()
+    with pytest.raises(LocalBrowserError, match='another conversation'):
+        second.start()
+    first.release()
+    second.start()
+    assert second.running()

@@ -1,16 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { localCapabilityText, localCapabilities } from "@/lib/local-capabilities";
+import { useT } from "@/lib/use-i18n";
 import { api, browserViewerUrl } from "@/lib/api";
 import { canDrive, framePoint, keyMessage, mouseMessage, navMessage, parseServerText, retryDelayMs, textMessage, viewNote, viewState, wheelMessage, type FrameSize, type ViewEvent, type ViewState } from "@/lib/browser-view";
 
-const BUTTON = "cursor-pointer rounded border border-line px-2 py-1 text-xs disabled:opacity-50";
+const BUTTON = "min-h-11 min-w-11 cursor-pointer rounded border border-line px-2 py-1 text-xs disabled:opacity-50";
 
 // Watch the agent's browser on this machine, and take it over only when you choose to. Watching streams the page
 // and relays nothing, so the agent keeps working; Take control is a lease, as for the desktop view: while you hold
 // it the agent's browser calls are refused and your pointer and keys reach the page. Handing control back goes
 // straight back to watching. Frames arrive as JPEGs and each one is acknowledged once drawn.
 export function LiveBrowser({ agentId }: { agentId: number }) {
+  const t = useT();
   const [state, setState] = useState<ViewState>("starting");
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -103,7 +106,7 @@ export function LiveBrowser({ agentId }: { agentId: number }) {
       open(result.ticket, version, true, () => {});
     } catch (err) {
       if (generation.current !== version) return;
-      setError(err instanceof Error ? err.message : "Could not take control.");
+      setError(err instanceof Error ? localCapabilityText(t, err.message) : "Could not take control.");
       dispatch("failed"); void watch();
     }
   };
@@ -135,6 +138,7 @@ export function LiveBrowser({ agentId }: { agentId: number }) {
   const driving = canDrive(state);
   return <section className="space-y-2">
     <div className="flex flex-wrap items-center gap-2">
+      <button className={BUTTON} onClick={() => { void localCapabilities.stopBrowser(agentId).then(() => { handBack(); setError(t("localBrowser.stopped")); }).catch(err => setError(err instanceof Error ? localCapabilityText(t, err.message) : t("localBrowser.error"))); }}>{t("localBrowser.stop")}</button>
       <span className="text-xs" data-testid="live-browser-note">{viewNote(state)}</span>
       {state === "watching" && <button className={BUTTON} onClick={() => void take()}>Take control</button>}
       {state === "taking" && <button className={BUTTON} disabled>Taking control…</button>}
