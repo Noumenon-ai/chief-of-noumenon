@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { waitingNotification } from "@/lib/control-room";
 import { Bell } from "lucide-react";
@@ -151,6 +152,7 @@ export function NotificationBell({
             {unread > 0 && <button disabled={marking} onClick={() => void readAll()} className="cursor-pointer text-xs text-accent underline">{t("notifications.markAll")}</button>}
           </div>
           {unread > 0 && <p className="px-3 py-2 text-xs text-muted">{t(unread === 1 ? "notifications.countOne" : "notifications.countMany", {count: unread})}{waiting ? ` · ${t("status.waiting")}` : ""}</p>}
+          <Link className="flex min-h-11 items-center px-3 text-sm underline" href="/notifications/">{t("away.title")}</Link>
           <ul className="max-h-96 overflow-y-auto">
             {feedError ? <li className="p-3 text-xs" role="alert">{t("notifications.loadError")} <button className="underline" onClick={() => setFeedTick(value => value + 1)}>{t("auth.tryAgain")}</button></li> : items === null ? (
               <li className="p-3"><LoadingState rows={3} /></li>

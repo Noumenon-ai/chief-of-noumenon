@@ -4,7 +4,7 @@ from dataclasses import replace
 from sqlalchemy import select, func
 import pytest
 from app.db.models import Agent, AgentTest, Event, Routine, Thread, Turn
-from app.services import agent_store, agent_tests, chat_cards
+from app.services import agent_store, agent_tests, chat_cards, thread_store
 from app.services.provider_adapter import TurnOutcome
 from app.services.thread_store import ThreadBusy
 from app.team import setup, policy, service
@@ -57,7 +57,7 @@ async def test_plan_one_turn_keep_and_routine_remains_paused(harness, sessions):
     async with sessions() as db:
         assert (await db.get(Routine, routine.id)).paused
         assert await db.scalar(select(func.count()).select_from(Turn).where(Turn.thread_id == result['thread_id'])) == 1
-        cards = list(await db.scalars(select(Event).where(Event.thread_id == source.id, Event.type == 'chat.card')))
+        cards = list(await db.scalars(select(Event).where(Event.thread_id == source.id, Event.type == 'chat.card').order_by(Event.seq)))
         assert [e.data['kind'] for e in cards] == ['bot_test', 'bot_test_result']
 
 
@@ -156,6 +156,59 @@ async def test_unsupported_engine_and_failed_turn_cannot_be_kept(harness, sessio
         cards = list(await db.scalars(select(Event).where(Event.thread_id == source.id, Event.type == 'chat.card')))
         assert sum(e.data['kind'] == 'bot_test_result' for e in cards) == 1
     await rt.shutdown()
+    assert not rt._runs and not rt.notices.tasks
+    async with sessions() as db:
+        turns = list(await db.scalars(select(Turn).join(Thread).where(Thread.owner_id == rt.owner_id)))
+        assert turns and all(t.status != 'running' and t.finished_at is not None for t in turns)
+
+
+@pytest.mark.parametrize('notice_task', [False, True])
+async def test_shutdown_settles_a_turn_committed_during_admission(harness, sessions, monkeypatch, notice_task):
+    rt, engine, lead, worker = harness
+    thread = await rt.create_thread(agent_id=lead.id, kind='team_notices')
+    admitted, release, stopping = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    original_start = thread_store.start_turn
+    original_close = rt.codex_account.close
+
+    async def paused_start(*args, **kwargs):
+        turn = await original_start(*args, **kwargs)
+        admitted.set()
+        await release.wait()
+        return turn
+
+    async def closing():
+        stopping.set()
+        await original_close()
+
+    monkeypatch.setattr(thread_store, 'start_turn', paused_start)
+    monkeypatch.setattr(rt.codex_account, 'close', closing)
+    admission = rt.send_turn(thread.id, 'Failure noted', team_origin='harness', internal=True)
+    if notice_task:
+        rt.notices.spawn(admission)
+        task = next(iter(rt.notices.tasks))
+    else:
+        task = asyncio.create_task(admission)
+    shutdown = None
+    try:
+        await asyncio.wait_for(admitted.wait(), 5)
+        # The row is committed, but the runtime has not registered its run yet.
+        assert not rt._runs
+        shutdown = asyncio.create_task(rt.shutdown())
+        await asyncio.wait_for(stopping.wait(), 5)
+        release.set()
+        await asyncio.wait_for(shutdown, 5)
+        assert task.done() and not rt._runs and not rt.notices.tasks
+        async with sessions() as db:
+            turn = await db.scalar(select(Turn).where(Turn.thread_id == thread.id))
+            assert turn.status in ('succeeded', 'interrupted')
+            assert turn.finished_at is not None
+            assert await thread_store.running_turn_id(db, thread.id) is None
+    finally:
+        release.set()
+        await task
+        if shutdown is not None:
+            await shutdown
+        await rt.shutdown()
 
 
 async def test_busy_lead_keeps_correction_retryable(harness, sessions):

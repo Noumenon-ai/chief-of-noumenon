@@ -1,4 +1,5 @@
 "use client";
+import { PushSettings } from "./PushSettings";
 import { useT as useUiText } from "@/lib/use-i18n";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -107,6 +108,7 @@ export function NotificationsSettings() {
   if (!loaded) return <LoadingState rows={3} />;
   return (
     <div className="space-y-6" data-setting-root data-setting-container tabIndex={-1}>
+      <PushSettings />
       {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
       <div id="setting-notifications-desktop" data-setting-id="setting-notifications-desktop" data-setting-container tabIndex={-1}>
         <SettingsCard

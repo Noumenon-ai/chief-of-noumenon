@@ -236,3 +236,44 @@ Apps and More tools, the bot editor and its Notes and Skills forms, routine and
 planner editors, profile statistics, notification settings and advanced engine
 configuration. Chat errors now offer a retry when the computer cannot be reached;
 a failed notification save keeps the previous preference and reports the failure.
+
+## While you were away and phone notifications
+
+After 30 minutes without interactive activity on this browser or paired device,
+returning to chat shows a dismissible **While you were away** panel if records
+changed. Settings → Notifications changes the threshold from 15 to 1440 minutes.
+The bell's Notifications link retains the most recent away window after dismissal;
+Next and Previous show all entries, including the panel's **and N more** entries.
+
+Activity has an explicit protocol: the authenticated UI sends
+`POST /api/v1/attention/activity` when a visible page opens, returns to focus, or
+receives trusted pointer/keyboard input, at most once per 30 seconds per mounted
+UI. The native app records foreground screen returns and foreground touches.
+Those requests use the session's server-side identity and cookie CSRF rules.
+Ordinary GETs, background polling, event streams, engine requests and idle timers
+never count. `auth_session.last_seen_at` remains a separate authentication metric.
+Timestamps and summary bounds come from the server, never a client timestamp.
+
+The summary is deterministic: stored workspace-job plans/results/failures,
+routine outcomes (including missed runs and input requests), delegated jobs,
+pending approvals, bot tests, reminders and other feed notices. It groups by kind,
+puts things needing the owner first, sorts each group newest first, reports counts
+and shows at most 50 rows. Each linked conversation supplies its bot name. A
+chat-scoped phone only sees existing conversations it can read; unlinked owner
+notices, deleted conversations and other owners' records are excluded. No model
+is called. The summary reads original records even if quiet-mode feed delivery
+was deferred. A new absence replaces this session's previous summary window.
+
+Push switches are shared owner preferences. Approvals, job plans/results, routine
+failures/input requests, tests, delegated jobs, reminders and urgent-mail notices
+are on by default; routine successes are off. Each device must separately opt in
+to browser permission and subscribe. Chat devices can subscribe but cannot change
+shared choices, the contact address or the away threshold.
+
+Push obeys both Notifications' daily quiet hours (interpreted in the Day settings
+timezone) and the existing Day quiet-mode windows. Even approvals wait unless the
+owner enables **Allow urgent approvals during quiet hours**. Quiet windows longer
+than the 24-hour lifetime may expire pushes; the in-app records remain available.
+Push text is generic, such as “A job result is ready”; it contains no message,
+file, result, task title, bot-provided text or secret. Tap it to open the result's
+conversation. See [phone setup](PHONE.md).

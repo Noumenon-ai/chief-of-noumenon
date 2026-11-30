@@ -92,7 +92,7 @@ platform and release qualification limits.
   [self-hosting](SELF-HOSTING.md).
 - **Phone app.** An early, source-only app pairs with your server as a chat-only
   device to list and start conversations, follow answers live, stop one, and
-  allow or deny tool calls. No push notifications, no store release, and not yet
+  allow or deny tool calls. Native push is not included; the installed website supports encrypted Web Push. No store release, and not yet
   tried on iOS or a physical phone. See [the phone app guide](MOBILE.md).
 - **Desktop app.** The app has first-run setup, engine settings, a doctor
   command, SQLite storage and unsigned Windows/macOS installers. The `v0.3.0`
@@ -109,3 +109,11 @@ home-screen installation. [Telegram](TELEGRAM.md) provides optional alerts and
 approval buttons. Browser voice recording uses the shared local transcription.
 
 - **Jobs.** Hand a bot a goal, approve its read-only plan, review a complete workspace change manifest and bounded text diffs, then Accept or Undo with per-file conflict protection. Start from chat or Tasks; formatted plans live in the job card, with expandable planning replies and goal-only message bubbles in chat. See [Jobs](JOBS.md).
+
+- **While you were away:** per-session, deterministic summaries of jobs, routines,
+  approvals, delegated jobs, bot tests and notifications, with scoped conversation
+  links, counts, dismissal and history. Configurable 15-minute to 24-hour threshold.
+- **Phone Web Push:** opt-in browser subscriptions, private encrypted event notices,
+  owner kind switches, quiet hours, bounded background retries and per-device tests.
+  iPhone requires the installed website on iOS 16.4+. No Expo push service. See
+  [Everyday](EVERYDAY.md) and [Phone](PHONE.md).

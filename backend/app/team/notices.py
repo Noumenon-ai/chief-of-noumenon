@@ -129,6 +129,7 @@ class Notices:
         self.rt = runtime
         self._lock = asyncio.Lock()
         self.tasks = set()
+        self._closed = False
 
     # -- who hears about it --------------------------------------------------------
 
@@ -213,9 +214,20 @@ class Notices:
     # -- hooks from the runtime ------------------------------------------------------
 
     def spawn(self, coroutine):
+        if self._closed:
+            coroutine.close()
+            return
         task = asyncio.ensure_future(coroutine)
         self.tasks.add(task)
         task.add_done_callback(self.tasks.discard)
+
+    def reopen(self):
+        self._closed = False
+
+    async def close(self):
+        self._closed = True
+        if self.tasks:
+            await asyncio.gather(*self.tasks, return_exceptions=True)
 
     async def after_turn(self, run, outcome):
         """A turn is settled and its run is gone. File what went wrong, then give a
@@ -295,6 +307,8 @@ class Notices:
 
     async def drain(self):
         async with self._lock:
+            if self._closed or self.rt._closing:
+                return
             for family, title in (('incident', INCIDENT_TITLE), ('escalation', ESCALATION_TITLE)):
                 try:
                     await self._drain_family(family, title)

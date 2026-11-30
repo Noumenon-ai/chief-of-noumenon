@@ -1,8 +1,9 @@
 "use client";
+import { AwaySummary } from "./AwaySummary";
 import { channelOrder, engineName, previewText } from "@/lib/control-room";
 
 import Link from "next/link";
-import { Monitor, RefreshCw, X } from "lucide-react";
+import { Bell, Monitor, RefreshCw, X } from "lucide-react";
 import { useVersionUpdate } from "@/lib/use-version-update";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -1120,7 +1121,7 @@ export function ChatApp() {
                 if (panel === "usage") setPanel(null);
               }}
             />
-          ) : null}
+          ) : ready ? <Link href="/notifications/" aria-label={t("away.notifications")} className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-field hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus"><Bell size={18} aria-hidden="true" /></Link> : null}
         </>
       }
       status={
@@ -1342,6 +1343,7 @@ export function ChatApp() {
         />
       )}
         <main id="conversation" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col outline-none">
+          <AwaySummary />
           {waitingChats.length > 0 && <nav className="other-waiting" aria-label={t("chat.otherWaiting")}>
             {waitingChats.map(chat => <Link key={chat.id} href={`/chat?thread=${chat.id}`}><span>{t("status.waiting")}</span><span> · </span><bdi>{agents?.find(bot => bot.id === chat.agent_id)?.name}</bdi><span> · </span><bdi>{chat.title || t("chat.untitledWaiting")}</bdi></Link>)}
           </nav>}

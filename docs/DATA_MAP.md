@@ -85,3 +85,30 @@ conversation cascades its test rows; deleting a bot keeps its conversations and
 card history under the existing retention/export lifecycle. Backups retain
 their own copies. Keep records readiness only; routine activation remains a
 separate routine write.
+
+## Away summaries and browser Web Push
+
+- `owner_activity`: one row per `auth_session`, with runtime owner id, last
+  interactive activity, the most recent away-window start/end, and dismissal.
+  This is separate from authentication last-seen; polling never updates it.
+  No conversation content is copied. Session deletion cascades to this row.
+- `push_subscription`: owner and session ids, HTTPS endpoint capability URL,
+  SHA-256 endpoint digest, browser P-256 public key and authentication secret,
+  creation/last-success timestamps and failure count. Treat the endpoint and
+  auth secret as private. APIs return metadata, never endpoint URLs or keys.
+  Device removal, revocation/expiry upkeep and 404/410 responses delete them.
+- `push_delivery`: unique subscription/event receipt, kind, app-relative link,
+  timestamps, attempts and status. No source body, message or file data. Receipts
+  expire after seven days; pending messages expire after 24 hours and five tries.
+  Removing a subscription deletes its receipts.
+- `application_setting`: the owner-keyed `chief.v1.<owner hash>.attention` value
+  holds the away threshold, kind switches, quiet-hours bypass and VAPID contact.
+- `web-push-vapid.pem`: server P-256 signing key beside
+  `notification-preference.json` in the configured app data directory (desktop
+  profile data, configured SQLite directory, otherwise `~/.open-dots`). A data path inside the source tree is refused. Generated
+  on first key request/send, file mode `0600`; not a repository asset or log value.
+  Back up it with the private app data if subscriptions should survive recovery.
+
+Browser permission/subscription storage is managed by the browser. No new
+conversation cache is added to the service worker. Push providers hold encrypted
+payloads for at most the requested 24-hour TTL; their own service policies apply.

@@ -652,6 +652,7 @@ class ThreadRuntime:
     # Account changes and turn admission reserve before their first await.
     _account_changing: bool = False
     _starting_turns: int = 0
+    _admissions_done: asyncio.Event | None = None
     status_ttl: float = STATUS_CACHE_SECONDS
     instance_id: str = field(default_factory=lambda: uuid4().hex)
     owner_id: str = LOCAL_OWNER_ID
@@ -838,13 +839,19 @@ class ThreadRuntime:
     # -- sending a turn ----------------------------------------------------------
 
     async def send_turn(self, *args, **kwargs) -> store.Turn:
+        if self._closing:
+            raise ProviderUnavailable("The app is shutting down; send this again after it restarts.")
         if self._account_changing:
             raise ProviderUnavailable("An engine account is changing. Try again after it finishes.")
+        if not self._starting_turns:
+            self._admissions_done = asyncio.Event()
         self._starting_turns += 1
         try:
             return await self._send_turn(*args, **kwargs)
         finally:
             self._starting_turns -= 1
+            if not self._starting_turns:
+                self._admissions_done.set()
 
     async def _send_turn(
         self,
@@ -1941,6 +1948,7 @@ class ThreadRuntime:
         self._closing = False
         self.capture.reopen()
         self.team_jobs.reopen()
+        self.notices.reopen()
 
     async def shutdown(self) -> None:
         """This process is stopping. Kill its provider processes and interrupt
@@ -1950,6 +1958,11 @@ class ThreadRuntime:
         await self.claude_account.close()
         self.capture.close()
         await self.team_jobs.close()
+        # Notices may already be admitting a lead turn. Finish their writes and
+        # all admissions before taking the snapshot of turns to interrupt.
+        await self.notices.close()
+        if self._admissions_done is not None:
+            await self._admissions_done.wait()
         runs = self._runs.all_values()
         for run in runs:
             run.recorder.lose()

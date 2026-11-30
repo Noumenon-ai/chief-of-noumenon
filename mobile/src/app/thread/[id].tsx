@@ -1,3 +1,4 @@
+import { AwaySummary } from "@/components/away-summary";
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -58,6 +59,7 @@ export default function Thread() {
 
   return (
     <KeyboardScreen>
+      <AwaySummary />
       <Stack.Screen
         options={{
           title: thread?.title || 'Conversation',

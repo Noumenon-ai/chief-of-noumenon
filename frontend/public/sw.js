@@ -25,3 +25,28 @@ self.addEventListener("fetch", event => {
   event.respondWith(fetch(request).catch(async () =>
     (await caches.match(offlineURL)) || new Response("You are offline. Connect Tailscale and try again.", { status: 503, headers: { "Content-Type": "text/plain" } })));
 });
+
+self.addEventListener("push", event => {
+  event.waitUntil((async () => {
+    if (!event.data) return;
+    let data;
+    try { data = event.data.json(); } catch { return; }
+    if (typeof data.title !== "string" || typeof data.body !== "string" ||
+        typeof data.url !== "string" || !/^\/(?:chat\?thread=[0-9]+|notifications\/)$/.test(data.url)) return;
+    await self.registration.showNotification(data.title.slice(0, 80), {
+      body: data.body.slice(0, 180), data: { url: data.url }, tag: data.url,
+    });
+  })());
+});
+self.addEventListener("notificationclick", event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const path = event.notification.data?.url;
+    if (typeof path !== "string" || !/^\/(?:chat\?thread=[0-9]+|notifications\/)$/.test(path)) return;
+    const url = new URL(path, self.location.origin).href;
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existing = windows.find(client => new URL(client.url).origin === self.location.origin);
+    if (existing) { await existing.navigate(url); await existing.focus(); }
+    else await self.clients.openWindow(url);
+  })());
+});

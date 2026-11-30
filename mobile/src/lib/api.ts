@@ -1,3 +1,4 @@
+import type { AwaySummary } from "./attention";
 import type { BotTest, SetupTeam, BotTemplate } from "./bot-tests";
 import type { WorkspaceJob } from "./jobs";
 // The authenticated calls the chat screens make, as a paired chat-scope device (docs/AUTH.md).
@@ -120,6 +121,10 @@ export function createApi(session: Session, options: { onRevoked?: () => void; f
 
   return {
     session,
+    recordActivity: () => request<void>('POST', '/attention/activity'),
+    awaySummary: (history = false) => request<AwaySummary>('GET', `/attention/away?history=${history}`),
+    dismissAway: () => request<void>('POST', '/attention/away/dismiss'),
+    attentionEvents: (since: string, until: string, offset = 0) => request<AwaySummary>('GET', `/attention/events?since=${encodeURIComponent(since)}&until=${encodeURIComponent(until)}&offset=${offset}`),
     setupTeam: () => request<SetupTeam>('GET', '/team'),
     botTemplates: () => request<{ templates: BotTemplate[] }>('GET', '/templates'),
     botTest: (id: number) => request<BotTest>('GET', `/agent-tests/${id}`),

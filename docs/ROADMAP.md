@@ -140,7 +140,7 @@ editing agents and rooms. Plain `http://` works for addresses on your own networ
 only. Still open: trying it in a release build, on iOS and on a physical phone
 (the keyboard hiding Save and Create in Expo Go needs checking in a built app), a
 store release (signing, a privacy policy, and a way for store reviewers to try it
-without your server), push notifications so approvals reach a closed app, and
+without your server), native-app push notifications, and
 agent templates on the phone.
 
 ### P2 ;  Add voice and richer media
@@ -169,3 +169,10 @@ mounts and a launch self-check (`TURN_SANDBOX_ENABLED`; see
 closed when unavailable and keeps status probes outside the box. This adds the
 stage C implementation; real-host lifecycle qualification, network isolation
 (stage D), credential brokering and syscall filtering remain open.
+
+Phone push notifications are now covered by Web Push in the installed website:
+approvals and selected job/routine/test/reminder events reach the browser vendor's
+encrypted push service, with per-device subscription and quiet-hour controls. The
+native phone app remains usable without push; no Expo service was added. Both
+clients show the deterministic While you were away summary. Native-app push and
+store release remain outside this coverage.

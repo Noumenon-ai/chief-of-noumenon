@@ -40,6 +40,11 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset(methods), re.compile(f"^{API}{path}$"))
     for methods, path in (
         ({"GET"}, "/auth/session"),
+        ({"GET"}, "/attention/(?:away|events|settings|push/key|push/subscriptions)"),
+        ({"POST"}, "/attention/(?:activity|away/dismiss|push/subscriptions)"),
+        ({"DELETE"}, f"/attention/push/subscriptions/{_ID}"),
+        ({"POST"}, f"/attention/push/subscriptions/{_ID}/test"),
+
         ({"GET"}, f"/agent-tests/{_ID}"),
         ({"GET"}, f"/agent-tests/agent/{_ID}"),
         ({"GET", "POST"}, "/jobs"),

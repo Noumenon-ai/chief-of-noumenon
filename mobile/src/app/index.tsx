@@ -1,3 +1,4 @@
+import { AwaySummary } from "@/components/away-summary";
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
@@ -73,6 +74,7 @@ export default function Conversations() {
       <Pressable accessibilityRole="search" accessibilityLabel="Search conversations" style={styles.search} onPress={() => router.push('/search')}>
         <Text style={styles.searchText}>Search conversations</Text>
       </Pressable>
+      <AwaySummary />
       <WelcomeCard />
       {error ? (
         <View style={styles.errorBox}>

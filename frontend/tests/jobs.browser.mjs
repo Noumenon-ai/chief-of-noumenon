@@ -36,6 +36,7 @@ try {
       if (path === '/auth/status') body = { configured:true, owner_configured:true, signed_in:true, desktop:false };
       else if (path === '/auth/session') body = { kind:'browser', scopes:['admin','chat'], csrf_token:'fixture' };
       else if (path === '/onboarding' || path === '/onboarding/detect') body = { version:1, status:'configured', existing_agents:true, agent_id:1 };
+      else if (path.startsWith('/attention/away')) body = { items:[], total:0, more:0, counts:{} };
       else if (path === '/agents') body = [bot];
       else if (path === '/agents/1') body = bot;
       else if (path === '/threads') body = [thread];

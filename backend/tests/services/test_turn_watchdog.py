@@ -94,6 +94,7 @@ async def test_an_engine_that_goes_quiet_is_stopped_and_the_turn_fails_clearly(
     thread = await new_thread(sessions, owner)
     cli.script({"type": step})
     turn = await rt.send_turn(thread.id, "do it")
+    task = rt._runs[turn.id].task
     hung = await wait_until(lambda: cli.log("hanging"))
     await finished(sessions, thread.id)
     done = await reload(sessions, Turn, turn.id)
@@ -104,6 +105,8 @@ async def test_an_engine_that_goes_quiet_is_stopped_and_the_turn_fails_clearly(
     # The engine process was killed, not left running.
     pid = hung[0]["pid"]
     await wait_until(lambda: not alive(pid), timeout=10)
+    # The terminal event precedes result settlement and runtime bookkeeping.
+    await asyncio.wait_for(task, timeout=10)
     assert rt._runs == {}
 
 
@@ -111,9 +114,11 @@ async def test_an_adapter_that_ignores_stop_is_given_up_on(rt, sessions, owner, 
     rt.adapters["stubborn"] = StubbornAdapter()
     thread = await new_thread(sessions, owner, provider="stubborn", provider_session_id=None)
     turn = await rt.send_turn(thread.id, "go")
+    task = rt._runs[turn.id].task
     await finished(sessions, thread.id)
     done = await reload(sessions, Turn, turn.id)
     assert (done.status, done.error_code) == ("failed", "engine_stalled")
+    await asyncio.wait_for(task, timeout=10)
     assert rt._runs == {}
 
 

@@ -1,3 +1,5 @@
+import { InteractiveActivity } from "@/components/interactive-activity";
+import { attentionMessages } from "@/lib/attention-messages";
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -51,6 +53,7 @@ function RootStack({ ready }: { ready: boolean }) {
         <Stack.Screen name="files/[id]/index" options={{ title: 'Files' }} />
         <Stack.Screen name="files/[id]/view" options={{ title: 'File' }} />
         <Stack.Screen name="new" options={{ title: 'New conversation', presentation: 'modal' }} />
+        <Stack.Screen name="notifications" options={{ title: attentionMessages["away.notifications"] }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="agents/index" options={{ title: 'Agents' }} />
         <Stack.Screen name="agents/[id]" options={{ title: 'Agent' }} />
@@ -83,7 +86,7 @@ export default function RootLayout() {
           <AuthProvider>
             <StatusBar style="auto" />
             <PairingLinkHandler />
-            <RootStack ready={loaded || failed !== null} />
+            <InteractiveActivity><RootStack ready={loaded || failed !== null} /></InteractiveActivity>
           </AuthProvider>
         </FontsLoadedContext.Provider>
       </ThemeProvider>

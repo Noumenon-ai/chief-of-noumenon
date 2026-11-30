@@ -111,3 +111,29 @@ other users. The app's sign-in and scopes remain required.
 Implementation follows the [Tailscale Serve CLI](https://tailscale.com/docs/reference/tailscale-cli/serve).
 QR generation runs locally with `qrcode-generator` 2.0.4 (MIT, no runtime
 dependencies); no image or QR service receives a sign-in code.
+
+## Phone push notifications
+
+Open the installed **website**, then **Notifications → Notifications on this
+device** (also in Settings → Notifications). Switch it on and allow the browser's
+permission request. HTTPS is required except on localhost; use the private
+Tailscale HTTPS address above. On iPhone this requires iOS 16.4 or later and
+Safari → Share → Add to Home Screen; open that installed website before enabling
+push. Android browsers with Web Push support can use the same setting.
+
+Each signed-in browser or paired phone manages only its own subscriptions. The
+page lists the push service, creation time, last successful delivery and failure
+count, with Remove and Send a test notification. A test is queued, respects quiet
+hours and can take a scheduler tick to arrive. The computer must be awake, running
+Chief and able to reach the browser's push service. Notifications queued by that
+service expire after 24 hours. A successful delivery means the service accepted
+it, not proof that the phone displayed it. Browser settings can block delivery.
+
+The native `mobile/` app continues to work without push; no Expo push service is
+used. Install the website to receive phone pushes. Both the phone app and the
+website show the same scoped **While you were away** summary. Native Settings
+and the website's notification bell link to Notifications to revisit it.
+
+Signing out or revoking a paired device stops future sends; the next worker tick
+removes its subscription. A push already accepted by the browser's service may
+still appear, but following its link always requires a valid app session.

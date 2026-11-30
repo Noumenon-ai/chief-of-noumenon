@@ -18,3 +18,8 @@ Guided bot creation and rehearsal controls use
 `frontend/lib/locales/bot-setup.ts` in the shared English fallback catalog.
 The native phone uses the same messages in
 `mobile/src/lib/bot-setup-messages.ts`; native language selection is unchanged.
+
+Away summary and Web Push controls use `frontend/lib/locales/attention.ts` with
+the existing English fallback. The native phone carries the same fallback in
+`mobile/src/lib/attention-messages.ts`. Stored source titles remain user data;
+server push text is fixed generic English and never interpolates source content.

@@ -1,3 +1,4 @@
+import { attentionMessages } from "@/lib/attention-messages";
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
@@ -32,6 +33,7 @@ export default function Settings() {
 
   return (
     <View style={styles.container}>
+      <Pressable accessibilityRole="link" style={styles.row} onPress={() => router.push("/notifications")}><Text style={styles.rowText}>{attentionMessages["away.notifications"]}</Text></Pressable>
       <Text style={styles.label}>Server address</Text>
       <Text style={styles.value}>{serverLabel(state.server)}</Text>
       {isPlainHttp(state.server) ? <Text style={styles.notice}>{NOT_ENCRYPTED_NOTICE}</Text> : null}

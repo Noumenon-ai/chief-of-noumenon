@@ -68,3 +68,19 @@ privacy filter. Connector audit summaries omit mail content. An engine's visible
 reply and tool history may retain the bounded text under the existing conversation
 retention and export controls; disabling body disclosure to an engine means
 removing that bot's Gmail read grant.
+
+Optional Web Push uses only the browser vendor's own push service, with no Expo
+or other notification intermediary. The browser vendor carries an encrypted
+payload and sees the subscription endpoint and delivery timing, not plaintext
+notification content from this application. Encryption is RFC 8291 aes128gcm.
+Plaintext after decryption contains only a short generic title, one-line event
+notice and an app-relative result link; no conversation text, file contents,
+results, secrets or bot-generated titles are included. The phone's OS may display
+this generic notice on its lock screen. The VAPID contact address is sent to the
+push service for identification and can be changed in Notifications settings.
+The service's own metadata/retention policies still apply. Disable push or remove
+the subscription on that device to stop future sends.
+
+The server stores per-session interactive activity timestamps solely to build
+local away summaries. This does not add analytics or a third-party activity
+tracker. Background polling does not count as activity; see [data map](DATA_MAP.md).

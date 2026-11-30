@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { InteractiveActivity } from "./InteractiveActivity";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { ApiError, isSignedOutError, request, setSignedOutHandler } from "@/lib/api";
@@ -108,8 +109,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (!ready) return <div className="flex justify-center p-10 text-sm text-muted"><Spinner label={t("auth.loading")} /></div>;
   if (account && !account.signed_in) return <DesktopAccountLogin status={account} onSignedIn={() => { setReady(false); setRetry(value => value + 1); }} />;
-  const computerOnly = session && !session.scopes.includes("admin") && /^\/(settings|apps|marketplace|onboarding|tasks)(\/|$)/.test(pathname ?? "");
-  return <SessionContext.Provider value={{ session, setUserId }}>{computerOnly
+  const computerOnly = session && !session.scopes.includes("admin") && pathname !== "/settings/notifications/" && pathname !== "/settings/notifications" && /^\/(settings|apps|marketplace|onboarding|tasks)(\/|$)/.test(pathname ?? "");
+  return <SessionContext.Provider value={{ session, setUserId }}><InteractiveActivity enabled={session?.kind === "browser" || session?.kind === "device"} />{computerOnly
     ? <main className="mx-auto max-w-md space-y-4 p-6"><h1 className="text-title font-semibold">{t("computer.only")}</h1><Link className="inline-flex min-h-11 items-center underline" href="/chat/">{t("computer.chat")}</Link></main>
     : children}</SessionContext.Provider>;
 }

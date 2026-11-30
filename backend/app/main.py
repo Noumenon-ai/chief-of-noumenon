@@ -107,6 +107,8 @@ async def _serving(app: FastAPI):
         # The Needs you card: refreshed once a minute, started only for something
         # that needs the person (app/team/needs_you.py).
         asyncio.create_task(run_every(60, per_tenant(_desktop_account_job(_needs_you_tick)))),
+        # Push delivery has its own loop so a slow vendor cannot hold up routines.
+        asyncio.create_task(run_every(BACKGROUND_INTERVAL_SECONDS, per_tenant(_desktop_account_job(routines.push_tick)))),
         # Local routines: due occurrences, starts, approvals, run limits, endings.
         asyncio.create_task(run_every(settings.ROUTINE_POLL_SECONDS, per_tenant(routines.tick))),
     ]
@@ -200,6 +202,12 @@ class _GuardedRoutines:
             from app.services import agent_tests
             await agent_tests.tick(runtime)
 
+    async def push_tick(self) -> None:
+        if self.guard.held:
+            from app.services import web_push
+            from app.services.thread_runtime import runtime
+            await web_push.tick(runtime)
+
 
 app = FastAPI(lifespan=lifespan)
 
@@ -232,6 +240,8 @@ async def boat_not_configured_handler(request: Request, exc: BoatNotConfigured):
 async def request_validation_handler(request: Request, exc: RequestValidationError):
     # FastAPI's default validation body includes the rejected input. Never let
     # an invalid bearer-token payload echo a credential back to the caller.
+    if request.url.path.startswith("/api/v1/attention/push/subscriptions"):
+        return JSONResponse(status_code=422, content={"detail": {"error_code": "invalid_push_subscription"}}, headers={"Cache-Control": "no-store"})
     if (request.method == "PUT" and "/integrations/marketplace/connections/" in request.url.path
             and request.url.path.endswith("/credential")):
         return JSONResponse(status_code=422, content={"detail": {"error_code": "invalid_marketplace_request"}},

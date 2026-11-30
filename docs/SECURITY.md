@@ -199,3 +199,36 @@ access host resources; profile privacy is not protection against a malicious
 host administrator or compromised trusted process. No normal browser cookies
 or saved passwords are copied. Browser settings do not change shell/network
 permissions of the bot’s other tools. See [browser behavior](BROWSER.md).
+
+## Web Push and activity
+
+Attention endpoints require the authenticated human browser/device session; the
+owner and session are never request fields. Assistant credentials are refused.
+Chat devices manage only their own subscriptions and see only events linked to
+existing owned conversations. Shared preferences require admin. Cookie writes
+retain CSRF. Subscription input is bounded; endpoint URLs must use HTTPS on 443,
+without credentials or fragments, and every resolved address must be public.
+Loopback, private, link-local, multicast, mapped IPv6 and reserved addresses are
+refused. Delivery repeats validation, pins the selected IP and verifies TLS using
+the original hostname. No redirects or environment proxies are used. Endpoints,
+keys and payloads are never application log fields.
+
+The scheduler worker encrypts RFC 8291 `aes128gcm` payloads with `http-ece` and
+signs RFC 8292 VAPID with `py-vapid`, delivering with the existing httpx transport.
+A durable unique event/subscription receipt prevents duplicate successful sends;
+Topic coalesces retries, TTL is 86400 seconds, and approval urgency is high.
+Only explicit 429/5xx replies retry, with bounded exponential delay (and bounded
+Retry-After), at most five attempts and 24 hours. Transport uncertainty/crashes
+after reservation are terminal to avoid duplicate delivery. 404/410 removes a
+subscription. This favors at-most-once delivery over guaranteed arrival. A test
+send queues work and is rate limited to one per device subscription per minute.
+The request path never sends push traffic.
+
+VAPID keys are created without following symlinks; non-regular files and hard
+links are refused, a lock serializes first use, and permissions are enforced as
+0600. To rotate: remove subscriptions through each device's Settings, stop the
+backend, remove `web-push-vapid.pem` from app data, restart, then toggle push off
+and on in each installed browser to create subscriptions for the new public key.
+Keep the contact as a `mailto:` address; its default is `mailto:owner@localhost`.
+Changing the contact alone does not rotate the key. Never put the private key in
+source control, logs or browser storage.
