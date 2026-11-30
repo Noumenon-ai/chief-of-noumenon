@@ -395,3 +395,15 @@ missed occurrences within quiet time coalesce into one deferred run. Work starte
 manually still runs and its result remains visible. Quiet-mode settings affect
 future behavior; switching it off releases the original feed entries. The backend
 and optional Telegram poller must be running to deliver.
+
+## Job-owned routines
+
+A standing bot job owns exactly two private definitions, check-in and report.
+They use this scheduler, approval gate, quiet-result handling, notification feed
+and interrupted-run recovery. Creation saves both paused; edits retain the job
+status. Owner Check in now and Report now actions use manual routine runs,
+including while Paused, and bypass working hours. Manage them from
+the bot's Job tab, not ordinary routine CRUD, webhooks, exports or Run now.
+Check-ins recheck owner-time-zone working hours at admission and serialize with
+other task attempts on the same bot. Reports keep one conversation per job and
+publish database counts with the bot's summary. See [Teams](TEAMS.md#bots-with-standing-jobs).

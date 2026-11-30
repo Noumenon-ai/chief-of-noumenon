@@ -109,3 +109,68 @@ Concurrent first visits and Today refreshes are serialized in the database,
 including across backend processes. The card, its notification and a new Today
 conversation commit together. Publishing locks the conversation before checking
 that it is idle, so it cannot insert a card after a turn starts.
+
+## Bots with standing jobs
+
+A bot's **Job** tab packages its existing routines and Tasks board assignment.
+Set a title, up to twelve standing duties, an owner time zone, working days and
+hours (including overnight windows), a routine check-in schedule, and a daily
+or weekly report time. Check-ins reserve at most three Ready or In progress
+items by default (configurable from one to ten), ordered by priority then board
+position. Backlog requires owner review before work starts. Finished work goes
+to Review; only the owner can move it to Done on the Tasks board.
+
+Creating a job leaves it Off and creates exactly two private routines: work
+check-in and report. Editing preserves its status and routine IDs, cancels old
+queued work and stops active work before applying the new settings.
+Ordinary routine controls cannot edit, run, export, or enable them independently.
+The status switch asks for confirmation before turning On and shows the
+schedules, working hours and item bound. Switching off an On job pauses it;
+Turn off returns it to Off. Both actions cancel queued occurrences and stop
+active work through the existing conversation runtime. The computer must stay
+awake and the backend must run. Check-in admission checks the time zone and
+working window again after waiting for a busy bot and stops active work at the
+end of the window on the next scheduler poll. Reports run at their own time.
+
+Owners with agents access can use **Check in now** and **Report now** in the Job
+tab or phone (`POST /roles/{agent_id}/check-in` and `/roles/{agent_id}/report`).
+These queue the linked routine while On or Paused, bypass working hours and
+retain normal approvals, run records and notifications. Off jobs explain that
+they must be turned on first. A second owner request is refused while either
+linked routine is queued, running or awaiting input. Scheduled reports can
+still report on a check-in waiting for approval.
+
+Each reserved task gets an ordinary Run & history attempt linked to the shared
+check-in conversation, plus task activity notes. The `job_progress` team tool
+accepts only that active bot's reserved tasks and In progress, Waiting or Review.
+`job_add_todo` saves only Backlog: specialists can propose tasks for themselves;
+the lead can assign to its teammates with jobs. Neither tool decides approvals.
+Normal bot permissions and routine approval timeouts still apply. The owner
+answers approval cards and receives existing notification/push alerts. With no
+tasks, the bot works on standing duties; with neither, the database records a
+quiet empty check-in without starting a model. Connected-source quiet results
+retain the routine's existing verification requirements.
+
+Reports use a persistent report conversation, append an assistant message,
+and create the usual routine completion Notification (Web Push follows the
+routine-success device setting). Database counts are captured when the report
+starts; the bot supplies narrative in Plan mode alongside those counts. A report
+can run while a work check-in is waiting for owner approval. Reports cover Done
+since the last successful report, In progress, Waiting, Review and Ready next.
+An interrupted check-in remains interrupted on restart and is never replayed;
+its task attempts remain available for review.
+
+Inbox, Calendar, Research and Builder presets suggest Inbox manager, Calendar
+keeper, Researcher and Builder jobs. Applying a preset saves Off and never
+connects apps, grants access or starts work. The Connected apps section retains
+the existing connect flow. **Team coordination → Team at work** shows status,
+next check-in, open tasks, Waiting/Review counts and the last report link. A
+phone or browser with chat access can read jobs and add Backlog tasks; changing
+job settings, priorities or status requires agents (`manage`) access. The native
+phone offers the overview, status switch, Check in now, Report now and Job task list; detailed schedule
+editing stays in the website.
+
+Deleting the job or bot removes both routine definitions and their execution
+receipts. Task cards and activity notes remain, as do report/check-in
+conversations under the existing conversation lifecycle. Archiving a bot pauses
+execution; unarchiving alone does not reactivate its schedules.

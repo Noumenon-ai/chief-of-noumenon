@@ -8,6 +8,15 @@ async def remove_agent(rt, agent_id: int) -> None:
     the agent's computer go; the project folder never does."""
     from app.routers.local_browser_settings import stop_browser
     await stop_browser(rt, agent_id, clear=True)
+    from app.db.models import AgentRole
+    from app.services import agent_roles
+    from app.services.routine_service import RoutineScheduler
+    async with rt.session() as db:
+        role = await db.get(AgentRole, agent_id)
+        if role is not None and role.owner_id == rt.owner_id:
+            # Close admissions before stopping the running conversation.
+            await agent_roles.set_state(db, rt.owner_id, agent_id, "off")
+    await agent_roles.stop_active(RoutineScheduler(rt), agent_id)
     async with rt.session() as db:
         await store.delete_agent(db, agent_id)
     async with rt.session() as db:

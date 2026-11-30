@@ -2,6 +2,7 @@
 from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends
+from app.auth.routes import current_principal
 from pydantic import AwareDatetime
 from sqlalchemy import func, select
 
@@ -67,8 +68,12 @@ async def items(board_id: int, archived: bool = False, rt=Depends(get_runtime)):
 
 
 @router.post("/items", response_model=WorkResponse, status_code=201)
-async def create_item(payload: WorkCreate, rt=Depends(get_runtime)):
+async def create_item(payload: WorkCreate, rt=Depends(get_runtime), principal=Depends(current_principal)):
     async with rt.session() as db:
+        if "assistant" in principal.scopes and payload.agent_id:
+            from app.db.models import AgentRole
+            if await db.get(AgentRole, payload.agent_id):
+                raise service.error(403, "Use the active bot job_add_todo team tool for job tasks")
         return await service.create_item(db, rt.owner_id, payload.model_dump())
 
 

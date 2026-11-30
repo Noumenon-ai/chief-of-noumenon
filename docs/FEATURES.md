@@ -117,3 +117,11 @@ approval buttons. Browser voice recording uses the shared local transcription.
   owner kind switches, quiet hours, bounded background retries and per-device tests.
   iPhone requires the installed website on iOS 16.4+. No Expo push service. See
   [Everyday](EVERYDAY.md) and [Phone](PHONE.md).
+
+### Standing bot jobs
+
+Optional agent jobs combine two paused-by-default routines with assigned Tasks
+board cards: bounded check-ins inside working hours, progress notes and Review
+handoff, daily/weekly reports with database counts, starter presets and Team at
+work. Phone and phone-width website clients can read/add tasks and, with agents
+access, switch jobs on or pause them. See [Teams](TEAMS.md#bots-with-standing-jobs).

@@ -445,6 +445,7 @@ class MemoryCapture:
         self._waiting: dict[tuple[int, int], _Waiting] = {}
         self._locks: dict[int, asyncio.Lock] = {}
         self._tasks: set[asyncio.Task] = set()
+        self._producers: set[asyncio.Task] = set()
         self._closed = False
 
     # -- collecting --
@@ -490,10 +491,16 @@ class MemoryCapture:
                 entry.handle.cancel()
         _forget_pending(agent_id)
 
+    def track_completion(self, task: asyncio.Task) -> None:
+        """Track a turn before its terminal commit exposes it to readers."""
+        self._producers.add(task)
+        task.add_done_callback(self._producers.discard)
+
     async def idle(self) -> None:
-        """Wait for the calls in flight (tests, shutdown)."""
-        while self._tasks:
-            await asyncio.gather(*list(self._tasks), return_exceptions=True)
+        """Wait for finishing turns to queue capture, then calls in flight."""
+        while self._producers or self._tasks:
+            pending = self._producers | self._tasks
+            await asyncio.gather(*(asyncio.shield(task) for task in pending), return_exceptions=True)
 
     # -- shutdown and restart --
 

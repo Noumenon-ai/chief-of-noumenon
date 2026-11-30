@@ -52,6 +52,8 @@ class TeamBridge:
     @property
     def launch(self):
         extra = ['--cards-only'] if self.cards_only else ['--pdf-only'] if self.pdf_only else ['--escalations'] if notices.escalations_on() else []
+        if getattr(self.run, 'role_job', False):
+            extra += ['--role-job']
         if self.pdf_only and getattr(self.run.ctx, 'chat_cards_allowed', False):
             extra += ['--chat-cards']
         if getattr(sys, 'frozen', False):
@@ -120,6 +122,26 @@ class TeamBridge:
             if not getattr(run.ctx, 'chat_cards_allowed', False):
                 raise service.TeamError('outside_origin', 'This turn cannot suggest cards.')
             return await chat_cards.suggest(rt, run, name, args)
+        if name in ("job_add_todo", "job_progress"):
+            from app.services import agent_roles
+            async with rt.session() as db:
+                turn = await db.get(Turn, run.turn_id)
+                if not turn or turn.status != "running" or turn.owner_token != run.owner_token:
+                    raise service.TeamError("inactive_turn", "This turn is no longer active.")
+                if name == "job_progress":
+                    return await agent_roles.progress(db, rt.owner_id, run, args)
+                target = args.get("agent_id", run.agent_id)
+                if type(target) is not int:
+                    raise service.TeamError("invalid_agent", "Choose a bot.")
+                if target != run.agent_id:
+                    team = await service.team_for(db, rt.owner_id)
+                    if not team or team.lead_agent_id != run.agent_id:
+                        raise service.TeamError("self_only", "Only the lead can assign another bot's tasks.")
+                    await service.member(db, rt.owner_id, target, team_id=team.id)
+                if set(args) - {"title", "agent_id"}:
+                    raise service.TeamError("invalid_arguments", "Only a task title and bot are accepted.")
+                item = await agent_roles.add_todo(db, rt.owner_id, target, args.get("title"))
+                return {"id": item.id, "status": "backlog"}
         if self.cards_only:
             raise service.TeamError('unknown_tool', 'Only chat cards are available.')
         from app.services import reminders

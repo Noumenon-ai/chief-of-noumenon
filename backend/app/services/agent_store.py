@@ -254,6 +254,8 @@ async def duplicate_agent(db: AsyncSession, agent_id: int, *, safe: bool = False
 
 async def _pause_agent_routines(db: AsyncSession, agent: Agent, reason_verb: str) -> None:
     from app.db.models.routine import Routine, RoutineRun
+    from app.db.models.agent_role import AgentRole
+    await db.execute(update(AgentRole).where(AgentRole.agent_id == agent.id, AgentRole.status == "on").values(status="paused"))
     now = _utcnow()
     routine_ids = list((await db.execute(select(Routine.id).where(Routine.agent_id == agent.id))).scalars().all())
     if routine_ids:
@@ -308,6 +310,8 @@ async def delete_agent(db: AsyncSession, agent_id: int) -> None:
         raise AgentNotFound(agent_id)
     await _leave_team(db, agent)
     await _pause_agent_routines(db, agent, "deleted")
+    from app.services import agent_roles
+    await agent_roles.remove(db, agent.owner_id, agent_id, commit=False)
     await db.execute(
         update(Thread)
         .where(Thread.agent_id == agent_id)

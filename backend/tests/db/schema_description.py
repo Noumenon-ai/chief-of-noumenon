@@ -30,8 +30,9 @@ def describe(engine, *, with_defaults: bool = True) -> dict:
                 (u["name"], tuple(u["column_names"])) for u in insp.get_unique_constraints(table)
             ),
             "foreign_keys": sorted(
-                (f["name"], tuple(f["constrained_columns"]), f["referred_table"], tuple(f["referred_columns"]))
-                for f in insp.get_foreign_keys(table)
+                [(f["name"], tuple(f["constrained_columns"]), f["referred_table"], tuple(f["referred_columns"]))
+                 for f in insp.get_foreign_keys(table)],
+                key=lambda foreign_key: (foreign_key[0] or "", *foreign_key[1:]),
             ),
         }
     return description

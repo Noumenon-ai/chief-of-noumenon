@@ -1,3 +1,4 @@
+import { roleText } from "@/lib/role-messages";
 import { Stack, useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
@@ -223,7 +224,7 @@ export default function AgentEditor() {
           <FormInput accessibilityLabel="Instructions" value={draft.instructions} onChangeText={(text) => set('instructions', text)} lines={8} invalid={instructionBytes > INSTRUCTIONS_MAX_BYTES} />
         </Field>
 
-        {!creating && <BotTestStatus agentId={Number(id)} />}
+        {!creating && <><Button label={roleText("roles.job")} onPress={() => router.push({ pathname: "/roles", params: { agent: id } })} /><BotTestStatus agentId={Number(id)} /></>}
         <SectionTitle>Model</SectionTitle>
         <Field label="Engine" helper={noteForEngine ?? undefined}>
           <PickerField

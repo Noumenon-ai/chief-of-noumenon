@@ -1,3 +1,4 @@
+import { roleMessages } from "./locales/roles.ts";
 import { attentionMessages } from "./locales/attention.ts";
 // Shared interface messages. Missing catalog entries fall back to English.
 // Keys are surface.name; placeholders such as {name} are filled at runtime. Locale modules contain data only.
@@ -26,6 +27,7 @@ import { jobMessages } from "./locales/jobs.ts";
 import { botSetupMessages } from "./locales/bot-setup.ts";
 
 export const en = {
+  ...roleMessages,
   ...botSetupMessages,
   ...attentionMessages,
   ...jobMessages,
@@ -653,7 +655,7 @@ export const en = {
 
 // Locale catalogs provide translated shared interface copy; any missing entry uses English.
 export type MessageKey = Exclude<keyof typeof en,
-  `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
+  `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
   | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing"
   | "voice.recording" | "voice.language" | "voice.auto" | "voice.record" | "voice.stop" | "voice.opening" | "voice.transcribing"
   | "phone.account" | "phone.noPhone" | "phone.sameAccount" | "phone.counts"

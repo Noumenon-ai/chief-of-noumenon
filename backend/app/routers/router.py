@@ -127,3 +127,6 @@ router.include_router(agent_tests_router)
 
 from app.routers.attention import router as attention_router
 router.include_router(attention_router)
+
+from app.routers.agent_roles import router as roles_router
+router.include_router(roles_router)

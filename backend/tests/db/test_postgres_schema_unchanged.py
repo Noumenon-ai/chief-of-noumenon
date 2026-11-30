@@ -31,6 +31,7 @@ NOTICE_TABLES = {"team_notice"}
 PLANNER_TABLES = {"work_board", "work_column", "work_item"}
 WORK_EXECUTION_TABLES = {"work_item_run", "work_item_event"}
 COMMUNITY_MCP_TABLES = {"community_mcp_connection", "community_mcp_tool_grant"}
+AGENT_ROLE_TABLES = {"agent_role"}
 ATTENTION_TABLES = {"owner_activity", "push_subscription", "push_delivery"}
 AGENT_TEST_TABLES = {"agent_test"}
 WORKSPACE_JOB_TABLES = {"workspace_job", "workspace_job_file"}
@@ -90,6 +91,7 @@ def test_every_table_is_covered_by_one_of_the_snapshots():
         | WORKSPACE_JOB_TABLES
         | AGENT_TEST_TABLES
         | ATTENTION_TABLES
+        | AGENT_ROLE_TABLES
     )
     assert covered_tables == set(Base.metadata.tables)
     assert not original_tables() & F04_TABLES
@@ -159,3 +161,7 @@ def test_agent_tests_compile_to_their_reviewed_postgres_schema():
 
 def test_attention_tables_compile_to_their_reviewed_postgres_schema():
     assert postgres_ddl(ATTENTION_TABLES) == snapshot_text(HERE / "postgres_schema_attention.sql")
+
+
+def test_role_tables_compile_to_reviewed_postgres_schema():
+    assert postgres_ddl(AGENT_ROLE_TABLES) == snapshot_text(HERE / "postgres_schema_agent_roles.sql")

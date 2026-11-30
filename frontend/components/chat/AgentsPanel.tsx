@@ -44,6 +44,7 @@ import { installTemplateSkills, skillInstallNotice, uniqueAgentName, type AgentT
 import { useSession } from "@/components/AuthGate";
 import { collaboration, type TeamState } from "@/lib/collaboration";
 import { BotCreationChooser } from "./BotCreationChooser";
+import { AgentJob } from "./AgentJob";
 import { BotTestStatus } from "./BotTestCard";
 import { AgentSetupEntry } from "./AgentSetupEntry";
 import { SkillsPanel } from "./SkillsPanel";
@@ -178,7 +179,7 @@ const SMALL =
 const PRIMARY =
   "cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 bg-accent text-accent-fg hover:opacity-90";
 const GAUGE_COLOR = { ok: "bg-success", near: "bg-warning", over: "bg-danger" } as const;
-type EditorSection = "basics" | "model" | "apps" | "memory";
+type EditorSection = "job" | "basics" | "model" | "apps" | "memory";
 
 function saveFile(fileName: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
@@ -770,12 +771,14 @@ export function AgentsPanel({
                 className="flex min-h-0 flex-1 flex-col"
               >
                 <TabList label={tx("Bot settings sections")}>
+                  {draft.id !== null && <Tab value="job">{t("roles.job")}</Tab>}
                   <Tab value="basics">{tx("Basics")}</Tab>
                   <Tab value="model">{tx("Model and approvals")}</Tab>
                   {canEditConnectedApps && <Tab value="apps">{tx("Connected apps")}</Tab>}
                   <Tab value="memory">{tx("Memory and notes")}</Tab>
                 </TabList>
                 <div className="min-h-0 flex-1 overflow-y-auto pb-4 pt-4">
+                  {draft.id !== null && <TabPanel value="job"><AgentJob agentId={draft.id} onApps={canEditConnectedApps ? () => setEditorSection("apps") : undefined} /></TabPanel>}
                   <TabPanel value="basics" className="space-y-3">
                     {draft.id === null && onSetupChat && admin && (
                       <SetupEntryDisclosure agents={agents} engines={engines} onStart={onSetupChat} onCreateLead={() => setRoleChoice({ id: null, value: true })} />

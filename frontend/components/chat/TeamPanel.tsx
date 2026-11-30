@@ -12,11 +12,12 @@ import { Select } from "@/components/ui/Input";
 import { EmptyPanel, ErrorState, LoadingState } from "./PanelState";
 import { SharedApproval } from "./SharedApproval";
 import { roomHref } from "@/lib/rooms";
+import { TeamAtWork } from "./AgentJob";
 import { useT } from "@/lib/use-i18n";
 
 const BUTTON = "rounded-field border border-line px-3 py-1.5 text-sm hover:bg-hover disabled:opacity-50";
 const LIVE = new Set(["queued", "running", "needs_input", "waiting", "resume"]);
-type TeamTab = "agents" | "work" | "rooms";
+type TeamTab = "agents" | "work" | "rooms" | "roles";
 type WorkFilter = "all" | "attention" | "running" | "waiting" | "finished";
 const FILTERS: WorkFilter[] = ["all", "attention", "running", "waiting", "finished"];
 const FILTER_LABEL: Record<WorkFilter, string> = {
@@ -253,7 +254,7 @@ export function TeamPanel({ agents, onClose, onChanged }: { agents: Agent[]; onC
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }} title={data?.team?.name ?? t("team.title")} description={t("team.description")} size="workspace" flush>
       <div className="flex min-h-0 flex-1 flex-col">
         <nav aria-label={t("team.title")} className="flex shrink-0 gap-1 overflow-x-auto border-b border-line px-3 sm:px-6">
-          {(["agents", "work", "rooms"] as const).map((value) => (
+          {(["agents", "roles", "work", "rooms"] as const).map((value) => (
             <button
               key={value}
               type="button"
@@ -261,7 +262,7 @@ export function TeamPanel({ agents, onClose, onChanged }: { agents: Agent[]; onC
               className={`min-h-12 whitespace-nowrap border-b-2 px-3 text-sm transition-colors ${tab === value ? "border-accent font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}
               onClick={() => setTab(value)}
             >
-              {value === "agents" ? t("team.agentsTab") : value === "work" ? t("team.workTab") : t("room.plural")}
+              {value === "roles" ? t("roles.overview") : value === "agents" ? t("team.agentsTab") : value === "work" ? t("team.workTab") : t("room.plural")}
             </button>
           ))}
         </nav>
@@ -269,6 +270,7 @@ export function TeamPanel({ agents, onClose, onChanged }: { agents: Agent[]; onC
         {error && <div className="px-4 pt-4 sm:px-6"><ErrorState message={error} onRetry={() => { setError(null); void refresh(); }} /></div>}
         {!data && !error && <div className="p-5"><LoadingState rows={4} /></div>}
 
+        {tab === "roles" && <div className="min-h-0 flex-1 overflow-y-auto"><TeamAtWork /></div>}
         {data && tab === "agents" && (
           <section aria-label={t("team.agentsTab")} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
             <div className="mx-auto max-w-5xl space-y-5">

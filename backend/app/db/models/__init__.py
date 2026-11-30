@@ -58,3 +58,5 @@ __all__ = [
 
 from app.db.models.agent_test import AgentTest
 from app.db.models.attention import OwnerActivity, PushSubscription, PushDelivery
+
+from app.db.models.agent_role import AgentRole

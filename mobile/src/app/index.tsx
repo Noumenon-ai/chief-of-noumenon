@@ -1,3 +1,5 @@
+import { Button } from "@/components/form";
+import { roleText } from "@/lib/role-messages";
 import { AwaySummary } from "@/components/away-summary";
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -75,6 +77,7 @@ export default function Conversations() {
         <Text style={styles.searchText}>Search conversations</Text>
       </Pressable>
       <AwaySummary />
+      <Button label={roleText("roles.overview")} onPress={() => router.push("/roles")} />
       <WelcomeCard />
       {error ? (
         <View style={styles.errorBox}>

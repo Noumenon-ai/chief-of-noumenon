@@ -1,3 +1,4 @@
+import type { Role, RoleItem } from "./roles";
 import type { AwaySummary } from "./attention";
 import type { BotTest, SetupTeam, BotTemplate } from "./bot-tests";
 import type { WorkspaceJob } from "./jobs";
@@ -149,6 +150,11 @@ export function createApi(session: Session, options: { onRevoked?: () => void; f
     // The copy is never looser than the original: its own folder, and "Ask first" for "Accept edits".
     duplicateAgent: (id: number) => request<Agent>('POST', `/agents/${id}/duplicate`),
     // The engines this server has and the models each offers; readable by any paired phone.
+    listRoles: () => request<Role[]>('GET', '/roles'),
+    roleItems: (id: number) => request<RoleItem[]>('GET', `/roles/${id}/items`),
+    addRoleItem: (id: number, title: string) => request<RoleItem>('POST', `/roles/${id}/items`, { title }),
+    runRole: (id: number, kind: 'check-in' | 'report') => request<{id: number; state: string}>('POST', `/roles/${id}/${kind}`),
+    roleState: (id: number, status: Role['status'], confirmed = false) => request<Role>('POST', `/roles/${id}/status`, {status, confirmed}),
     listEngines: async () => readEngines(await request<unknown>('GET', '/engines')),
     getThread: (id: number) => request<ThreadDetail>('GET', `/threads/${id}`),
     listEvents: (id: number, after: number, limit = 500) =>

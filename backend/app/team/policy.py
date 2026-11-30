@@ -29,6 +29,8 @@ class TurnTeam:
 def automatic(tool, mode, team, arguments):
     if not tool.startswith('mcp__team__'):
         return None
+    if tool in ("mcp__team__job_add_todo", "mcp__team__job_progress"):
+        return ("denied", "plan_mode") if mode == "plan" else ("allowed", "job_records")
     if team is None:
         return 'denied', 'no_team'
     name = tool.removeprefix('mcp__team__')

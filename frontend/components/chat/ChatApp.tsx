@@ -53,6 +53,7 @@ import { RoomView } from "./RoomView";
 import { collaboration, type TeamState } from "@/lib/collaboration";
 import { useSession } from "@/components/AuthGate";
 import { onboarding } from "@/lib/onboarding";
+import { TeamAtWork } from "./AgentJob";
 import { TeamPanel } from "./TeamPanel";
 import { parseRoom, roomHref } from "@/lib/rooms";
 import { useThreadStream } from "./useThreadStream";
@@ -1164,7 +1165,7 @@ export function ChatApp() {
       onEditAgent={onEditAgent}
       onDeleteAgent={onDeleteAgent}
       onNewAgent={onNewAgent}
-      collaboration={ready ? <RoomList selected={roomId} onTeam={() => setTeamOpen(true)} onNavigate={() => setDrawerOpen(false)} /> : undefined}
+      collaboration={ready ? <><button type="button" className="min-h-11 w-full rounded-field px-3 text-left text-sm hover:bg-hover" onClick={() => { router.push("/chat?view=roles"); setDrawerOpen(false); }}>{t("roles.overview")}</button><RoomList selected={roomId} onTeam={() => setTeamOpen(true)} onNavigate={() => setDrawerOpen(false)} /></> : undefined}
       onOpenRoutines={admin && ready && agents !== null ? () => setRoutinesOpen(true) : undefined}
       onOpenPlanner={admin && ready && agents !== null ? () => setPlannerOpen(true) : undefined}
       onOpenWorkflows={admin && ready && agents !== null ? () => setWorkflowsOpen(true) : undefined}
@@ -1301,6 +1302,7 @@ export function ChatApp() {
           onClose={() => setApprovalsOpen(false)}
         />
       )}
+      {params.get("view") === "roles" && <Dialog open title={t("roles.overview")} onOpenChange={() => clearBriefTarget()} size="workspace"><div className="min-h-0 overflow-y-auto"><TeamAtWork /></div></Dialog>}
       {teamOpen && agents !== null && <TeamPanel agents={agents} onClose={() => setTeamOpen(false)} onChanged={() => setAgentTick(value => value + 1)} />}
       {admin && routinesOpen && agents !== null && (
         <RoutinesPanel key={params.get("routine")} routineId={parseThreadId(params.get("routine"))} agents={agents} onClose={() => setRoutinesOpen(false)} />

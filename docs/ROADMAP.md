@@ -176,3 +176,9 @@ encrypted push service, with per-device subscription and quiet-hour controls. Th
 native phone app remains usable without push; no Expo service was added. Both
 clients show the deterministic While you were away summary. Native-app push and
 store release remain outside this coverage.
+
+Standing bot jobs now package the existing agents, task attempts and routines:
+working-hour check-ins, bounded assigned work, owner Review, periodic reports,
+starter presets, Team at work and phone status/read/add controls. The laptop
+must be awake; no hosted always-on worker was introduced. Real-provider and
+physical-phone qualification remain release checks. See [Teams](TEAMS.md#bots-with-standing-jobs).

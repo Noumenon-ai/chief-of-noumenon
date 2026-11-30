@@ -181,6 +181,7 @@ class ActiveRun:
     # The named agent the turn runs as, if any (its computer is attached at start).
     agent_id: int | None = None
     routine_run_id: int | None = None
+    role_job: bool = False
     routine_id: int | None = None
     routine_grants: dict[str, str] | None = None
     uninterrupted_access: bool = False
@@ -1110,6 +1111,13 @@ class ThreadRuntime:
         if thread.job_id is not None and not internal:
             await self.team_jobs.on_person_message(thread, turn, prompt_text)
         run.routine_run_id = routine_run_id
+        run.role_job = False
+        if routine_run_id is not None:
+            from app.db.models.routine import RoutineRun
+            from app.services import agent_roles
+            async with self.session() as db:
+                occurrence = await db.get(RoutineRun, routine_run_id)
+                run.role_job = occurrence is not None and await agent_roles.for_routine(db, occurrence.routine_id) is not None
         run.routine_id = None
         run.routine_grants = None
         run.settings_snapshot = snapshot
@@ -1428,7 +1436,7 @@ class ThreadRuntime:
                             computer_bridge = ComputerBridge(self, run, binding)
                             binding.launch = computer_bridge.launch
                             computer_bridge.start()
-                if run.ctx.team is not None or (getattr(run.ctx, "chat_cards_allowed", False) and (capabilities_of(adapter).mcp or capabilities_of(adapter).local_connected_apps)):
+                if (getattr(run, "role_job", False) and capabilities_of(adapter).mcp) or run.ctx.team is not None or (getattr(run.ctx, "chat_cards_allowed", False) and (capabilities_of(adapter).mcp or capabilities_of(adapter).local_connected_apps)):
                     team_bridge = TeamBridge(self, run, pdf_only=run.ctx.team is not None and not capabilities_of(adapter).mcp, cards_only=run.ctx.team is None)
                     run.ctx.team_launch = team_bridge.launch
                     team_bridge.start()
@@ -1548,6 +1556,8 @@ class ThreadRuntime:
                 session_state=outcome.session_state,
                 provider_state=outcome.provider_state,
             )
+        if run.capturable:
+            self.capture.track_completion(asyncio.current_task())
         try:
             await self._finish(run, outcome)
             from app.services import workspace_jobs

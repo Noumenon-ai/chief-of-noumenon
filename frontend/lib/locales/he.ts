@@ -1,5 +1,7 @@
 // Shared Hebrew controls; untranslated specialist settings use the English catalog.
 export const he = {
+  "roles.job": "תפקיד",
+  "roles.overview": "הצוות בעבודה",
   "updates.available": "עדכון זמין",
   "voice.language": "שפת ההקלטה",
   "voice.auto": "אוטומטי",

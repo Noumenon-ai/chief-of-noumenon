@@ -9,6 +9,8 @@ from fastapi import FastAPI
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
+from app.auth.routes import current_principal
+from app.auth.policy import Principal
 from app.db.base import Base
 from app.db.engine import create_app_async_engine
 from app.db.models import Agent, Routine, RoutineRun, Team, Thread, WorkBoard, WorkColumn, WorkItem
@@ -36,6 +38,7 @@ async def client(sessions):
     app.include_router(router)
     runtime = SimpleNamespace(session=sessions, owner_id="alice")
     app.dependency_overrides[get_runtime] = lambda: runtime
+    app.dependency_overrides[current_principal] = lambda: Principal("browser")
     app.dependency_overrides[require_local_access] = lambda: None
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://planner.test") as client:
         yield client

@@ -81,6 +81,10 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         ({"POST"}, f"/threads/{_ID}/attachments"),
         ({"GET"}, f"/threads/{_ID}/attachments/[0-9a-f]{{32}}"),
         ({"GET"}, "/templates"),
+        ({"GET"}, "/roles"),
+        ({"GET"}, "/roles/presets"),
+        ({"GET"}, f"/roles/{_ID}"),
+        ({"GET", "POST"}, f"/roles/{_ID}/items"),
         ({"GET"}, "/agents"),
         ({"GET"}, f"/agents/{_ID}"),
         ({"GET"}, "/engines"),
@@ -114,6 +118,11 @@ FILES_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
 MANAGE_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
     (frozenset(methods), re.compile(f"^{API}{path}$"))
     for methods, path in (
+        ({"PUT", "DELETE"}, f"/roles/{_ID}"),
+        ({"PATCH"}, f"/roles/{_ID}/items/{_ID}"),
+        ({"POST"}, f"/roles/{_ID}/status"),
+        ({"POST"}, f"/roles/{_ID}/check-in"),
+        ({"POST"}, f"/roles/{_ID}/report"),
         ({"POST"}, "/agents"),
         ({"POST"}, f"/agent-tests/{_ID}/(?:run|keep|change)"),
         ({"PATCH"}, f"/agents/{_ID}"),

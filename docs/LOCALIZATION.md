@@ -23,3 +23,7 @@ Away summary and Web Push controls use `frontend/lib/locales/attention.ts` with
 the existing English fallback. The native phone carries the same fallback in
 `mobile/src/lib/attention-messages.ts`. Stored source titles remain user data;
 server push text is fixed generic English and never interpolates source content.
+
+Standing-job controls use `frontend/lib/locales/roles.ts` with the existing
+English fallback. The phone uses the matching `mobile/src/lib/role-messages.ts`
+snapshot; its language selection remains unchanged.

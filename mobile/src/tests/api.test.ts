@@ -218,3 +218,10 @@ describe('room calls', () => {
     expect((await failure(taken.api.createRoom({ name: 'x', member_ids: [1] }))).errorCode).toBe('room_name_taken');
   });
 });
+
+it.each(['check-in', 'report'] as const)('runs a role through the agents endpoint: %s', async kind => {
+  const { impl, calls } = fakeFetch({ status: 202, body: { id: 4, state: 'queued' } });
+  expect(await createApi(session, { fetchImpl: impl }).runRole(7, kind)).toEqual({ id: 4, state: 'queued' });
+  expect(calls[0].url).toBe(`https://dots.example.com/api/v1/roles/7/${kind}`);
+  expect(calls[0].init.method).toBe('POST');
+});

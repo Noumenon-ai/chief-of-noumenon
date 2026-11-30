@@ -1,7 +1,7 @@
 """Explicit planner hand-offs. Never called by assignment or deadline edits."""
 from datetime import UTC, datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, or_
 
 from app.db.models import Routine, RoutineRun, WorkItem, WorkItemRun
 from app.db.models.routine import ACTIVE_RUN_STATES
@@ -23,14 +23,14 @@ async def owned_item(db, owner, item_id, *, lock=False):
 
 
 async def describe(db, receipt):
-    routine = await db.get(Routine, receipt.routine_id)
-    run = await db.scalar(select(RoutineRun).where(RoutineRun.routine_id == routine.id)
-                          .order_by(RoutineRun.id.desc()).limit(1))
+    run = await db.get(RoutineRun, receipt.role_run_id) if receipt.role_run_id else await db.scalar(
+        select(RoutineRun).where(RoutineRun.routine_id == receipt.routine_id).order_by(RoutineRun.id.desc()).limit(1))
+    routine = await db.get(Routine, run.routine_id if receipt.role_run_id else receipt.routine_id)
     state = execution_state(receipt, run)
     return WorkRunResponse(
         id=receipt.id, work_item_id=receipt.work_item_id, attempt=receipt.attempt,
         routine_id=routine.id, run_id=run.id if run else None, agent_id=routine.agent_id,
-        prompt=routine.prompt, approval_mode=routine.approval_mode, state=state,
+        prompt=run.prompt if receipt.role_run_id else routine.prompt, approval_mode=routine.approval_mode, state=state,
         scheduled_for=run.scheduled_for if run else datetime.fromisoformat(routine.schedule_spec["at"]),
         thread_id=run.thread_id if run else None, result=run.result if run else None,
         error=run.error if run else None, started_at=run.started_at if run else None,
@@ -62,7 +62,7 @@ async def with_status(db, owner, items):
         WorkItemRun.owner_id == owner, WorkItemRun.work_item_id.in_([item.id for item in items])
     ).group_by(WorkItemRun.work_item_id)
     rows = (await db.execute(select(WorkItemRun, RoutineRun).outerjoin(
-        RoutineRun, RoutineRun.routine_id == WorkItemRun.routine_id).where(WorkItemRun.id.in_(latest_ids)))).all()
+        RoutineRun, or_(RoutineRun.routine_id == WorkItemRun.routine_id, RoutineRun.id == WorkItemRun.role_run_id)).where(WorkItemRun.id.in_(latest_ids)))).all()
     statuses = {}
     for receipt, run in rows:
         state = execution_state(receipt, run)
@@ -125,6 +125,8 @@ async def cancel(scheduler, owner, item_id, receipt_id):
                 WorkItemRun.owner_id == owner))
             if receipt is None:
                 raise error(404, "Task attempt not found")
+            if receipt.role_run_id:
+                raise error(409, "Pause the job or stop its check-in conversation to stop this attempt")
             routine = await db.get(Routine, receipt.routine_id, with_for_update=True)
             run = await db.scalar(select(RoutineRun).where(RoutineRun.routine_id == routine.id)
                                   .with_for_update())
@@ -163,6 +165,6 @@ async def cancel(scheduler, owner, item_id, receipt_id):
                 # and occupy the scheduler's unique occurrence key as well.
                 db.add(RoutineRun(routine_id=routine.id, trigger="schedule", state="cancelled",
                     scheduled_for=datetime.fromisoformat(routine.schedule_spec["at"]),
-                    prompt=routine.prompt, finished_at=now, error="Cancelled by the task owner."))
+                    prompt=run.prompt if receipt.role_run_id else routine.prompt, finished_at=now, error="Cancelled by the task owner."))
             await db.commit()
             return await describe(db, receipt)

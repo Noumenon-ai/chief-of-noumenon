@@ -105,3 +105,14 @@ is outside this workflow.
 
 A deadline or status change never starts an agent. Existing routine approval,
 retry, and run-limit behavior continues to apply to scheduled work.
+
+## Standing jobs
+
+The bot's Job tab is a filtered view of these same cards, with open columns,
+Backlog creation, priority changes and execution links. A standing job check-in
+reserves a bounded number of Ready/In progress cards and records ordinary
+execution attempts and activity notes. One check-in can cover several cards;
+stop its shared conversation or pause the job to stop those attempts. The
+`job_progress` tool can move its reserved items to Review or Waiting, never Done.
+See [Teams](TEAMS.md#bots-with-standing-jobs). Assignment alone still starts
+nothing: the owner must explicitly turn on the standing job's schedule.

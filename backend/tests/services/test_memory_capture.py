@@ -391,3 +391,35 @@ async def test_a_claude_call_that_fails_raises(tmp_path, monkeypatch):
     monkeypatch.setattr(local_claude_runner, "resolve_claude_executable", lambda: fake)
     with pytest.raises(RuntimeError):
         await ClaudeAdapter().generate_text("x")
+
+
+async def test_idle_waits_for_capture_after_terminal_commit(ort, sessions, owner, endpoint, workspace_root, monkeypatch):
+    answering(endpoint, "[]")
+    ort.capture._quiet = lambda: 30
+    agent = await make_agent(sessions, owner)
+    thread = await ort.create_thread(provider="openai_compat", agent_id=agent.id)
+    for n in range(1, 6):
+        await run(ort, sessions, f"{LONG} {n}", count=n, thread=thread)
+        await ort.capture.idle()
+    committed, release, yielded = asyncio.Event(), asyncio.Event(), asyncio.Event()
+    original = ort._log_turn
+
+    async def hold_after_commit(active, outcome):
+        committed.set()
+        await release.wait()
+        await original(active, outcome)
+
+    monkeypatch.setattr(ort, "_log_turn", hold_after_commit)
+    await run(ort, sessions, f"{LONG} 6", count=6, thread=thread)
+    await committed.wait()
+    draining = asyncio.create_task(ort.capture.idle())
+    asyncio.get_running_loop().call_soon(yielded.set)
+    try:
+        await yielded.wait()
+        assert not draining.done()
+        assert endpoint.calls == []
+    finally:
+        release.set()
+        await draining
+    assert len(endpoint.calls) == 1
+    assert f"{LONG} 6" in endpoint.calls[0]["messages"][0]["content"]

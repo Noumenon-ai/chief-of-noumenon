@@ -30,6 +30,7 @@ from app.db.models.routine import ACTIVE_RUN_STATES, Routine, RoutineRun, Routin
 from app.db.models.turn import Turn
 from app.db.models.thread import Thread
 from app.db.models.work_item import WorkItemRun
+from app.db.models.agent_role import AgentRole
 from app.db.transactions import begin_write
 from app.services import approval_modes, notification_feed
 from app.services import routine_schedule as schedules
@@ -332,13 +333,16 @@ async def get_routine(
     # not let ordinary routine edits, deletion or Run now rewrite/replay one.
     if await db.scalar(select(WorkItemRun.id).where(WorkItemRun.routine_id == routine_id)):
         raise RoutineNotFound(routine_id)
+    if await db.scalar(select(AgentRole.agent_id).where(or_(AgentRole.checkin_id == routine_id, AgentRole.report_id == routine_id))):
+        raise RoutineNotFound(routine_id)
     return routine
 
 
 async def list_routines(db: AsyncSession, owner_id: str) -> list[Routine]:
     result = await db.execute(
         select(Routine).where(Routine.owner_id == owner_id,
-            ~exists().where(WorkItemRun.routine_id == Routine.id)).order_by(Routine.created_at, Routine.id)
+            ~exists().where(WorkItemRun.routine_id == Routine.id),
+            ~exists().where(or_(AgentRole.checkin_id == Routine.id, AgentRole.report_id == Routine.id))).order_by(Routine.created_at, Routine.id)
     )
     return list(result.scalars().all())
 
@@ -462,8 +466,13 @@ async def run_now(
     now = now or utcnow()
     await begin_write(db)
     routine = await get_routine(db, owner_id, routine_id, lock=True)
+    return await enqueue_manual(db, routine, now=now, commit=commit)
+
+
+async def enqueue_manual(db: AsyncSession, routine: Routine, *, now: datetime, commit: bool = True) -> RoutineRun:
+    """Queue a manual run after the caller has authorized and locked its definition."""
     if await _has_active_run(db, routine.id):
-        raise RoutineBusy(routine_id)
+        raise RoutineBusy(routine.id)
     run = RoutineRun(
         routine_id=routine.id,
         trigger="manual",
@@ -972,7 +981,8 @@ class RoutineScheduler:
                         RoutineRun.state == "queued",
                         # Busy cards must not occupy the whole batch and
                         # starve an available agent behind them in the queue.
-                        or_(~exists().where(WorkItemRun.routine_id == Routine.id), and_(
+                        or_(and_(~exists().where(WorkItemRun.routine_id == Routine.id),
+                            ~exists().where(AgentRole.checkin_id == Routine.id)), and_(
                             Routine.agent_id.not_in(busy_threads), Routine.agent_id.not_in(busy_runs))),
                         # A retry waits for its delay (scheduled_for).
                         or_(RoutineRun.trigger != "retry", RoutineRun.scheduled_for <= self.clock()),
@@ -995,10 +1005,16 @@ class RoutineScheduler:
             candidate = await db.get(RoutineRun, run_id)
             if candidate is None:
                 return None
+            from app.services import agent_roles
+            candidate_role = await agent_roles.for_routine(db, candidate.routine_id)
+            if candidate_role is not None:
+                await db.get(Agent, candidate_role.agent_id, with_for_update=True)
             routine = await db.get(Routine, candidate.routine_id, with_for_update=True)
             receipt = await db.scalar(select(WorkItemRun).where(WorkItemRun.routine_id == routine.id))
-            if receipt is not None:
-                if receipt.cancelled_at:
+            from app.services import agent_roles
+            role = await agent_roles.for_routine(db, routine.id)
+            if receipt is not None or (role is not None and role.checkin_id == routine.id):
+                if receipt is not None and receipt.cancelled_at:
                     return None
                 # An agent lock serializes claims across cards on PostgreSQL;
                 # SQLite already serializes writers. Keep a busy task queued.
@@ -1022,6 +1038,8 @@ class RoutineScheduler:
                 return None
             run = await db.get(RoutineRun, run_id)
             routine = await db.get(Routine, run.routine_id)
+            if role is not None:
+                await agent_roles.prepare(db, role, routine, run, now)
             await work_events.execution(db, run, "claimed")
             await db.commit()
             return run, routine
@@ -1103,6 +1121,8 @@ class RoutineScheduler:
         if claimed is None:
             return
         run, routine = claimed
+        if run.state != "running":
+            return
         if run.trigger == "retry" and routine.paused:
             await self._set(run.id, state="skipped", finished_at=now,
                             error="Skipped: the routine was paused before this retry started.")
@@ -1130,7 +1150,7 @@ class RoutineScheduler:
             except Exception:
                 await self._fail(run.id, 'The read-only program could not complete. Check the sources and retry.', retry=False)
             return
-        mode = effective_approval_mode(routine.approval_mode, agent.approval_mode)
+        mode = "plan" if (run.outcome_details or {}).get("role_report") else effective_approval_mode(routine.approval_mode, agent.approval_mode)
         title = f"{routine.name} · {_local(run.scheduled_for or now, routine.timezone)}"[:120]
         prompt_text = (run.prompt or routine.prompt) + (
             "\n\nQuiet reporting is enabled. If the routine_report_outcome tool is available, use it to request no_change only after every required connected-app source was checked successfully. End without final text only when there is nothing useful to report. Report unavailable sources with source_failed and preserve useful partial reports, questions and action receipts. Empty output alone is never a verified check."
@@ -1142,7 +1162,15 @@ class RoutineScheduler:
                 current = await db.get(Routine, routine.id)
                 uninterrupted = bool(current and current.uninterrupted_access and run.trigger in ("schedule", "manual"))
                 capabilities = await routine_uninterrupted.snapshot(db, self.owner_id, routine.agent_id) if uninterrupted else {}
-            thread = await rt.create_thread(agent_id=agent.id, title=title)
+            from app.services import agent_roles
+            async with self.session() as db:
+                role = await agent_roles.for_routine(db, routine.id)
+                report_thread_id = role.report_thread_id if role and role.report_id == routine.id else None
+            if report_thread_id:
+                async with self.session() as db:
+                    thread = await db.get(Thread, report_thread_id)
+            else:
+                thread = await rt.create_thread(agent_id=agent.id, title=title)
             await self._set(run.id, thread_id=thread.id, prompt=prompt_text, connected_app_grants=(
                 routine.connected_app_grants if not uninterrupted and run.trigger in ("schedule", "manual") else []
             ), uninterrupted_access=uninterrupted, capability_snapshot=capabilities)
@@ -1260,7 +1288,14 @@ class RoutineScheduler:
                     elif pending is None and run.state == "needs_input":
                         self._close_wait(run, now)
                         run.state = "running"
-                    if self.active_seconds(run, now) > routine.run_limit_minutes * 60:
+                    from app.services import agent_roles
+                    role = await agent_roles.for_routine(db, routine.id)
+                    outside_hours = run.trigger != "manual" and role is not None and role.checkin_id == routine.id and not agent_roles.working(role.config, now)
+                    if outside_hours:
+                        self._close_wait(run, now)
+                        run.state, run.finished_at, run.error = "cancelled", now, "Stopped at the end of working hours."
+                        stop_thread = run.thread_id
+                    elif self.active_seconds(run, now) > routine.run_limit_minutes * 60:
                         self._close_wait(run, now)
                         run.state, run.finished_at = "failed", now
                         run.error = f"Stopped after reaching its {routine.run_limit_minutes}-minute run limit."
@@ -1270,6 +1305,8 @@ class RoutineScheduler:
             if run.state != previous_state:
                 await work_events.execution(db, run, run.state)
             await db.commit()
+        if run.thread_id is not None and run.state == "completed" and (run.outcome_details or {}).get("role_report"):
+            self.runtime.hub.notify(run.thread_id)
         if stop_thread is not None:
             try:
                 await self.runtime.stop_turn(stop_thread)
@@ -1284,6 +1321,8 @@ class RoutineScheduler:
         run.result = _clip(turn.result if turn is not None else None, RESULT_CHARS)
         if status == "succeeded":
             run.state, run.error = "completed", None
+            from app.services import agent_roles
+            await agent_roles.settle_report(db, routine, run, now)
             details = run.outcome_details or {}
             actions = list((await db.scalars(select(RoutineAppAction).where(RoutineAppAction.run_id == run.id))).all())
             quiet, checked = await _verified_no_change(db, run, actions)

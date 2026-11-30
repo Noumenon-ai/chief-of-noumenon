@@ -2,7 +2,8 @@ CREATE TABLE work_item_run (
 	id BIGINT GENERATED ALWAYS AS IDENTITY,
 	owner_id VARCHAR NOT NULL,
 	work_item_id BIGINT NOT NULL,
-	routine_id BIGINT NOT NULL,
+	routine_id BIGINT,
+	role_run_id BIGINT,
 	idempotency_key VARCHAR NOT NULL,
 	attempt INTEGER NOT NULL,
 	cancelled_at TIMESTAMP WITH TIME ZONE,
@@ -12,7 +13,8 @@ CREATE TABLE work_item_run (
 	UNIQUE (work_item_id, attempt),
 	UNIQUE (routine_id),
 	FOREIGN KEY(work_item_id) REFERENCES work_item (id),
-	FOREIGN KEY(routine_id) REFERENCES routine (id)
+	FOREIGN KEY(routine_id) REFERENCES routine (id),
+	CONSTRAINT fk_work_item_role_run FOREIGN KEY(role_run_id) REFERENCES routine_run (id)
 );
 
 CREATE TABLE work_item_event (

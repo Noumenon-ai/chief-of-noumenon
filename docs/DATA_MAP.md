@@ -112,3 +112,22 @@ separate routine write.
 Browser permission/subscription storage is managed by the browser. No new
 conversation cache is added to the service worker. Push providers hold encrypted
 payloads for at most the requested 24-hour TTL; their own service policies apply.
+
+## Standing jobs
+
+`agent_role` stores the owner/bot, bounded job configuration (title, duties,
+time zone, working days/hours, check-in and report schedules, item bound),
+Off/On/Paused state, two linked routine IDs, report conversation ID and the last
+successful report cutoff. `work_item_run.role_run_id` links existing task
+attempts to shared check-in executions; such attempts have no private routine
+of their own. Existing task events contain short progress/status notes.
+Routine run prompts store bounded task context; report outcome details store
+the database count/item snapshot and cutoff. These prompts and summaries enter
+the chosen LLM provider under existing conversation rules. No service is added.
+
+Role/bot deletion removes the role, both routines, their run receipts and the
+associated task attempt receipts. Task cards and activity notes remain with
+receipt links cleared. Check-in/report conversations and Notifications follow
+their existing retention; deleting a report conversation clears its role link.
+Backups keep their independent copies. Presets store no app connections or
+credentials and perform no work until the owner confirms On.

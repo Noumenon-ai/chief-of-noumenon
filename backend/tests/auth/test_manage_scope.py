@@ -80,9 +80,12 @@ def test_every_manage_route_is_a_write():
     assert all("GET" not in methods for methods, _ in MANAGE_ROUTES)
 
 
-def test_the_only_manage_delete_is_a_room():
+def test_manage_deletes_only_rooms_and_standing_jobs():
     deleting = [pattern.pattern for methods, pattern in MANAGE_ROUTES if "DELETE" in methods]
-    assert len(deleting) == 1 and "/rooms/" in deleting[0]
+    assert len(deleting) == 2
+    assert sum("/rooms/" in pattern for pattern in deleting) == 1
+    assert sum("/roles/" in pattern for pattern in deleting) == 1
+    assert required_scope("DELETE", "/api/v1/agents/3") == "admin"
 
 
 def test_files_does_not_reach_manage():

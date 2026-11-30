@@ -1,3 +1,4 @@
+import { roleText } from "@/lib/role-messages";
 import { InteractiveActivity } from "@/components/interactive-activity";
 import { attentionMessages } from "@/lib/attention-messages";
 import { useFonts } from 'expo-font';
@@ -53,6 +54,7 @@ function RootStack({ ready }: { ready: boolean }) {
         <Stack.Screen name="files/[id]/index" options={{ title: 'Files' }} />
         <Stack.Screen name="files/[id]/view" options={{ title: 'File' }} />
         <Stack.Screen name="new" options={{ title: 'New conversation', presentation: 'modal' }} />
+        <Stack.Screen name="roles" options={{ title: roleText("roles.overview") }} />
         <Stack.Screen name="notifications" options={{ title: attentionMessages["away.notifications"] }} />
         <Stack.Screen name="settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="agents/index" options={{ title: 'Agents' }} />
