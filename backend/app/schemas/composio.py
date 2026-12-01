@@ -9,6 +9,8 @@ class ComposioConnectRequest(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     toolkit: str = Field(max_length=64)
     alias: str | None = Field(default=None, max_length=64)
+    account_id: str | None = Field(default=None, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    return_origin: str | None = Field(default=None, max_length=512)
 
 
 class ComposioApp(BaseModel):

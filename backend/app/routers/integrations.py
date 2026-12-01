@@ -17,7 +17,7 @@ from app import composio_catalog
 from app.schemas.composio import (
     ComposioAccount, ComposioApp, ComposioCatalogPage, ComposioConnectRequest, ComposioLink, ComposioStatus,
 )
-from app.services import composio_service as service
+from app.services import composio_service as service, app_connections
 from app.services.composio_client import LINK_LIFETIME_SECONDS, ComposioClient
 from app.services.local_access_policy import require_local_access
 from app.services.thread_runtime import LOCAL_OWNER_ID
@@ -116,6 +116,15 @@ async def list_accounts(response: Response, db: AsyncSession = Depends(get_db), 
     return [ComposioAccount(**vars(account)) for account in found]
 
 
+@router.get("/route/{toolkit}")
+async def connection_route(toolkit: str, response: Response, db: AsyncSession = Depends(get_db), make_client=Depends(get_client_factory)):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        return await app_connections.route(db, LOCAL_OWNER_ID, make_client, toolkit)
+    except service.UserError as error:
+        raise _fail(error) from None
+
+
 @router.post("/connect", response_model=ComposioLink, status_code=201)
 async def connect(
     payload: ComposioConnectRequest, response: Response,
@@ -125,7 +134,12 @@ async def connect(
     only; it is not stored. Completion is seen by listing accounts."""
     response.headers["Cache-Control"] = "no-store"
     try:
-        link = await service.connect(db, LOCAL_OWNER_ID, make_client, payload.toolkit, payload.alias)
+        callback = app_connections.return_url(payload.return_origin) if payload.return_origin is not None else None
+        if callback:
+            selected = await app_connections.route(db, LOCAL_OWNER_ID, make_client, payload.toolkit)
+            if selected['route'] != 'composio':
+                raise service.UserError(409, 'managed_auth_unavailable', 'This app needs connection setup first.')
+        link = await service.connect(db, LOCAL_OWNER_ID, make_client, payload.toolkit, payload.alias, callback_url=callback, account_id=payload.account_id)
     except service.UserError as error:
         raise _fail(error) from None
     return ComposioLink(redirect_url=link.redirect_url, account_id=link.account_id, expires_in_seconds=LINK_LIFETIME_SECONDS)

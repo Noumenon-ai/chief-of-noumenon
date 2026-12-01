@@ -180,7 +180,7 @@ class ConnectorBridge(ComposioBridge):
                 return
         if provider:
             self.reconnect_offered.add(account)
-            await self.run.recorder.emit('chat.card', {'id': uuid.uuid4().hex, 'kind': 'connect', 'provider': provider, 'name': provider})
+            await self.run.recorder.emit('chat.card', {'id': uuid.uuid4().hex, 'kind': 'connect', 'provider': provider, 'name': provider, 'integration': 'connector', 'reconnect_account_id': account, 'agent_id': self.run.agent_id})
 
     def bind_approval(self, approval_id, name, args, snapshot):
         if snapshot is not None:

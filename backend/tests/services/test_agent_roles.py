@@ -289,13 +289,17 @@ async def test_priority_and_empty_checkin_without_model(sessions, owner, job, rt
 
 
 def test_next_checkin_projects_working_hours():
-    config = RoleConfig(title="Job", timezone="America/New_York").model_dump()
+    # The interval anchor must match this scenario, independent of the day the suite runs.
+    config = RoleConfig(title="Job", timezone="America/New_York", checkin_spec={
+        "every_minutes": 60, "anchor": "2026-11-29T12:00:00+00:00",
+    }).model_dump()
     role = SimpleNamespace(status="on", config=config)
     routine = SimpleNamespace(paused=False, next_run_at=datetime(2026, 11, 29, 12, tzinfo=UTC),
                               schedule_kind="interval", schedule_spec=config["checkin_spec"], timezone=config["timezone"])
     upcoming = roles.next_work_at(role, routine)
     assert upcoming is not None and roles.working(config, upcoming)
     assert upcoming.astimezone(roles.schedules.zone(config["timezone"])).weekday() == 0
+    assert upcoming == datetime(2026, 11, 30, 14, tzinfo=UTC)
 
 
 async def test_running_checkin_stops_when_working_window_ends(sessions, owner, job, rt, cli):

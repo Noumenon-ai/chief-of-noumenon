@@ -419,6 +419,7 @@ class CardAnswer(BaseModel):
     model_config = ConfigDict(extra='forbid', strict=True)
     choice: int | None = Field(default=None, ge=-1, le=4)
     connection_id: str | None = Field(default=None, max_length=200)
+    integration: Literal["connector", "composio"] | None = None
     timezone: str | None = Field(default=None, max_length=100)
 
 
@@ -431,7 +432,7 @@ async def answer_card(thread_id: int, identifier: str, body: CardAnswer,
     await _thread_or_404(rt, thread_id)
     try:
         return await chat_cards.respond(rt, thread_id, identifier, body.choice, body.connection_id,
-                                        body.timezone, admin=principal.is_admin, manage='manage' in principal.scopes)
+                                        body.timezone, integration=body.integration, admin=principal.is_admin, manage='manage' in principal.scopes)
     except PermissionError as exc:
         raise HTTPException(403, str(exc)) from None
     except LookupError:

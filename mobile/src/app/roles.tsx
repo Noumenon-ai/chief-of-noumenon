@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/text';
 import { Button, Field, FormInput, SwitchRow } from '@/components/form';
 import { useApi } from '@/lib/use-api';
@@ -39,7 +39,10 @@ export default function Roles() {
     {rows.map(role => <View key={role.agent_id} style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>{role.agent_name} · {role.config.title}</Text>
       <Text style={styles.text}>{t(`roles.${role.status}`)}</Text>
-      {role.missing_apps?.map(app => <Text key={app} style={styles.text}>{t("roles.missingApp", {app})}</Text>)}
+      {role.missing_apps?.map(app => <Button key={app} label={t("roles.missingApp", {app})} onPress={async () => {
+        if (state.status !== 'paired') return;
+        try { await Linking.openURL(`${state.server}/apps/?app=${encodeURIComponent(app)}&agent=${role.agent_id}`); } catch { setError(true); }
+      }} />)}
       {manage && !busy && <SwitchRow label={t('roles.switch')} value={role.status === 'on'} onValueChange={on => on ? setConfirm(role.agent_id) : void change(role, 'paused')} />}
       {manage && role.status !== 'off' && <Button label={t('roles.stop')} disabled={busy} onPress={() => void change(role, 'off')} />}
       {manage && <><Button label={t('roles.checkinNow')} disabled={busy || role.status === 'off'} onPress={() => void runNow(role, 'check-in')} /><Button label={t('roles.reportNow')} disabled={busy || role.status === 'off'} onPress={() => void runNow(role, 'report')} />{role.status === 'off' && <Text style={styles.text}>{t('roles.runOff')}</Text>}</>}

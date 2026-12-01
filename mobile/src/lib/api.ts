@@ -1,3 +1,4 @@
+import { validResponse } from "./response-shapes";
 import type { Role, RoleItem } from "./roles";
 import type { AwaySummary } from "./attention";
 import type { BotTest, SetupTeam, BotTemplate } from "./bot-tests";
@@ -116,8 +117,9 @@ export function createApi(session: Session, options: { onRevoked?: () => void; f
     }
     if (!response.ok) throw await errorFrom(response);
     // A delete answers 204 with no body.
-    if (response.status === 204) return undefined as T;
-    return (await response.json()) as T;
+    const data: unknown = response.status === 204 ? undefined : await response.json();
+    if (method === 'GET' && !validResponse(path, data)) throw new ApiError(502, 'invalid_response', 'The server returned an unexpected response. Try again.');
+    return data as T;
   }
 
   return {

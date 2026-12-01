@@ -38,6 +38,7 @@ for (const width of [320,390,1440]) {
     else if(path==='/local/status') body={enabled:true,available:true,tools_enabled:true};
     else if(path==='/local/sandbox') body={protected:true};
     else if(path==='/notifications/unread-count') body={unread:0};
+      else if (path === '/integrations/composio') body = { configured: false, apps: [] };
     else if(path==='/integrations/connector') body={providers:[],connections:[],oauth:[]};
     else if(path.endsWith('/events/stream')) return route.fulfill({contentType:'text/event-stream',body:''});
     else if(/\/(threads|engines|rooms|notifications|jobs|skills|accounts|activity)$/.test(path)) body=[];

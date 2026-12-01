@@ -1,3 +1,4 @@
+import { Linking } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { BotTestCard } from '@/components/bot-test-card';
 import { BotCreationChooser } from '@/components/bot-creation-chooser';
@@ -10,7 +11,7 @@ const result = { id: 1, agent_id: 2, name: 'Bills', thread_id: 9, status: 'succe
 const mockApi = { botTest: jest.fn(), answerBotTest: jest.fn(), setupTeam: jest.fn(), listAgents: jest.fn(), listEngines: jest.fn(), listThreads: jest.fn(), createThread: jest.fn(), botTemplates: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/lib/use-api', () => ({ useApi: () => mockApi }));
-jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ state: { status: 'paired', scopes: mockScopes } }) }));
+jest.mock('@/lib/auth-context', () => ({ useAuth: () => ({ state: { status: 'paired', scopes: mockScopes, server: 'https://chief.noumenon-ai.com' } }) }));
 const card = { kind: 'chat_card' as const, key: 'e1', cardId: 'a'.repeat(32), cardKind: 'bot_test_result', testId: 1, name: '' };
 
 beforeEach(() => {
@@ -79,4 +80,13 @@ test('test and connect events survive replay and keep per-card answers', () => {
   state = applyEvent(state, event(3, 'chat.card.answered', { id: 'b'.repeat(32), answer: 'Skipped Gmail' }));
   expect(state.items[0]).toMatchObject({ kind: 'chat_card', testId: 1 });
   expect(state.items[1]).toMatchObject({ answer: 'Skipped Gmail' });
+});
+
+
+test('phone connects in the owner browser without putting a device key in the URL', async () => {
+  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
+  await render(<BotTestCard card={{ ...card, cardKind: 'connect', testId: undefined, name: 'Gmail' }} threadId={12} />);
+  await fireEvent.press(screen.getByRole('button', { name: 'Connect in owner browser' }));
+  expect(open).toHaveBeenCalledWith('https://chief.noumenon-ai.com/chat/?thread=12');
+  open.mockRestore();
 });

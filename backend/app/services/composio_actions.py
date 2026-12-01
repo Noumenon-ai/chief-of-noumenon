@@ -122,8 +122,11 @@ async def run(db: AsyncSession, owner_id: str, make_client, *, agent_id: int, au
     except generic.GenericError as exc:
         return {"error": str(exc), "code": "bad_arguments"}
     try:
-        active = [a for a in await client.accounts(record["user_id"], app)
-                  if a.status == "ACTIVE" and (allowed_account_ids is None or a.id in allowed_account_ids)]
+        found = await client.accounts(record["user_id"], app)
+        expired = service.expired_account(found, app, allowed_account_ids, alias=alias)
+        if expired:
+            return expired
+        active = [a for a in found if a.status == "ACTIVE" and (allowed_account_ids is None or a.id in allowed_account_ids)]
         account, problem_reply = service._choose(active, alias, app)
         if problem_reply:
             return problem_reply
@@ -158,5 +161,11 @@ async def run(db: AsyncSession, owner_id: str, make_client, *, agent_id: int, au
             await record_first_use(db, owner_id, agent_id, account.id, app, info.slug, revision)
         return generic.bounded_result(app, info.slug, done.data)
     if done.result_type == "failed":
+        try:
+            expired = service.expired_account(await client.accounts(record["user_id"], app), app, [account.id], account.id)
+            if expired:
+                return expired
+        except ComposioError:
+            pass
         return {"error": "The app refused or could not do that" + (f": {done.error}" if done.error else "."), "code": "app_error"}
     return {"error": "Composio did not run this call.", "code": "not_run"}

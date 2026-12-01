@@ -3,16 +3,17 @@ import { useT as useUiText } from "@/lib/use-i18n";
 
 import Link from "next/link";
 import { appColor, appDescription } from "@/lib/local-apps-catalog";
+import { OneTapConnect } from "@/components/OneTapConnect";
 import { LocalApps } from "@/components/LocalApps";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { api, type ComposioStatus } from "@/lib/api";
 import {
-  NO_FILTER, agentActionsText, canConnect, cardState, connectionNote, filterActive, groupByCategory, mergeApps, pageQuery,
+  NO_FILTER, agentActionsText, cardState, connectionNote, filterActive, groupByCategory, mergeApps, pageQuery,
   sourceNotice, splitApps, toolCounts, type AppFilter, type CardState, type CatalogApp, type CatalogPage,
 } from "@/lib/apps-catalog";
 import {
-  POLL_INTERVAL_MS, accountsOf, appLabel, outcomeFor, pollDeadline, reservePage, statusLabel,
-  type ComposioAccount, type TabWindow,
+  accountsOf, appLabel, statusLabel,
+  type ComposioAccount,
 } from "@/lib/connected-apps";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -26,7 +27,7 @@ const CHIP = "cursor-pointer rounded-full border border-line px-3 py-1 text-sm h
 const CHIP_ON = "cursor-pointer rounded-full border border-ink bg-ink px-3 py-1 text-sm text-surface";
 const CHIPS_SHOWN = 10;
 
-type Waiting = { accountId: string; toolkit: string; expiresIn: number };
+
 // Pages of one search: tagged with what was asked, so "loading" is simply "the answer is not for this question yet".
 type Loaded = { key: string; apps: CatalogApp[]; page: CatalogPage } | { key: string; error: string };
 
@@ -43,13 +44,25 @@ const STATE_BADGE: Record<CardState, { tone: "neutral" | "success" | "warning" |
 
 // The Apps page: Composio's catalog of apps, connecting and disconnecting them, and the owner's
 // Composio key. Agent access is granted separately in each eligible agent's settings.
+const subscribeLocation = () => () => {};
+const currentSearch = () => window.location.search;
+const emptySearch = () => "";
+
 export function AppsApp() {
   const tx = useUiText();
+  const search = useSyncExternalStore(subscribeLocation, currentSearch, emptySearch);
+  const params = new URLSearchParams(search);
+  const provider = params.get("app") || undefined;
+  const returned = params.has("connected");
+  useEffect(() => { if (returned) window.close(); }, [returned]);
+  const agentId = /^[1-9][0-9]{0,9}$/.test(params.get("agent") ?? "") ? Number(params.get("agent")) : undefined;
   return <div className="min-h-dvh">
     <header className="flex h-12 items-center gap-4 border-b border-line px-4"><Link href="/chat/" className="text-sm text-muted hover:underline">{tx("← Chat")}</Link><h1 className="text-sm font-semibold">{tx("Apps")}</h1><Link href="/marketplace/" className="ml-auto text-sm underline">{tx("More tools")}</Link></header>
     <main className="mx-auto max-w-3xl space-y-6 px-5 py-8">
-      <LocalApps />
-      <details><summary className="cursor-pointer text-sm">{tx("Advanced")}</summary><p className="my-3 text-sm text-muted">{tx("Composio is an alternative connection service that needs its own account.")}</p><AppsBrowser /></details>
+      <p className="text-sm text-muted">{tx("oneTap.privacy")}</p>
+      {returned && <p role="status">{tx("oneTap.return")}</p>}
+      <AppsBrowser key={provider} onlyProvider={provider} agentId={agentId} />
+      <details><summary className="min-h-11 cursor-pointer py-3 text-sm">{tx("oneTap.advanced")}</summary><LocalApps /></details>
     </main>
   </div>;
 }
@@ -58,7 +71,7 @@ function Icon({ app }: { app: CatalogApp }) {
   return <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-avatar text-sm font-semibold text-white" style={{ backgroundColor: appColor(app.app) }}>{app.name.charAt(0).toUpperCase()}</span>;
 }
 
-export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: string; onConnected?: (account: ComposioAccount) => void } = {}) {
+export function AppsBrowser({ onlyProvider, onConnected, agentId }: { agentId?: number; onlyProvider?: string; onConnected?: (account: ComposioAccount) => void } = {}) {
   const tx = useUiText();
   const [searchInput, setSearchInput] = useState(onlyProvider ?? "");
   const [filter, setFilter] = useState<AppFilter>(NO_FILTER);
@@ -76,8 +89,6 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
   const [busy, setBusy] = useState<string | null>(null);
   const [keyDraft, setKeyDraft] = useState("");
   const [replacing, setReplacing] = useState(false);
-  const [names, setNames] = useState<Record<string, string>>({});
-  const [waiting, setWaiting] = useState<Waiting | null>(null);
   const [confirming, setConfirming] = useState<string | null>(null);
   const [removingKey, setRemovingKey] = useState(false);
 
@@ -128,41 +139,12 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
     return () => { cancelled = true; };
   }, [loadAccounts]);
 
-  // Waiting for the person to finish in the browser: stops on success, failure,
-  // cancel, the link's lifetime, and when this page goes away.
-  const accountId = waiting?.accountId;
-  const expiresIn = waiting?.expiresIn;
-  useEffect(() => {
-    if (!accountId || expiresIn === undefined) return;
-    const deadline = pollDeadline(expiresIn, Date.now());
-    let cancelled = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const poll = async () => {
-      try {
-        const latest = await api.listComposioAccounts();
-        if (cancelled) return;
-        setAccounts(latest);
-        const outcome = outcomeFor(latest, accountId);
-        if (outcome === "connected") { setWaiting(null); toast("App connected."); const account = latest.find(a => a.id === accountId); if (account) onConnected?.(account); return; }
-        if (outcome === "failed") { setWaiting(null); setError("The connection did not complete. Remove it below and try again."); return; }
-        if (outcome === "gone") { setWaiting(null); setError("That connection is no longer there."); return; }
-      } catch (err) {
-        if (cancelled) return;
-        setWaiting(null); setError(message(err, "Could not check the connection.")); return;
-      }
-      if (Date.now() > deadline) { setWaiting(null); setError("The connect link expired before it was finished. Try again."); return; }
-      timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
-    };
-    timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [accountId, expiresIn, toast, onConnected]);
-
   const saveKey = async (event: React.FormEvent) => {
     event.preventDefault();
     setBusy("key"); setError(null); setNotice(null);
     try {
       const saved = await api.saveComposioKey(keyDraft.trim());
-      setKeyDraft(""); setReplacing(false); setStatus(saved); setAccounts(null); setWaiting(null); setMore(null);
+      setKeyDraft(""); setReplacing(false); setStatus(saved); setAccounts(null); setMore(null);
       toast("Key saved.");
       setTick((n) => n + 1);
       await loadAccounts();
@@ -175,24 +157,10 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
     try {
       await api.deleteComposioKey();
       setStatus((previous) => previous && { ...previous, configured: false });
-      setAccounts(null); setWaiting(null); setRemovingKey(false); setMore(null);
+      setAccounts(null); setRemovingKey(false); setMore(null);
       setNotice("Key removed from this app. Connected accounts were not revoked at Composio.");
       setTick((n) => n + 1);
     } catch (err) { setError(message(err, "Could not remove the key.")); }
-    finally { setBusy(null); }
-  };
-
-  const connect = async (app: CatalogApp) => {
-    setBusy(`connect:${app.app}`); setError(null); setNotice(null);
-    // Opened now, during the click, so a browser does not block it.
-    const page = reservePage(window.openDots, (url, target) => window.open(url, target) as TabWindow | null);
-    try {
-      const link = await api.connectComposioApp(app.app, names[app.app]?.trim() || undefined);
-      await page.navigate(link.redirect_url);
-      setNames((previous) => ({ ...previous, [app.app]: "" }));
-      setWaiting({ accountId: link.account_id, toolkit: app.app, expiresIn: link.expires_in_seconds });
-      await loadAccounts();
-    } catch (err) { page.cancel(); setError(message(err, "Could not start the connection.")); }
     finally { setBusy(null); }
   };
 
@@ -201,7 +169,6 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
     try {
       await api.disconnectComposioAccount(account.id);
       setConfirming(null);
-      if (waiting?.accountId === account.id) setWaiting(null);
       toast("Disconnected.");
       await loadAccounts();
     } catch (err) { setError(message(err, "Could not disconnect. Try again.")); }
@@ -209,7 +176,7 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
   };
 
   const configured = status?.configured === true;
-  const showKeyForm = status !== null && (!configured || replacing);
+  const showKeyForm = status !== null && replacing;
   const mineOf = (slug: string) => accountsOf(accounts ?? [], slug);
   const { connected, others } = splitApps(apps, accounts, filter, appLabel);
   const groups = groupByCategory(others);
@@ -220,6 +187,7 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
 
   const accountRow = (account: ComposioAccount) => <li key={account.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
     <span>{account.alias ?? account.id} <span className="text-xs text-muted">· {statusLabel(account.status)}</span></span>
+    {["EXPIRED", "INACTIVE", "FAILED"].includes(account.status) && <OneTapConnect provider={account.toolkit} reconnectAccountId={account.id} integration="composio" label={tx("Reconnect")} onConnected={() => void loadAccounts()} />}
     {confirming === account.id
       ? <span className="flex items-center gap-2 text-xs">{tx("Disconnect this account?")}<Button type="button" disabled={busy !== null} onClick={() => void disconnect(account)}>{busy === `remove:${account.id}` ? tx("Working…") : tx("Disconnect")}</Button>
           <Button type="button" disabled={busy !== null} onClick={() => setConfirming(null)}>{tx("Keep")}</Button></span>
@@ -253,9 +221,7 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
     const mine = mineOf(app.app);
     const state = cardState(configured, mine);
     const badge = STATE_BADGE[state];
-    const connecting = waiting?.toolkit === app.app;
     const detailsId = `app-details-${app.app}`;
-    const offered = canConnect(app);
     const note = connectionNote(app);
     const counts = app.agent_actions === "curated" ? toolCounts(app) : null;
     return <li key={app.app} className="space-y-3 rounded-lg border border-line p-4">
@@ -268,20 +234,11 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
             <p className="mt-1 text-xs text-muted">{tx(app.agent_actions === "curated" ? "Bots read freely and ask before changing anything." : agentActionsText(app))}{note ? ` ${note}` : ""}</p>
           </div>
         </div>
-        {offered && <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor={`name-${app.app}`}>{tx("Name for a new")}{" "}{app.name} {tx("account (optional)")}</label>
-          <Input id={`name-${app.app}`} className="w-36" placeholder={tx("Name (optional)")} maxLength={40}
-            value={names[app.app] ?? ""} disabled={busy !== null || waiting !== null || !configured} autoComplete="off"
-            onChange={(event) => setNames((previous) => ({ ...previous, [app.app]: event.target.value }))} />
-          <Button type="button"  title={configured ? undefined : tx("Save your Composio key first")}
-            disabled={busy !== null || waiting !== null || !configured || accounts === null} onClick={() => void connect(app)}>
-            {busy === `connect:${app.app}` ? tx("Opening…") : mine.length ? tx("Add another") : tx("Connect")}
-          </Button>
-        </div>}
+        {app.agent_actions !== "unavailable" && <OneTapConnect agentId={agentId} provider={app.app} label={tx(mine.length ? "Add another" : "Connect")} onConnected={async c => {
+          if (!agentId) { setStatus(await api.getComposioStatus()); setTick(n => n + 1); await loadAccounts(); }
+          if (c.integration === "composio" && onConnected) { const latest = await api.listComposioAccounts(); const found = latest.find(a => a.id === c.id); if (found) onConnected(found); }
+        }} />}
       </div>
-      {connecting && <Banner action={<Button size="sm" type="button" onClick={() => { setWaiting(null); setNotice("Stopped waiting. A pending connection can be removed below; nothing was revoked."); }}>{tx("Stop waiting")}</Button>}>
-        {tx("Finish connecting")}{" "}{app.name} {tx("in your browser. This page notices when you are done.")}{" "}
-      </Banner>}
       {mine.length > 0 && <ul className="divide-y divide-line text-sm">{mine.map(accountRow)}</ul>}
       <div>
         <Button variant="ghost" type="button" aria-expanded={open === app.app} aria-controls={detailsId}
@@ -291,13 +248,15 @@ export function AppsBrowser({ onlyProvider, onConnected }: { onlyProvider?: stri
     </li>;
   };
 
-  return <div className="space-y-6">
+  return <div className="min-w-0 space-y-6 [&_button]:min-h-11 [&_button]:min-w-11">
     {error && <Banner tone="danger" action={configured && accounts === null ? <Button type="button" onClick={() => void loadAccounts()}>{tx("Try again")}</Button> : undefined}>{error}</Banner>}
     {notice && <Banner>{notice}</Banner>}
     {!status && !error && <SkeletonList rows={3} />}
 
+    {!configured && !replacing && <Button className="min-h-11" onClick={() => setReplacing(true)}>{tx("oneTap.setup")}</Button>}
     {showKeyForm && <section aria-labelledby="composio-key-title" className="rounded-lg border border-line p-5">
       <form onSubmit={saveKey} className="space-y-2">
+        {!configured && <><p>{tx("oneTap.intro")}<br />{tx("oneTap.keyHelp")}</p><a className="inline-flex min-h-11 items-center underline" href="https://platform.composio.dev/" target="_blank" rel="noreferrer">{tx("oneTap.create")}</a><p>{tx("oneTap.copy")}</p></>}
         <h3 id="composio-key-title" className="font-semibold">{configured ? tx("New Composio project key") : tx("Connect your Composio account")}</h3>
         {!configured && <p className="text-sm text-muted">{tx("Add your own Composio project key to browse all of Composio's apps and connect them. It is stored encrypted on this computer and never shown again.")}</p>}
         <label htmlFor="composio-key" className="sr-only">{tx("Composio project key")}</label>

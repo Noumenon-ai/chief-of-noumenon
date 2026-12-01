@@ -9,7 +9,8 @@ from tests.services.test_composio_bridge import world, fake  # noqa: F401
 from tests.services.thread_harness import sessions, owner, cleanup, wait_until  # noqa: F401
 
 
-async def test_composio_card_requires_target_grant_and_reports_missing(world, sessions, monkeypatch):
+@pytest.mark.parametrize('integration', ['composio', 'connector'])
+async def test_composio_card_requires_target_grant_and_reports_missing(world, sessions, monkeypatch, integration):
     from app.core.config import settings
     monkeypatch.setattr(settings, 'LOCAL_TOOLS_ENABLED', True)
     rt, engine, lead = world
@@ -27,12 +28,14 @@ async def test_composio_card_requires_target_grant_and_reports_missing(world, se
     async with sessions() as db:
         card = (await db.scalar(select(Event).where(Event.thread_id == thread.id, Event.type == 'chat.card'))).data
         assert card['integration'] == 'composio' and card['agent_id'] == bot.id
+        event = await db.scalar(select(Event).where(Event.thread_id == thread.id, Event.type == 'chat.card'))
+        event.data = {**event.data, 'integration': integration}
         row = AgentTest(owner_id=rt.owner_id, agent_id=bot.id, lead_thread_id=thread.id, sample='Review issues', required_apps=['github'], revision=setup.revision(bot))
         db.add(row); await db.flush()
         assert await agent_tests.missing(db, row) == ['github']
         await db.commit()
     with pytest.raises(ValueError, match='save access'):
-        await chat_cards.respond(rt, thread.id, card['id'], None, 'ca_1', admin=True)
+        await chat_cards.respond(rt, thread.id, card['id'], None, 'ca_1', admin=True, integration='composio')
     async with sessions() as db:
         await agent_store.update_agent(db, bot.id, connector_scopes={'github': 'read'}, connector_account_scopes={'github': ['other-account']})
         assert await agent_tests.missing(db, row) == ['github']
@@ -42,7 +45,7 @@ async def test_composio_card_requires_target_grant_and_reports_missing(world, se
         assert f'bot {bot.id}' in ctx.prompt
         return TurnOutcome('succeeded', result='Continue setup')
     engine.handler = continued
-    await chat_cards.respond(rt, thread.id, card['id'], None, 'ca_1', admin=True)
+    await chat_cards.respond(rt, thread.id, card['id'], None, 'ca_1', admin=True, integration='composio')
     await wait_until(lambda: not rt._runs)
 
 

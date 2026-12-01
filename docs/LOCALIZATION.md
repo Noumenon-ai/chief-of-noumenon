@@ -27,3 +27,7 @@ server push text is fixed generic English and never interpolates source content.
 Standing-job controls use `frontend/lib/locales/roles.ts` with the existing
 English fallback. The phone uses the matching `mobile/src/lib/role-messages.ts`
 snapshot; its language selection remains unchanged.
+
+One-tap connection copy uses `frontend/lib/locales/one-tap.ts` and the shared
+English fallback, with Hebrew in the audit catalog. The phone uses matching
+privacy and owner-browser text in `mobile/src/lib/bot-setup-messages.ts`.

@@ -72,6 +72,17 @@ async def provider(db, owner, identifier, integration="connector"):
         if identifier not in composio_tools.apps() and (not record or not await composio_catalog.is_known(composio_bridge.make_client(record['api_key']), identifier)):
             raise ValueError('Choose an app from the Composio catalog.')
         return {'service': identifier, 'displayName': identifier}
+    # A managed catalog app can be suggested even when the optional local connector is off.
+    from app.services import composio_service, composio_bridge
+    from app.services.composio_client import ComposioError
+    record = await composio_service.load(db, owner)
+    if record:
+        try:
+            app = await composio_bridge.make_client(record['api_key']).toolkit(identifier)
+            if app.managed_auth:
+                return {'service': identifier, 'displayName': app.name}
+        except ComposioError:
+            pass
     async with await connector.client(db, owner) as client:
         catalog = await client.request('GET', '/v1/providers')
     found = next((p for p in catalog if p['service'] == identifier), None)
@@ -190,7 +201,7 @@ async def welcome(rt):
             return {'thread_id': thread.id}
 
 
-async def respond(rt, thread_id, identifier, choice, connection_id=None, timezone=None, *, admin=False, manage=False):
+async def respond(rt, thread_id, identifier, choice, connection_id=None, timezone=None, *, admin=False, manage=False, integration=None):
     from datetime import UTC, datetime
     from zoneinfo import ZoneInfo
     from app.db.models import Routine
@@ -217,14 +228,20 @@ async def respond(rt, thread_id, identifier, choice, connection_id=None, timezon
                 answer = 'Done' if choice == 0 else "Didn't reach them"
             elif kind == 'connect':
                 target_id = card.get('agent_id', thread.agent_id)
+                target_agent = await db.get(Agent, target_id)
+                if not target_agent or target_agent.owner_id != rt.owner_id:
+                    raise LookupError('Bot not found.')
                 if target_id != thread.agent_id:
                     from app.services import agent_tests
                     await agent_tests.target(db, rt.owner_id, thread_id, target_id)
                 if choice == -1:
                     answer = f"Skipped {card['name']} for bot {target_id}. This app is still missing. Continue setup and report it in the final summary."
                 else:
-                    await provider(db, rt.owner_id, card['provider'], card.get('integration', 'connector'))
-                    if card.get('integration') == 'composio':
+                    selected_integration = integration or card.get('integration', 'connector')
+                    if card.get('reconnect_account_id') and (connection_id != card['reconnect_account_id'] or selected_integration != card.get('integration', 'connector')):
+                        raise ValueError('Reconnect the same account using its original connection service.')
+                    await provider(db, rt.owner_id, card['provider'], selected_integration)
+                    if selected_integration == 'composio':
                         from app.services import composio_service, composio_bridge
                         agent = await db.get(Agent, target_id)
                         try:

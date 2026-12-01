@@ -20,6 +20,7 @@ import os
 import shutil
 import sys
 import tempfile
+import uuid
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -75,6 +76,7 @@ class ComposioBridge:
         self.folder = Path(tempfile.mkdtemp(prefix=f"open-dots-composio-{run.turn_id}-"))
         self.task: asyncio.Task | None = None
         self.calls: set[asyncio.Task] = set()
+        self.reconnect_offered = set()
 
     @property
     def launch(self):
@@ -377,6 +379,15 @@ class ComposioBridge:
 
     async def _execute_with_receipt(self, name: str, args: dict) -> dict:
         result = await self._execute_checked(name, args)
+        account = result.get('account_id')
+        if (result.get('code') == 'sign_in_expired' and account and account not in self.reconnect_offered
+                and getattr(self.run.ctx, 'chat_cards_allowed', False)):
+            self.reconnect_offered.add(account)
+            await self.run.recorder.emit('chat.card', {
+                'id': uuid.uuid4().hex, 'kind': 'connect', 'provider': result['provider'],
+                'name': result['provider'], 'integration': 'composio', 'reconnect_account_id': account,
+                'agent_id': self.run.agent_id,
+            })
         # Provider results already have reservation receipts. Keep pre-dispatch
         # refusals too, without retaining untrusted input arguments.
         if ((getattr(self.run, "routine_grants", None) is not None

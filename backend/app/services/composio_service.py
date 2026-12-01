@@ -169,7 +169,7 @@ async def accounts(db: AsyncSession, owner_id: str, make_client) -> list[Account
         raise _user_error(exc) from None
 
 
-async def connect(db: AsyncSession, owner_id: str, make_client, toolkit: str, alias: str | None) -> Link:
+async def connect(db: AsyncSession, owner_id: str, make_client, toolkit: str, alias: str | None, *, callback_url: str | None = None, account_id: str | None = None) -> Link:
     if not composio_generic.valid_app(toolkit) or composio_generic.blocked_app(toolkit):
         raise UserError(422, "unsupported_app", "That app is not available here.")
     if alias is not None and not valid_alias(alias):
@@ -181,8 +181,14 @@ async def connect(db: AsyncSession, owner_id: str, make_client, toolkit: str, al
             # An app is connectable only when Composio itself lists it (curated apps always are).
             if toolkit not in composio_tools.apps() and not await composio_catalog.is_known(client, toolkit):
                 raise UserError(422, "unsupported_app", "Composio has no app with that name.")
-            existing = [a for a in await client.accounts(record["user_id"], toolkit) if a.status != "FAILED"]
-            if len(existing) >= MAX_ACCOUNTS_PER_APP:
+            found = [a for a in await client.accounts(record["user_id"], toolkit) if a.toolkit == toolkit]
+            reconnect = next((a for a in found if a.id == account_id), None) if account_id else None
+            if account_id and (not reconnect or not reconnect.alias):
+                raise UserError(404, "account_not_found", "That account cannot be reconnected here.")
+            if reconnect:
+                alias = reconnect.alias
+            existing = [a for a in found if a.status != "FAILED" and a.id != account_id]
+            if not reconnect and len(existing) >= MAX_ACCOUNTS_PER_APP:
                 raise UserError(409, "too_many_accounts", f"Disconnect an account first; {MAX_ACCOUNTS_PER_APP} is the most per app.")
             alias = alias or "od-" + uuid.uuid4().hex[:6]
             if any((a.alias or "").lower() == alias.lower() for a in existing):
@@ -194,7 +200,10 @@ async def connect(db: AsyncSession, owner_id: str, make_client, toolkit: str, al
                     record = {**record, "session_id": session_id}
                     await _save(db, owner_id, record)
                 try:
-                    return await client.link(session_id, toolkit, alias)
+                    link = await client.link(session_id, toolkit, alias, **({"callback_url": callback_url} if callback_url else {}))
+                    if account_id and link.account_id != account_id:
+                        raise UserError(409, "reconnect_account_changed", "Composio did not reconnect the same account. Existing bot grants were kept unchanged.")
+                    return link
                 except ComposioError as exc:
                     # A session Composio no longer knows is replaced once; the user keeps their accounts.
                     if exc.kind != "not_found" or attempt:
@@ -277,6 +286,18 @@ DONE_UNREADABLE = {
 }
 
 
+def expired_account(accounts, app, allowed_ids=None, account_id=None, alias=None):
+    """An exact, granted account needing sign-in; never infer auth failure from provider prose."""
+    candidates = [a for a in accounts if a.toolkit == app
+                  and (allowed_ids is None or a.id in allowed_ids)
+                  and (account_id is None or a.id == account_id)
+                  and (alias is None or (a.alias or '').lower() == alias.lower())]
+    if len(candidates) == 1 and candidates[0].status in ('EXPIRED', 'INACTIVE', 'FAILED'):
+        return {'error': 'This account sign-in expired or was rejected. Reconnect the same account.',
+                'code': 'sign_in_expired', 'provider': app, 'account_id': candidates[0].id, 'integration': 'composio'}
+    return None
+
+
 async def run_tool(db: AsyncSession, owner_id: str, make_client, tool, arguments: dict, alias: str | None, *,
                    account_id: str | None = None, allowed_account_ids: list[str] | None = None,
                    before_execute=None) -> dict:
@@ -294,7 +315,11 @@ async def run_tool(db: AsyncSession, owner_id: str, make_client, tool, arguments
         return {"error": "Connected apps are not set up. The person can add their Composio key in Settings.", "code": "not_configured"}
     client = make_client(record["api_key"])
     try:
-        active = [a for a in await client.accounts(record["user_id"], tool.app) if a.status == "ACTIVE"]
+        found = await client.accounts(record["user_id"], tool.app)
+        expired = expired_account(found, tool.app, allowed_account_ids, account_id, alias)
+        if expired:
+            return expired
+        active = [a for a in found if a.status == "ACTIVE"]
         if allowed_account_ids is not None:
             permitted = set(allowed_account_ids)
             if account_id is not None and account_id not in permitted:
@@ -338,6 +363,12 @@ async def run_tool(db: AsyncSession, owner_id: str, make_client, tool, arguments
         except composio_tools.BadArguments as exc:
             return dict(DONE_UNREADABLE) if write else {"error": str(exc), "code": "unreadable_answer"}
     if done.result_type == "failed":
+        try:
+            expired = expired_account(await client.accounts(record["user_id"], tool.app), tool.app, [account.id], account.id)
+            if expired:
+                return expired
+        except ComposioError:
+            pass
         return {"error": "The app refused or could not do that" + (f": {done.error}" if done.error else "."), "code": "app_error"}
     return {"error": "Composio did not run this call.", "code": "not_run"}
 

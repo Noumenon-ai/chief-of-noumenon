@@ -92,6 +92,7 @@ const stubs = {
   '@/lib/use-i18n':{useT:() => key => translate('en', key)},
   '@/components/AuthGate':{useSession:() => ({session:{scopes:['admin','chat']}})},
   '@/components/AppsApp': {},
+  '@/components/OneTapConnect': { OneTapConnect: () => { throw new Error('Call cards must not render connection controls'); } },
   './BotTestCard': { BotTestCard: () => { throw new Error('Call cards must not render a bot test'); } },
   './items':{UserMessage:({item}) => createElement('p', {className:'message-bubble'}, item.text)},
   '@/components/ui/Button':{Button:({children, ...props}) => { delete props.variant; delete props.size; return createElement('button', props, children); }},
@@ -167,5 +168,16 @@ test('standalone welcome choices still render a user bubble and dismissal keeps 
     const html = renderCall(state.items[0]);
     assert.ok(html.includes(answer));
     assert.equal(html.includes('message-bubble'), answer !== 'Dismissed');
+  }
+});
+
+
+test('reconnect cards retain their exact account and original integration on replay', () => {
+  for (const integration of ['connector', 'composio']) {
+    const state = applyEvent(emptyTranscript(), event(1, 'chat.card', {id, kind:'connect', provider:'gmail', integration, reconnect_account_id:'ca_1', agent_id:7}));
+    assert.equal(state.items[0].integration, integration);
+    assert.equal(state.items[0].reconnectAccountId, 'ca_1');
+    assert.equal(state.items[0].agentId, 7);
+    assert.deepEqual(applyEvent(state, event(1, 'chat.card', {id, kind:'connect'})), state);
   }
 });

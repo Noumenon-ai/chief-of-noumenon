@@ -317,14 +317,14 @@ export function Conversation({
             return <Fragment key={item.key}>{dividerKeys.has(item.key) && ts && <DateDivider ts={ts} />}{node}</Fragment>;
           })}
 
-          {threadId !== null && <JobCards key={threadId} threadId={threadId} />}
+          {threadId !== null && <JobCards key={`jobs:${threadId}`} threadId={threadId} />}
 
           {transcript.typing !== null && transcript.typing !== "" && (typingJob?.phase === "planning"
-            ? <JobPlanningReply key={transcript.runningTurnId} jobId={typingJob.id} text={transcript.typing} live threadId={threadId} workspacePath={workspacePath} />
+            ? <JobPlanningReply key={`planning:${transcript.runningTurnId}`} jobId={typingJob.id} text={transcript.typing} live threadId={threadId} workspacePath={workspacePath} />
             : <AssistantMessage text={transcript.typing} live />)}
 
           {transcript.runningTurnId !== null && (working || waitingOnYou) && (
-            <WorkingStatus key={transcript.runningTurnId} phase={workingPhase(transcript.items)} turnId={transcript.runningTurnId} />
+            <WorkingStatus key={`working:${transcript.runningTurnId}`} phase={workingPhase(transcript.items)} turnId={transcript.runningTurnId} />
           )}
         </div>
       </div>

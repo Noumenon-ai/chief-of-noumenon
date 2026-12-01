@@ -55,7 +55,7 @@ try {
       else if (path.endsWith('/events/stream')) return route.fulfill({ contentType: 'text/event-stream', body: '' });
       else if (path.endsWith('/events')) body = { events: [], has_more: false };
       else if (path === '/engines') body = [{ id: 'claude', label: 'Claude', kind: 'cli', installed: true, available: true, signed_in: true, models: [], capabilities: {} }];
-      else if (path === '/team') body = { team: { id: 1, lead_agent_id: 1 }, agents: [agent], members: [], jobs: [], enabled: true, lead_ready: { ok: true } };
+      else if (path === '/team') body = { team: { id: 1, lead_agent_id: 1 }, agents: [{ ...agent, is_lead: true, state: "idle", delegation_enabled: false }], members: [], jobs: [], enabled: true, lead_ready: { ok: true } };
       else if (path === '/local/status') body = { enabled: true, available: true, tools_enabled: true };
       else if (path === '/local/sandbox') body = { protected: true };
       else if (path === '/notifications/unread-count') body = { unread: 0 };

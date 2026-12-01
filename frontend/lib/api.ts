@@ -1,3 +1,4 @@
+import { validResponse } from "./response-shapes.ts";
 import { screenText } from "./screen-text.ts";
 import type { SkillDoc, SkillPreview, SkillSave, SkillSummary, SkillLearnPreview, SkillLearnSource } from "./skills";
 import type { TemplateCatalog, TemplateSkill } from "./templates";
@@ -162,8 +163,11 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     throw error;
   }
 
-  if (res.status === 204) return undefined as T;
-  return (await res.json()) as T;
+  const body: unknown = res.status === 204 ? undefined : await res.json();
+  if ((init?.method ?? "GET").toUpperCase() === "GET" && !validResponse(path, body)) {
+    throw new ApiError(502, "The server returned an unexpected response. Try again.", "invalid_response");
+  }
+  return body as T;
 }
 
 // For a body that is not JSON (a CSV export). Errors are read like request()'s.
@@ -1126,8 +1130,8 @@ export const api = {
   saveComposioKey: (apiKey: string) => request<ComposioStatus>("/integrations/composio/key", { method: "PUT", body: JSON.stringify({ api_key: apiKey }) }),
   deleteComposioKey: () => request<void>("/integrations/composio/key", { method: "DELETE" }),
   listComposioAccounts: () => request<ComposioAccount[]>("/integrations/composio/accounts"),
-  connectComposioApp: (toolkit: string, alias?: string) =>
-    request<ComposioLink>("/integrations/composio/connect", { method: "POST", body: JSON.stringify(alias ? { toolkit, alias } : { toolkit }) }),
+  connectComposioApp: (toolkit: string, alias?: string, accountId?: string) =>
+    request<ComposioLink>("/integrations/composio/connect", { method: "POST", body: JSON.stringify({ toolkit, ...(alias ? { alias } : {}), return_origin: window.location.origin, ...(accountId ? { account_id: accountId } : {}) }) }),
   disconnectComposioAccount: (id: string) => request<void>(`/integrations/composio/accounts/${encodeURIComponent(id)}`, { method: "DELETE" }),
   // Community MCP marketplace. Credentials are sent only to the signed-in backend.
   getMarketplaceCatalog: () => request<MarketplaceCatalog>("/integrations/marketplace"),

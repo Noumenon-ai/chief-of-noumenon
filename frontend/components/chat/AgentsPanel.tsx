@@ -271,12 +271,20 @@ export function AgentsPanel({
   const [memberChoices, setMemberChoices] = useState<Record<number, boolean>>({});
   const isLead = draft !== null && (roleChoice?.id === draft.id ? roleChoice.value : draft.id !== null && team?.team?.lead_agent_id === draft.id);
   const roleSupported = engines.some(engine => engine.id === draft?.provider && engine.capabilities.mcp);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [detailsRetry, setDetailsRetry] = useState(0);
   useEffect(() => {
     let live = true;
-    api.getComposioStatus().then((value) => value.configured ? api.listComposioAccounts() : []).then((value) => { if (live) setAppAccounts(value); }).catch(() => { if (live) setAppAccounts([]); });
+    Promise.all([
+      api.getComposioStatus().then(value => value.configured ? api.listComposioAccounts() : []),
+      collaboration.team(),
+    ]).then(([accounts, value]) => {
+      if (live) { setAppAccounts(accounts); setTeam(value); setDetailsError(null); }
+    }).catch(error => {
+      if (live) setDetailsError(error instanceof Error ? error.message : "Could not reach the backend.");
+    });
     return () => { live = false; };
-  }, []);
-  useEffect(() => { let live = true; collaboration.team().then(value => { if (live) setTeam(value); }).catch(() => {}); return () => { live = false; }; }, []);
+  }, [detailsRetry]);
   const fileInput = useRef<HTMLInputElement>(null);
   const migrationFileInput = useRef<HTMLInputElement>(null);
   const openBotDatabaseInput = useRef<HTMLInputElement>(null);
@@ -743,6 +751,9 @@ export function AgentsPanel({
         />
       ) : undefined}
     >
+          {detailsError && <div role="alert" className="mb-3 text-sm text-danger">
+            {detailsError} <Button className="min-h-11" onClick={() => setDetailsRetry(value => value + 1)}>{tx("Try again")}</Button>
+          </div>}
           {error && !draft && (
             <p role="alert" className="mb-3 text-sm text-danger">
               {error}
@@ -912,6 +923,7 @@ export function AgentsPanel({
                   {canEditConnectedApps && (
                     <TabPanel value="apps" className="space-y-3">
                       <ConnectedAppsSection
+                        agentId={draft.id!}
                         appAccounts={appAccounts}
                         connectorScopes={draft.connector_scopes}
                         connectorAccountScopes={draft.connector_account_scopes}

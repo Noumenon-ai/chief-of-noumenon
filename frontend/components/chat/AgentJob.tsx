@@ -1,4 +1,5 @@
 "use client";
+import { OneTapConnect } from "@/components/OneTapConnect";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/use-i18n";
@@ -52,7 +53,7 @@ export function AgentJob({ agentId, onApps }: { agentId: number; onApps?: () => 
     {error && <div role="alert">{t("roles.error")} <button type="button" className={control} onClick={() => void load()}>{t("roles.retry")}</button></div>}
     {notice && <p role="status">{t(notice)}</p>}
     {role && <><RoleSwitch role={role} onChanged={setRole} /><RoleRunActions role={role} /><p>{t("roles.next")}: {role.next_checkin ? new Date(role.next_checkin).toLocaleString() : t("roles.none")}</p>{role.last_report_thread_id && <Link className={`${control} inline-flex items-center`} href={`/chat?thread=${role.last_report_thread_id}`}>{t("roles.lastReport")}</Link>}</>}
-    {role?.missing_apps?.map(app => <Link key={app} className={`${control} inline-flex items-center`} href={`/apps?app=${encodeURIComponent(app)}`}>{t("roles.missingApp", {app})}</Link>)}
+    {role?.missing_apps?.map(app => <OneTapConnect key={app} provider={app} agentId={agentId} label={t("roles.missingApp", {app})} />)}
     {!role && <p>{t("roles.noJob")}</p>}
     {manage ? <details open={!role}><summary className="min-h-11 cursor-pointer py-3">{t("roles.settings")}</summary>
       <div className="space-y-3">

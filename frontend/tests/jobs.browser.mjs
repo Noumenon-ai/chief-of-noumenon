@@ -1,7 +1,7 @@
 // Browser acceptance against isolated API fixtures; never calls a provider.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-const screenshots = new URL('../.next/jobs-review/', import.meta.url).pathname;
+const screenshots = (process.env.TMPDIR || "/mnt/noumenon/tmp/cr") + "/jobs-review/";
 await mkdir(screenshots, { recursive:true });
 import { chromium } from '../../desktop/node_modules/playwright/index.mjs';
 const origin = process.env.JOBS_URL || 'http://127.0.0.1:3935';
@@ -14,9 +14,10 @@ try {
   for (const width of [320, 390, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 1000 } });
     const page = await context.newPage();
+    const errors = []; page.on("pageerror", error => errors.push(error.message));
     let job = null, supported = true, failing = false, loading = false;
     const writes = [];
-    let events = [];
+    let events = [], streamReads = 0;
     const richPlan = '**Report plan**\n\n1. Read `report.txt`\n2. Check output\n\n<img src=x onerror=alert(1)> [unsafe](javascript:alert(1))';
     const richSummary = '**Updated report**\n\n1. Wrote `report.txt`\n2. Checked output\n\n<script>alert(1)</script> [unsafe](javascript:alert(1))';
     const turnEvents = (turn, phase, answer) => {
@@ -41,7 +42,7 @@ try {
       else if (path === '/agents/1') body = bot;
       else if (path === '/threads') body = [thread];
       else if (path === '/threads/1') body = thread;
-      else if (path.endsWith('/events/stream')) return route.fulfill({ contentType:'text/event-stream', body:events.map(e => `data: ${JSON.stringify(e)}\n\n`).join('') });
+      else if (path.endsWith('/events/stream')) { streamReads++; return route.fulfill({ contentType:'text/event-stream', body:events.map(e => `data: ${JSON.stringify(e)}\n\n`).join('') }); }
       else if (path.endsWith('/events')) body = { events, has_more:false };
       else if (path === '/engines') body = [{ id:'claude', label:'Claude', available:true, installed:true, models:[], capabilities:{tools:true, approvals:true, plan:supported} }];
       else if (path === '/local/status') body = { enabled:true, available:true, tools_enabled:true };
@@ -59,10 +60,11 @@ try {
       else if (path === '/jobs/1/cancel') { job = {...job, status:'cancelled'}; body = job; }
       else if (path === '/jobs/1/approve') { job = {...job, status:'running', checkpoint_at:stamp}; body = job; }
       else if (path === '/jobs/1/accept' || path === '/jobs/1/undo') { job = {...job, status:path.endsWith('/undo') ? 'undone' : 'accepted', checkpoint_deleted_at:stamp}; body = job; }
-      else if (path === '/jobs/1/files') body = { total:1, files:[{id:1, path:'nested/a-very-long-file-name-without-spaces-for-overflow-check.txt', before:{kind:'file', size:3,mode:420},after:{kind:'file',size:5,mode:384}, change:'changed',undo:job.status === 'undone' ? 'edited_after_job' : null}] };
+      else if (path === '/jobs/1/files') body = { total:1, files:[{id:1, path:'nested/a-very-long-file-name-without-spaces-for-overflow-check.txt', before:{kind:'file', size:3,mode:420,mtime_ns:1},after:{kind:'file',size:5,mode:384,mtime_ns:2}, change:'changed',undo:job.status === 'undone' ? 'edited_after_job' : null}] };
       else if (path === '/jobs/1/files/1/diff') body = { text:'--- before\n+++ after\n-old\n+new', reason:null, truncated:true };
       else if (path === '/notifications/unread-count') body = { unread:0 };
       else if (path === '/team') body = { team:{id:1,lead_agent_id:1},agents:[bot],members:[],jobs:[],limits:{},enabled:true,lead_ready:{ok:true} };
+      else if (path === '/integrations/composio') body = { configured: false, apps: [] };
       else if (path === '/integrations/connector') body = { providers:[], connections:[], oauth:[] };
       else if (/\/(skills|rooms|approvals|computers|notifications|accounts|devices)$/.test(path)) body = [];
       return route.fulfill({contentType:'application/json',body:JSON.stringify(body)});
@@ -90,8 +92,13 @@ try {
     await page.getByText('The bot is reading and preparing a plan. Workspace changes are refused.').waitFor();
     assert.equal(writes.filter(w => w.path === '/jobs').length, 1);
     job = {...job, status:'waiting_for_approval', plan:richPlan};
-    events = turnEvents(1, 'planning', richPlan);
+    const planningEvents = turnEvents(1, 'planning', richPlan);
+    events = planningEvents.slice(0, 2);
     await page.reload();
+    const beforeReplay = streamReads;
+    while (streamReads < beforeReplay + 2) await page.waitForResponse(response => response.url().includes('/events/stream'));
+    assert.equal(await page.locator('[role="log"] > div[data-job-surface]').count(), 1, 'one job list survives live replay when thread and turn IDs match');
+    events = planningEvents;
     const reply = page.locator('[data-job-planning-reply]').first();
     const card = page.getByRole('article', {name:'Job #1',exact:true});
     await card.locator('strong', {hasText:'Report plan'}).waitFor();
@@ -184,6 +191,7 @@ try {
     const startDialog = page.getByRole('dialog').filter({hasText:'Start a job'});
     assert.equal(await startDialog.getByLabel('Goal', {exact:true}).inputValue(), ['Task card goal','Include tests'].join(String.fromCharCode(10,10)));
     await noOverflow();
+    assert.deepEqual(errors, [], `page errors at ${width}px`);
     count++; await context.close();
   }
   console.log(`${count} viewport scenarios passed (320, 390, 1440): empty, error, planning, re-plan, approve, result, diff, undo refusal, cancel, unsupported engine, safe Markdown, collapsed planning replies, goal-only bubbles, correct quick replies and tap targets.`);

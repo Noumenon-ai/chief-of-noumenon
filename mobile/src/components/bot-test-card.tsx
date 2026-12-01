@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, FormInput } from '@/components/form';
 import { Text } from '@/components/text';
@@ -37,6 +37,11 @@ export function BotTestCard({ card, threadId }: { card: Extract<TranscriptItem, 
     <Text style={styles.title}>{card.cardKind === 'connect' ? card.name : t('botSetup.test')}</Text>
     {card.cardKind === 'connect' ? <>
       <Text style={styles.text}>{card.answer || (skipped ? t('botSetup.skipped') : t('botSetup.access'))}</Text>
+      {!card.answer && !skipped && state.status === 'paired' && <Button label={t('oneTap.phone')} disabled={busy} onPress={async () => {
+        setError(false);
+        try { await Linking.openURL(`${state.server}/chat/?thread=${threadId ?? ""}`); } catch { setError(true); }
+      }} />}
+      {!card.answer && !skipped && <Text style={styles.note}>{t('oneTap.privacy')}</Text>}
       {!card.answer && !skipped && <Button label={t('botSetup.skip')} disabled={!manage || busy} onPress={async () => {
         if (!api || !threadId) return; setBusy(true);
         try { await api.answerChatCard(threadId, card.cardId, -1); setSkipped(true); } catch { setError(true); } finally { setBusy(false); }
@@ -48,6 +53,10 @@ export function BotTestCard({ card, threadId }: { card: Extract<TranscriptItem, 
       {test.thread_id ? <Button label={t('botSetup.openTest')} onPress={() => router.push({ pathname: '/thread/[id]', params: { id: String(test.thread_id) } })} /> : null}
       {!test.current && finished ? <Text style={styles.note}>{t('botSetup.stale')}</Text> : null}
       {finished ? <><Text style={styles.title}>{t('botSetup.result')}</Text><Text style={styles.text} selectable>{test.answer || t('botSetup.failed')}</Text><Text style={styles.note}>{t(test.missing_apps.length ? 'botSetup.missing' : 'botSetup.noneMissing')} {test.missing_apps.join(', ')}</Text>
+        {test.missing_apps.map(app => <Button key={app} label={`${t('oneTap.phone')}: ${app}`} onPress={async () => {
+          if (state.status !== 'paired') return;
+          try { await Linking.openURL(`${state.server}/apps/?app=${encodeURIComponent(app)}&agent=${test.agent_id}`); } catch { setError(true); }
+        }} />)}
         {test.status === 'kept' ? <Text style={styles.text}>{t('botSetup.ready')}{test.routine_ids.length ? '\n' + t('botSetup.routine') : ''}</Text> : <Button label={t('botSetup.keep')} disabled={!manage || busy || !test.current || test.status !== 'succeeded'} onPress={() => void act('keep')} />}
         {test.status === 'changed' ? <Text style={styles.note}>{t('botSetup.changed')}</Text> : <Button label={t('botSetup.change')} disabled={!manage || busy} onPress={() => setEditing(true)} />}
         <Button label={t('botSetup.delete')} disabled onPress={() => undefined} />

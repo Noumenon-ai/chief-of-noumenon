@@ -22,8 +22,12 @@ Your choices can send data to third parties:
   memory/skills, attachments, tool results and images used for a turn. A local
   model endpoint can keep inference local; remote endpoints send it off-device.
 - Connected apps receive requested operations and account credentials needed
-  for them. Optional Composio and remote community MCP servers receive their
-  calls and authentication. Provider retention is separate from this app.
+  for them. One-tap uses Composio as a sub-processor: Composio stores the app
+  sign-in and sees the app requests bots make and their results. Its retention
+  and provider revocation are separate from this app. The advanced own-credentials
+  route keeps sign-ins and request handling on this computer and contacts the
+  app directly. Remote community MCP servers receive their calls and authentication.
+  One-tap setup is optional; no Composio requests occur until a key is supplied.
 - Telegram receives approval/hand-off details, reminders, briefs, urgent mail
   alerts and approval interactions when enabled. Incoming media is not downloaded
   by the app and does not start turns. The fallback Whisper path processes voice locally;

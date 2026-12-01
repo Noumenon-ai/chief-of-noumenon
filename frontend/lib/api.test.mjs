@@ -133,7 +133,7 @@ test('the app catalog is asked for with only the filters that are set, encoded',
   const urls = [];
   globalThis.fetch = async (url) => {
     urls.push(new URL(String(url)));
-    return new Response(JSON.stringify({ source: 'starter', apps: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify({ source: 'starter', complete: true, stale: false, error: null, total: 0, next_cursor: null, categories: [], apps: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };
   await api.getComposioCatalog();
   await api.getComposioCatalog({ search: 'sales & crm', category: 'Developer Tools', cursor: 'o48', limit: 24 });
@@ -216,4 +216,16 @@ test('getNotificationPreferences and updateNotificationPreferences call the righ
   const body = JSON.parse(requests[1].init.body);
   assert.equal(body.desktop_enabled, false);
   assert.equal(body.sound_enabled, true);
+});
+
+
+test('connect sends the current origin and an exact reconnect account without credentials', async () => {
+  const previousWindow = globalThis.window;
+  globalThis.window = { location: { origin: 'https://chief.noumenon-ai.com' } };
+  const requests = [];
+  globalThis.fetch = async (url, init) => { requests.push(JSON.parse(init.body)); return new Response('{}', {status:201}); };
+  try {
+    await api.connectComposioApp('gmail', undefined, 'ca_1');
+    assert.deepEqual(requests, [{toolkit:'gmail', return_origin:'https://chief.noumenon-ai.com', account_id:'ca_1'}]);
+  } finally { if (previousWindow === undefined) delete globalThis.window; else globalThis.window = previousWindow; }
 });

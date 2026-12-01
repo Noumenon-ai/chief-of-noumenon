@@ -72,8 +72,13 @@ platform and release qualification limits.
   features remain experimental; remote SSH computers and enforceable egress
   allowlists are not implemented. See [computers](COMPUTERS.md),
   [browser tools](BROWSER.md) and [native desktop](NATIVE-DESKTOP.md).
-- **Connected apps.** Browse Composio's apps on the Apps page and connect them
-  through your own Composio key, then allow them per Claude or Codex agent.
+- **Connected apps.** Connect opens Composio's managed sign-in by default when
+  supported. Guided key setup resumes the requested connection; the advanced
+  own-credentials local route remains available. Chat, Apps, bot settings,
+  test results and missing-app controls share the flow, and phone controls open
+  the owner browser. Return origins are allowlisted; exact account grants require
+  a separate owner confirmation. Expired accounts preserve their original route.
+  See [connected apps](CONNECTED_APPS.md) for privacy and setup.
   GitHub, Gmail and Google Calendar have their own bounded tools; any other app
   is used through a general search-and-run pair where you approve every call.
   Changes ask on a card and are never retried. See

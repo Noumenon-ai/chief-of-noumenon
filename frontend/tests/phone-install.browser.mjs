@@ -7,6 +7,7 @@ let checks = 0;
 try {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
+  const errors = []; page.on("pageerror", error => errors.push(error.message));
   let pairs = 0;
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
@@ -39,6 +40,7 @@ try {
   await page.getByRole('heading', { name: 'Your computer is out of reach' }).waitFor();
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   checks++; console.log('PASS offline phone page, honest connection message and no sideways scroll');
+  assert.deepEqual(errors, [], "page errors");
   await context.close();
   console.log(`${checks} browser checks passed, 0 failed`);
 } finally { await browser.close(); }

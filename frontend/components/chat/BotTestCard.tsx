@@ -1,4 +1,5 @@
 "use client";
+import { OneTapConnect } from "@/components/OneTapConnect";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api, request } from "@/lib/api";
@@ -60,6 +61,7 @@ export function BotTestCard({ testId, result, running }: { testId: number; resul
         <h3 className="font-medium">{t("botSetup.result")}</h3>
         <p className="whitespace-pre-wrap text-sm" dir="auto">{test.answer || t("botSetup.failed")}</p>
         <p className="text-sm">{t(test.missing_apps.length ? "botSetup.missing" : "botSetup.noneMissing")}{test.missing_apps.length ? `: ${test.missing_apps.join(", ")}` : ""}</p>
+        {test.missing_apps.map(app => <OneTapConnect key={app} provider={app} agentId={test.agent_id} label={`${t("Connect")} ${app}`} />)}
         {test.status === "failed" && <p role="status">{t("botSetup.failed")}</p>}
         {!test.current && <p role="status">{t("botSetup.stale")}</p>}
         {test.status === "kept" && <p role="status">{t("botSetup.ready")}</p>}

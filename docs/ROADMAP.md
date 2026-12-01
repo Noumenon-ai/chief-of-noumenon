@@ -53,6 +53,11 @@ See [chat management](CHAT_MANAGEMENT.md).
 
 ### P1 ;  Connect calendar, email and a useful daily view
 
+Managed Composio sign-in is now the default Connect path, with guided project-key
+setup and the own-credentials route retained as advanced. Live provider sign-in
+and same-account reconnect remain qualification gates; automated tests use fake
+transports. See [connected apps](CONNECTED_APPS.md).
+
 Add read-only Google Calendar context first, including meeting preparation and
 event freshness. Add Gmail read-only triage, then a separate draft-only action
 that can create a reply only in a thread already reviewed. Sending mail should

@@ -36,7 +36,7 @@ try {
       else if (path.endsWith('/events/stream')) return route.fulfill({ contentType: 'text/event-stream', body: `data: ${JSON.stringify(event())}\n\n` });
       else if (path.endsWith('/events')) body = { events: [event()], has_more: false };
       else if (path === '/engines') body = [{ id: 'claude', label: 'Claude', kind: 'cli', installed: capable, signed_in: capable, available: capable, reason: capable ? null : 'Sign in to Claude', models: [], capabilities: { mcp: true, plan: true, tools: true, approvals: true } }];
-      else if (path === '/team') body = { team: { id: 1, lead_agent_id: 1 }, agents: [chief, bot], members: [], jobs: [], limits: {}, enabled: true, lead_ready: { ok: capable, reason: capable ? null : 'Sign in to Claude' } };
+      else if (path === '/team') body = { team: { id: 1, lead_agent_id: 1 }, agents: [chief, bot].map(agent => ({ ...agent, is_lead: agent.id === 1, state: "idle", delegation_enabled: false })), members: [], jobs: [], limits: {}, enabled: true, lead_ready: { ok: capable, reason: capable ? null : 'Sign in to Claude' } };
       else if (path === '/agent-tests/1') { if (failLoad) return route.fulfill({ status: 503, body: '{}' }); body = test; }
       else if (path === '/agent-tests/1/run') { test = { ...test, status: 'running', thread_id: 9, sample: req.postDataJSON().sample }; body = test; }
       else if (path === '/agent-tests/1/keep') { test = { ...test, status: 'kept' }; body = test; }
@@ -47,9 +47,10 @@ try {
       else if (path === '/local/status') body = { enabled: true, available: true, tools_enabled: true };
       else if (path === '/local/sandbox') body = { protected: true };
       else if (path === '/integrations/composio') body = { configured: integration === 'composio' };
+      else if (path === '/integrations/composio/route/gmail') body = { route: 'setup', reason: 'key_required' };
       else if (path === '/integrations/composio/accounts') body = composioConnected ? [{ id: 'ca_sample', toolkit: 'gmail', status: 'ACTIVE', alias: 'Bills account' }] : [];
       else if (path === '/integrations/composio/catalog') body = { source: 'starter', complete: true, apps: [], categories: [], total: 0 };
-      else if (path === '/integrations/connector') body = { providers: [{ service: 'gmail', displayName: 'Gmail', authTypes: ['oauth2'], description: 'Mail' }], connections: [], oauth: [] };
+      else if (path === '/integrations/connector') body = { providers: [{ service: 'gmail', displayName: 'Gmail', category: 'Communication', authTypes: ['oauth2'], description: 'Mail' }], connections: [], oauth: [] };
       else if (path === '/notifications/unread-count') body = { unread: 0 };
       else if (path.endsWith('/computer')) return route.fulfill({ status: 404, body: '{}' });
       else if (/\/(skills|rooms|approvals|computers|notifications|accounts|jobs|devices)$/.test(path)) body = [];

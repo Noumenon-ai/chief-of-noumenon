@@ -491,6 +491,8 @@ async def test_expired_sign_in_offers_one_reconnect_card(world, connector, sessi
         assert len(reconnects) == cards
         if cards:
             assert reconnects[0].data['provider'] == 'testapp'
+            assert reconnects[0].data['integration'] == 'connector'
+            assert reconnects[0].data['reconnect_account_id'] == arguments(connector)['connection_id']
         return TurnOutcome('succeeded', result='ok')
     await one_turn(world, handler)
     assert not connector['calls']

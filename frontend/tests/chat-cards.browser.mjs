@@ -1,7 +1,7 @@
 // All API/provider traffic is intercepted. No accounts or engines are used.
 import assert from 'node:assert/strict';
 import { mkdir } from 'node:fs/promises';
-const screenshots = new URL('../.next/owner-review/', import.meta.url).pathname;
+const screenshots = (process.env.TMPDIR || '/mnt/noumenon/tmp/cr') + '/chief-chat-cards/';
 await mkdir(screenshots, { recursive: true });
 import { chromium } from '../../desktop/node_modules/playwright/index.mjs';
 const origin = process.env.CONTROL_ROOM_URL || 'http://127.0.0.1:3935';
@@ -27,7 +27,8 @@ try {
       assert.equal(await locator.evaluate(el => el === document.activeElement), true, 'first field is focused');
     };
     context.on('page', popup => popup.on('console', m => logs.push(m.text())));
-    page.on('console', m => logs.push(m.text())); page.on('pageerror', e => logs.push(e.message));
+    const errors = [];
+    page.on('console', m => logs.push(m.text())); page.on('pageerror', e => { logs.push(e.message); errors.push(e.message); });
     const event = () => kind === 'assistant' ? { seq: 1, type: 'assistant.message', thread_id: 1, turn_id: null, ts: stamp, data: { text: 'Fixture reply' } } : ({ seq: 1, type: 'chat.card', thread_id: 1, turn_id: null, ts: stamp, data: { id: cardId, kind, question: 'Choose a reply', options: [attack, 'Second choice'], name: kind === 'welcome' ? 'Chief' : 'Gmail', provider: 'gmail' } });
     await context.route('**/*', async route => {
       const req = route.request(), url = new URL(req.url());
@@ -74,7 +75,7 @@ try {
       else if (path === '/local/sandbox') body = { protected: true };
       else if (path === '/integrations/composio') body = { configured: false };
       else if (path === '/integrations/composio/catalog') body = { source: 'starter', complete: true, apps: [], categories: [], total: 0 };
-      else if (path === '/team') body = { team: { id: 1, lead_agent_id: 1 }, agents: [bot], members: [], jobs: [], limits: {}, enabled: true, lead_ready: { ok: true } };
+      else if (path === '/team') body = { team: { id: 1, lead_agent_id: 1 }, agents: [{ ...bot, is_lead: true, state: "idle", delegation_enabled: false }], members: [], jobs: [], limits: {}, enabled: true, lead_ready: { ok: true } };
       else if (path === '/notifications/unread-count') body = { unread: 0 };
       else if (path === '/agents/1/computer') return route.fulfill({ status: 404, contentType: 'application/json', body: '{}' });
       else if (/\/(skills|rooms|approvals|computers|notifications|accounts|jobs|devices)$/.test(path)) body = [];
@@ -110,7 +111,7 @@ try {
     assert.equal(await page.locator('.message-bubble').first().evaluate(el => getComputedStyle(el.parentElement.parentElement).alignItems), 'flex-end');
     await page.reload();
     const freshConnect = page.getByTestId('chat-connect'); await freshConnect.waitFor();
-    await freshConnect.getByRole('button').first().click();
+    await freshConnect.getByRole('button', { name: language === 'he' ? 'שימוש בפרטי כניסה משלי במקום' : 'Use my own credentials instead' }).click();
     const dialog = page.getByRole('dialog'); await dialog.getByTestId('google-app-setup').waitFor();
     await inView(dialog.locator('input').first());
     assert.equal(await dialog.locator('input').first().inputValue(), 'Personal');
@@ -180,6 +181,7 @@ try {
     count++; console.log(`PASS fresh install ${width}px ${language}: sign-in, welcome bubble, guided connect, return, explicit read grant, approval, reminder, lead bot and titles`);
     connected = false; answers = 0; grants = {}; kind = 'question'; flowEvents = null; writes.length = 0;
     await page.goto(`${origin}/apps/`);
+    await page.locator('main > details > summary').click();
     await page.locator('[data-app-row]').first().waitFor();
     assert.equal(await page.locator('[data-app-row]').count(), 12);
     assert.equal(await page.getByText('0 connected', {exact:true}).count(), 0);
@@ -309,6 +311,7 @@ try {
       }
       count++; console.log(`PASS audit ${width}px, import, history download, keyboard, single reactions and toast clearance`);
     }
+    assert.deepEqual(errors, [], `page errors at ${width}px ${language}`);
     await context.close();
   }
   console.log(`${count} card browser checks passed, 0 failed`);

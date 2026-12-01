@@ -1,4 +1,6 @@
 export const botSetupMessages = {
+  "oneTap.phone": "Connect in owner browser",
+  "oneTap.privacy": "With one-tap, Composio stores the app sign-in and sees the app requests bots make; using your own credentials keeps them on this computer.",
   "botSetup.emptyTemplates": "No templates available. You can use the form.",
   "botSetup.add": "Add bot",
   "botSetup.describe": "Describe it",

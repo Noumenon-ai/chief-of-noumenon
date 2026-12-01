@@ -31,8 +31,7 @@ export function AwaySummary({ history = false }: { history?: boolean }) {
     const current = ++requestId.current;
     void attention.away(history).then(data => {
       if (current !== requestId.current) return;
-      // A response of another shape (older server, proxy page) shows the error state instead of breaking the page.
-      if (data && Array.isArray(data.items) && typeof data.total === 'number') { setSummary(data); setError(false); } else setError(true);
+      setSummary(data); setError(false);
     }, () => { if (current === requestId.current) setError(true); });
   }, [history, enabled]);
   useEffect(() => {

@@ -18,13 +18,14 @@ export type LocalCatalog = { providers: Provider[]; connections: AppConnection[]
 const PATH = "/integrations/connector";
 const selectClass = "w-full rounded-md border border-line bg-surface p-2 text-sm";
 
-export function LocalApps({ onlyProvider, onConnected, onCancel }: { onlyProvider?: string; onConnected?: (connection: AppConnection) => void; onCancel?: () => void }) {
+export function LocalApps({ onlyProvider, onConnected, onCancel, reconnectAccountId }: { onlyProvider?: string; reconnectAccountId?: string; onConnected?: (connection: AppConnection) => void; onCancel?: () => void }) {
   const tx = useUiText();
   const t = useT();
   const working = useRef(false);
   const [connectedOnly, setConnectedOnly] = useState(false);
   const [oauthWaiting, setOauthWaiting] = useState(false);
   const popup = useRef<Window | null>(null);
+  const signingIn = useRef(false);
   const connectionForm = useRef<HTMLFormElement>(null);
   const [catalog, setCatalog] = useState<LocalCatalog | null>(null);
   const [error, setError] = useState("");
@@ -59,8 +60,8 @@ export function LocalApps({ onlyProvider, onConnected, onCancel }: { onlyProvide
   async function refresh() {
     const data = await request<LocalCatalog>(PATH);
     setCatalog(data);
-    const connected = data.connections.find(c => c.service === onlyProvider && ["active", "added"].includes(c.status));
-    if (connected) onConnected?.(connected);
+    const connected = data.connections.find(c => c.service === onlyProvider && (!reconnectAccountId || c.id === reconnectAccountId) && ["active", "added"].includes(c.status));
+    if (connected && !signingIn.current) onConnected?.(connected);
   }
   useEffect(() => {
     let active = true;
@@ -68,14 +69,15 @@ export function LocalApps({ onlyProvider, onConnected, onCancel }: { onlyProvide
       if (active) { setCatalog(data); setAgents(bots); const initial = onlyProvider || new URLSearchParams(window.location.search).get("app"); if (initial) {
         setSearch(initial);
         const provider = data.providers.find(p => p.service === initial);
-        if (provider) choose(provider, "Personal", data);
+        if (reconnectAccountId && !data.connections.some(c => c.id === reconnectAccountId && c.service === initial)) setError(t("This app is unavailable."));
+        else if (provider) choose(provider, data.connections.find(c => c.id === reconnectAccountId)?.connectionName ?? "Personal", data);
         else setError(t("This app is unavailable."));
       }
-      const connected = data.connections.find(c => c.service === onlyProvider && ["active", "added"].includes(c.status));
-      if (connected) onConnected?.(connected); if (new URLSearchParams(window.location.search).get("status") === "error") setError("Sign-in was not completed. Reconnect this account."); }
+      const connected = data.connections.find(c => c.service === onlyProvider && (!reconnectAccountId || c.id === reconnectAccountId) && ["active", "added"].includes(c.status));
+      if (connected && !reconnectAccountId) onConnected?.(connected); if (new URLSearchParams(window.location.search).get("status") === "error") setError("Sign-in was not completed. Reconnect this account."); }
     }).catch((e: Error) => { if (active) setError(e.message); });
     return () => { active = false; };
-  }, [onlyProvider, onConnected, t, choose]);
+  }, [onlyProvider, onConnected, t, choose, reconnectAccountId]);
   useEffect(() => {
     if (!agentId) return;
     let active = true;
@@ -88,7 +90,7 @@ export function LocalApps({ onlyProvider, onConnected, onCancel }: { onlyProvide
     working.current = true;
     setBusy(true); setError(""); setNotice("");
     try { await work(); await refresh(); }
-    catch { popup.current?.close(); setOauthWaiting(false); setError(t("The connection could not be updated. Check the fields and retry.")); }
+    catch { signingIn.current = false; popup.current?.close(); setOauthWaiting(false); setError(t("The connection could not be updated. Check the fields and retry.")); }
     finally { setBusy(false); working.current = false; }
   }
   useEffect(() => {
@@ -96,14 +98,20 @@ export function LocalApps({ onlyProvider, onConnected, onCancel }: { onlyProvide
     const deadline = Date.now() + 10 * 60 * 1000;
     const timer = setInterval(() => {
       if (Date.now() > deadline) { setOauthWaiting(false); setError(t("Sign-in timed out. Retry when you are ready.")); return; }
+      if (reconnectAccountId) {
+        try {
+          if (!popup.current || popup.current.closed || popup.current.location.origin !== window.location.origin || !popup.current.location.pathname.startsWith("/apps")) return;
+          if (new URLSearchParams(popup.current.location.search).get("status") === "error") { signingIn.current = false; setOauthWaiting(false); setError(t("Sign-in was not completed. Reconnect this account.")); return; }
+        } catch { return; }
+      }
       request<LocalCatalog>(PATH).then(data => {
         setCatalog(data);
-        const found = data.connections.find(c => c.service === selected?.service && c.connectionName === alias && ["active", "added"].includes(c.status));
-        if (found) { setOauthWaiting(false); popup.current?.close(); setSelected(null); onConnected?.(found); }
+        const found = data.connections.find(c => c.service === selected?.service && (!reconnectAccountId || c.id === reconnectAccountId) && c.connectionName === alias && ["active", "added"].includes(c.status));
+        if (found) { signingIn.current = false; setOauthWaiting(false); popup.current?.close(); setSelected(null); onConnected?.(found); }
       }).catch(() => { setOauthWaiting(false); setError(t("Could not check sign-in. Retry.")); });
     }, 1500);
     return () => clearInterval(timer);
-  }, [oauthWaiting, selected?.service, alias, onConnected, t]);
+  }, [oauthWaiting, selected?.service, alias, onConnected, t, reconnectAccountId]);
   const oauth = catalog?.oauth.find(item => item.service === selected?.service);
   const fields = selected?.authConfigs?.filter(config => config.type === authType).flatMap(config => config.fields ?? []) ?? [];
   const credentialFields = authType === "no_auth" ? [] : fields.length ? fields : [{ key: authType === "api_key" ? "apiKey" : "accessToken", label: "API key or token", type: "password", required: true }];
@@ -113,6 +121,7 @@ export function LocalApps({ onlyProvider, onConnected, onCancel }: { onlyProvide
   function closeForm() { popup.current?.close(); setOauthWaiting(false); setSelected(null); setValues({}); setClientId(""); setClientSecret(""); onCancel?.(); }
   const form = selected && <form ref={connectionForm} className="space-y-3 rounded-md border border-line p-4" onSubmit={e => { e.preventDefault(); if (working.current) return; if (authType === "oauth2") popup.current = window.open("about:blank", "chief-app-sign-in"); void perform(async () => {
         if (authType === "oauth2") {
+          signingIn.current = true;
           if (isGoogle(selected.service) && !validGoogleClient(clientId, clientSecret, oauth?.configured)) throw new Error("Invalid client");
           const link = await request<{ url: string }>(`${PATH}/oauth/${selected.service}`, { method: "POST", body: JSON.stringify({ connectionName: alias, clientId, clientSecret, returnUrl: window.location.origin + "/apps/" }) });
           setClientId(""); setClientSecret("");
@@ -127,7 +136,7 @@ export function LocalApps({ onlyProvider, onConnected, onCancel }: { onlyProvide
         {oauthWaiting && <p role="status">{t("Finish signing in in the new tab. This card will update when you return.")}</p>}
         {!isGoogle(selected.service) && <p className="text-sm text-muted">{t(appDescription(selected))}</p>}
         {!isGoogle(selected.service) && selected.authConfigs?.find(c => c.type === authType)?.setup_guide?.instructions?.map((step, index) => <p key={index} className="text-sm text-muted">{step}</p>)}
-        <label className="block text-sm">{tx("Account name")}<Input value={alias} onChange={e => setAlias(e.target.value)} required maxLength={100} /></label>
+        <label className="block text-sm">{tx("Account name")}<Input value={alias} readOnly={!!reconnectAccountId} onChange={e => setAlias(e.target.value)} required maxLength={100} /></label>
         <details className="text-sm"><summary className="min-h-11 cursor-pointer py-3">{t("Advanced")}</summary>
           <label className="block text-sm">{tx("Sign-in method")}<select className={selectClass} value={authType} onChange={e => { setAuthType(e.target.value); setValues({}); }}>{[...new Set([...(oauth ? ["oauth2"] : []), ...selected.authTypes])].map(type => <option key={type} value={type}>{t(type === "oauth2" ? "Sign in with your account" : type === "no_auth" ? "No sign-in needed" : type === "custom_credential" ? "Account details" : "Use an account key or token")}</option>)}</select></label>
         </details>

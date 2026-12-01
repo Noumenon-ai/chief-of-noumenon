@@ -2,7 +2,7 @@
 // Start the built frontend on 127.0.0.1:3935, then run with CHROMIUM_PATH set locally.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-const screenshots = new URL("../.next/owner-review/", import.meta.url).pathname;
+const screenshots = (process.env.TMPDIR || "/mnt/noumenon/tmp/cr") + "/owner-review/";
 await mkdir(screenshots, { recursive: true });
 import { chromium } from "../../desktop/node_modules/playwright/index.mjs";
 const origin = process.env.CONTROL_ROOM_URL || "http://127.0.0.1:3935";
@@ -82,7 +82,11 @@ try {
       if (url.origin === origin && !url.pathname.startsWith("/api/v1/")) return route.continue();
       if ((url.origin !== origin && url.hostname !== "localhost") || !url.pathname.startsWith("/api/v1/")) return route.abort();
       const path = url.pathname.slice(7);
-      if (!scope.includes("admin") && !(/^\/(auth\/(status|session)|local\/(status|sandbox)|version|engines|providers|agents(?:\/\d+)?|team(?:\/jobs(?:\/\d+)?)?|rooms(?:\/\d+(?:\/(messages|read|stop|approvals|export))?)?|threads(?:\/\d+(?:\/(events(?:\/stream)?|approvals))?)?)$/.test(path))) {
+      const method = route.request().method();
+      // Current paired-chat policy includes jobs, attention and per-device notifications.
+      const pairedFeature = method === "GET" && /^\/(attention\/(away|events|settings|push\/key|push\/subscriptions)|jobs(?:\/\d+(?:\/files)?)?|agent-tests\/(?:agent\/)?\d+|roles(?:\/(?:presets|\d+(?:\/items)?))?|notifications\/preferences)$/.test(path)
+        || method === "POST" && path === "/attention/activity";
+      if (!scope.includes("admin") && !pairedFeature && !(/^\/(auth\/(status|session)|local\/(status|sandbox)|version|engines|providers|agents(?:\/\d+)?|team(?:\/jobs(?:\/\d+)?)?|rooms(?:\/\d+(?:\/(messages|read|stop|approvals|export))?)?|threads(?:\/\d+(?:\/(events(?:\/stream)?|approvals))?)?)$/.test(path))) {
         pairedDenied.push(path);
         return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ detail: "Do this from your computer" }) });
       }
@@ -183,7 +187,7 @@ try {
       else if (["/agents/1/computer", "/agents/2/computer"].includes(path)) return route.fulfill({ status: 404, headers, contentType: "application/json", body: JSON.stringify({ detail: { error_code: "no_computer", message: "No computer" } }) });
       else if (path === "/computers/health") body = { available: dockerAvailable, error: dockerAvailable ? null : "Docker is not available in this test." };
       else if (path === "/planner/board") body = { id: 1, name: "Your plans", columns: [{id: 1, key: "todo", name: "To do", position: 0}, {id: 2, key: "done", name: "Done", position: 1}] };
-      else if (["/planner/items", "/routines", "/team/jobs", "/team/activity"].includes(path)) body = [];
+      else if (["/planner/items", "/routines", "/team/jobs", "/team/activity", "/jobs", "/roles", "/attention/push/subscriptions"].includes(path)) body = [];
       else if (path === "/planner/routine-calendar") body = {events: [], warnings: []};
       else if (path === "/routines/preview") body = {summary: "Test schedule", next_dates: ["2026-11-06T09:00:00Z"]};
       else if (path === "/usage") {
@@ -191,6 +195,10 @@ try {
         body = {month: url.searchParams.get("month"), total, by_engine: [total], by_thread: [], by_day: []};
       }
       else if (path === "/team" || path === "/team/lead") { if (path === "/team/lead") setupLead = true; body = {team: setupLead ? {id: 1, name: "Your team", lead_agent_id: 1} : null, agents: [], members: [], jobs: [], limits: {}, enabled: true, lead_ready: {ok: setupLead, reason: setupLead ? null : "No lead selected"}}; }
+      else if (path === "/attention/away" || path === "/attention/events") body = { items: [], total: 0, more: 0 };
+      else if (path === "/attention/settings") body = { options: { away_minutes: 30, vapid_subject: "mailto:owner@localhost", urgent_bypass: false }, can_edit: scope.includes("admin") };
+      else if (path === "/local-browser/settings") body = { setting: { effective_value: false, source: "default", version: 0 }, reason: null };
+      else if (path === "/agent-tests/agent/1") body = null;
       else if (path === "/notifications/unread-count") body = { unread };
       else if (path === "/notifications/preferences") body = { desktop_enabled: false };
       else if (path === "/notifications") body = unread ? [{ id: 1, kind: notificationKind, title: notificationKind === "needs_input" ? "Computer needs your input" : "Daily review finished", body: notificationKind === "needs_input" ? "Please sign in by hand, then continue." : "Review bot finished the daily review.", thread_id: 1, read_at: null, created_at: timestamp }] : [];
@@ -306,7 +314,7 @@ try {
       assert.ok(await page.locator(".chat-composer").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1));
       await page.screenshot({ path: `${screenshots}waiting-strip-${width}.png` });
       await waitingLink.click();
-      await page.waitForURL("**/chat?thread=2");
+      await page.waitForURL(url => url.pathname.replace(/\/$/, "") === "/chat" && url.searchParams.get("thread") === "2");
       await page.locator(".chat-heading h1").filter({ hasText: "Builder" }).waitFor();
       assert.equal(await page.getByRole("link", { name: "Waiting for you · Builder · Review another request", exact: true }).count(), 0);
       otherWaiting = false;
@@ -565,12 +573,22 @@ try {
       await page.goto(`${origin}/chat?thread=1`);
       await page.getByText("Opened page in browser", { exact: true }).waitFor();
       const geometry = async (card = false) => {
-        const result = await page.evaluate(card => {
+        const measure = card => {
           const composer = document.querySelector(".chat-composer").getBoundingClientRect();
           const scroller = document.querySelector(".conversation-scroller").getBoundingClientRect();
           const approval = document.querySelector(".approval-waiting")?.getBoundingClientRect();
           return { page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth, composer: composer.top >= 0 && composer.bottom <= innerHeight + 1, card: !card || !!approval && approval.top >= scroller.top - 1 && approval.bottom <= Math.min(scroller.bottom, composer.top) + 1 };
-        }, card);
+        };
+        await page.waitForFunction(card => {
+          const composer = document.querySelector(".chat-composer").getBoundingClientRect();
+          const scroller = document.querySelector(".conversation-scroller").getBoundingClientRect();
+          const approval = document.querySelector(".approval-waiting")?.getBoundingClientRect();
+          return !card || !!approval && approval.top >= scroller.top - 1 && approval.bottom <= Math.min(scroller.bottom, composer.top) + 1;
+        }, card, {timeout: 5000}).catch(async error => {
+          console.error(await page.evaluate(() => Object.fromEntries([".chat-composer", ".conversation-scroller", ".approval-waiting"].map(selector => [selector, document.querySelector(selector)?.getBoundingClientRect().toJSON()]))));
+          throw error;
+        });
+        const result = await page.evaluate(measure, card);
         assert.deepEqual(result, { page: true, composer: true, card: true }, `${width}px geometry`);
       };
       await geometry();
@@ -642,7 +660,7 @@ try {
       await page.keyboard.press("Escape");
       await page.locator(".chat-composer textarea").fill("A first message");
       await page.getByRole("button", { name: "Send message", exact: true }).click();
-      await page.waitForURL("**/chat?thread=1");
+      await page.waitForURL(url => url.pathname.replace(/\/$/, "") === "/chat" && url.searchParams.get("thread") === "1");
       assert.equal(payloads.find(p => p.path === "/threads").body.agent_id, 1);
       await page.waitForFunction(() => document.querySelector(".approval-waiting"));
       count++; console.log(`PASS ${width}px first message has a bot; active and answered hand-off badges are distinct`);
@@ -809,6 +827,7 @@ try {
       assert.equal(await page.getByText("No bot", { exact: true }).count(), 0);
       count++; console.log(`PASS ${width}px visible Add/Edit/Delete, existing confirmation, deletion selects another bot`);
       await add.click();
+      await page.getByRole("button", { name: "Fill in a form", exact: true }).click();
       await page.getByRole("dialog").getByLabel("Name", { exact: true }).fill("New helper");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await page.locator(".chat-heading h1").filter({ hasText: "New helper" }).waitFor();
@@ -861,12 +880,16 @@ try {
         await page.keyboard.press("Escape");
         emptyBots = false;
         count++; console.log("PASS 390px paired empty workspace hides bot creation in the tools drawer");
-        for (const target of ["apps", "settings", "settings/phone", "settings/day", "settings/account", "settings/engines", "settings/approvals", "settings/notifications", "settings/channels", "settings/profile", "settings/advanced", "marketplace", "onboarding", "chat?view=routines", "chat?view=agents", "chat?view=planner"]) {
+        for (const target of ["apps", "settings", "settings/phone", "settings/day", "settings/account", "settings/engines", "settings/approvals", "settings/channels", "settings/profile", "settings/advanced", "marketplace", "onboarding", "chat?view=routines", "chat?view=agents", "chat?view=planner"]) {
           await page.goto(`${origin}/${target}`);
           await page.getByRole("heading", { name: "Do this from your computer", exact: true }).waitFor();
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
           assert.equal(await page.getByRole("button", { name: /^(Add bot|Save|Delete bot)$/ }).count(), 0);
         }
+        await page.goto(`${origin}/settings/notifications/`);
+        const pairedPush = page.getByTestId("push-settings");
+        await pairedPush.getByText("Change shared notification preferences in the owner browser.").waitFor();
+        assert.equal(await pairedPush.getByLabel("Away after (minutes)").isDisabled(), true);
         assert.deepEqual(pairedDenied, [], "paired pages never request owner-only data");
         count++; console.log("PASS 390px paired chat hides bot controls and guards Apps, Settings and routines");
       }
@@ -1013,6 +1036,7 @@ try {
       assert.ok(!(await page.getByRole("dialog").innerText()).includes("/host/private"), "notes keep host paths out of normal copy");
       count++; console.log(`PASS ${width}px planner editor, every routine schedule, advanced limits, templates, migration and notes`);
       await page.goto(`${origin}/apps/`);
+      await page.locator('summary').filter({hasText: 'Use my own credentials instead'}).click();
       const appCatalog = page.locator('section[aria-label="Self-hosted connected apps"]');
       await appCatalog.getByLabel("Search apps", {exact: true}).waitFor();
       assert.deepEqual(await page.locator('section[aria-label="Self-hosted connected apps"] [data-app-row] h3').allTextContents(), ["Gmail", "Google Calendar", "github", ...Array.from({length: 15}, (_, i) => `example${i}`).sort().slice(0, 9)]);
@@ -1046,7 +1070,13 @@ try {
         await page.evaluate(([theme, language]) => { localStorage.setItem("od-theme", theme); localStorage.setItem("od-language", language); }, [theme, language]);
         for (const route of ["settings", "settings/day", "settings/advanced", "settings/notifications", "settings/engines", "settings/account", "settings/profile", "settings/channels", "settings/approvals", "settings/phone", "apps", "marketplace", "onboarding", "pair", "login", "tasks", "chat/?thread=1&view=planner", "chat/?thread=1&view=routines", "chat/?thread=1&view=agents", "chat/?thread=1&panel=skills", "chat/?thread=1&panel=usage", "chat/?room=new", "", "offline.html"]) {
           await page.goto(`${origin}/${route}${!route || route.includes("?") || route.endsWith(".html") ? "" : "/"}`);
-          await page.waitForLoadState("networkidle");
+          // Chat keeps polling while idle; wait for its rendered content instead of network silence.
+          if (route.startsWith("chat/") || route === "") {
+            await page.locator(".control-room").waitFor();
+            if (route.includes("view=") || route.includes("panel=") || route.includes("room=")) await page.getByRole("dialog").last().waitFor();
+            await page.waitForFunction(() => ![...document.querySelectorAll('[aria-busy="true"]')].some(el => el.getBoundingClientRect().height > 0));
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+          } else await page.waitForLoadState("networkidle");
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${width}px ${theme} ${language} ${route} overflow`);
           assert.deepEqual(errors, [], `${width}px ${route} page errors`);
           assert.deepEqual(failedRequests, [], `${width}px ${route} failing requests`);
@@ -1089,11 +1119,12 @@ try {
       signedOut = false;
       count++; console.log(`PASS ${width}px failed notification save, expired session and wrong sign-in code`);
     }
-    await page.goto(`${origin}/missing-control-room-page`);
+    await page.goto(`${origin}/404.html`);
     await page.getByRole("heading", { name: "This page is not here" }).waitFor();
     assert.match(await page.title(), /Page not found/);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     count++; console.log(`PASS ${width}px: branded 404 with page title and no overflow`);
+    assert.deepEqual(errors, [], `${width}px final page errors`);
     await context.close();
   }
   console.log(`${count} browser checks passed, 0 failed`);

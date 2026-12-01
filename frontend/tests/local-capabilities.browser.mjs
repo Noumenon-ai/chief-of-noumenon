@@ -8,7 +8,7 @@ try {
   for (const width of [320, 390, 1440]) {
     const context = await browser.newContext({ viewport: { width, height: 1000 } });
     const page = await context.newPage();
-    page.on("pageerror", error => console.error(error.message));
+    const errors = []; page.on("pageerror", error => errors.push(error.message));
     const bot = {id:1, name:'Writer', provider:'claude', model:null, workspace_path:null, approval_mode:'ask', archived_at:null, pinned:true, instructions:'', memory_enabled:false, local_browser_enabled:false};
     const row = (name, path, allowed = true) => ({name, path, allowed, readable:true, symlink:false, reason:allowed ? null : 'Protected credentials folder'});
     let failing = false, loading = false, created = false, browserEnabled = true, missing = false, runtimeMissing = false, sandboxWarning = false;
@@ -30,7 +30,8 @@ try {
       else if (path === '/engines') body = [{id:'claude',label:'Claude',available:true,installed:true,models:[],capabilities:{tools:true,approvals:true,plan:true,mcp:true}}];
       else if (path === '/onboarding' || path === '/onboarding/detect') body = {version:1,status:'configured',existing_agents:true,agent_id:1};
       else if (path === '/notifications/unread-count') body = {unread:0};
-      else if (path === '/team') body = {team:null,agents:[bot],members:[],jobs:[],limits:{},enabled:false};
+      else if (path === '/team') body = {team:null,agents:[{...bot,is_lead:false,state:"idle",delegation_enabled:false}],members:[],jobs:[],limits:{},enabled:false,lead_ready:{ok:false}};
+      else if (path === '/integrations/composio') body = { configured: false, apps: [] };
       else if (path === '/integrations/connector') body = {providers:[],connections:[],oauth:[]};
       else if (path === '/local-browser/settings') {
         if (method === 'PUT') browserEnabled = req.postDataJSON().value;
@@ -116,6 +117,7 @@ try {
     await global.getByText("Chromium's own sandbox is unavailable with this browser; prefer Google Chrome or your distribution's Chromium").waitFor();
     assert.ok(await global.getByRole('switch').isEnabled()); checks++;
     await taps(global); await overflow();
+    assert.deepEqual(errors, [], `page errors at ${width}px`); checks++;
     await context.close();
   }
   console.log(`${checks} assertions passed across 320, 390 and 1440 px`);

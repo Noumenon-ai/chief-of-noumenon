@@ -292,9 +292,9 @@ class ComposioClient:
             raise ComposioError("bad_response", "Composio did not return a session.")
         return session_id
 
-    async def link(self, session_id: str, toolkit: str, alias: str) -> Link:
+    async def link(self, session_id: str, toolkit: str, alias: str, *, callback_url: str | None = None) -> Link:
         result = await self._request(
-            "POST", f"/tool_router/session/{session_id}/link", body={"toolkit": toolkit, "alias": alias}
+            "POST", f"/tool_router/session/{session_id}/link", body={"toolkit": toolkit, "alias": alias, **({"callback_url": callback_url} if callback_url else {})}
         )
         result = result if isinstance(result, dict) else {}
         url = trusted_link(result.get("redirect_url"))

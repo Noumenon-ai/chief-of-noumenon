@@ -1,6 +1,50 @@
 # Connected apps
 
-The default app integration is the self-hosted Open Agent Connector in `connector/` (Apache-2.0). It requires no Composio account. The registry currently contains **268 providers and 8,546 actions**, counted from `registry.list_providers()` and `registry.list_actions()`. Most providers have not been tested on live accounts. [Proven apps](PROVEN_APPS.md) records live proof separately.
+## One-tap connections
+
+Connect uses Composio's hosted sign-in when your saved project key and the app's
+managed authentication support it. Gmail opens Google's consent screen without
+asking for a Google project, client ID or client secret. The same control is used
+by chat cards, Apps, bot settings, test results and standing jobs' missing apps.
+
+Without a key, choose **Set up one-tap connections**: create a free account at
+[Composio](https://platform.composio.dev/), copy the project API key (`ak_...`) and
+paste it into the password field. The server checks and encrypts it; responses
+and logs never include it. Saving from a Connect card continues that same app's
+connection automatically. Never paste keys in chat.
+
+With one-tap, Composio stores the app sign-in and sees the app requests bots make;
+using your own credentials keeps them on this computer. Composio is a third-party
+sub-processor for one-tap connections, with its own retention and revocation rules.
+The project key stays encrypted on this computer; app credentials stay at Composio.
+
+After sign-in, return to the initiating tab. A chat card offers **Save access and
+continue**, initially Read only, for the exact bot that asked. A missing-app or
+bot-test control offers a separate account grant. Connecting never grants a bot
+access by itself. The native phone opens this flow in the owner browser; paired
+chat/manage devices still cannot save keys or change grants.
+
+The return origin comes from the browser and must match `FRONTEND_ORIGINS` or the
+origin of `OPEN_DOTS_PUBLIC_URL`. Configure the public HTTPS address before using
+it from a phone. Other origins, paths and credentials in an origin are refused.
+The return page closes the sign-in tab when the browser permits it. It never
+trusts callback parameters as proof of connection: the initiating tab checks
+the account through the owner's authenticated backend. If the browser keeps the
+tab open, it shows how to return to the initiating tab.
+
+Use **Use my own credentials instead** for the local connector. Apps without
+managed authentication explain why they use that route. Existing local accounts
+and grants keep precedence; Composio and local accounts do not share grants.
+An expired-account card records the exact account and original route. Reconnect
+keeps that identity; if Composio returns a different account, it is refused and
+existing grants stay unchanged. No replacement account is silently authorized.
+
+## Advanced: local connector
+
+The self-hosted Open Agent Connector in `connector/` (Apache-2.0) requires no
+Composio account. The registry currently contains **268 providers and 8,546
+actions**. Most providers have not been tested on live accounts.
+[Proven apps](PROVEN_APPS.md) records live proof separately.
 
 ## Setup
 
@@ -34,7 +78,7 @@ Requests and outcomes are recorded in the existing decision log without raw prov
 
 In the composer, `@app` selects a connected account without granting access. “Add the Linear app” offers a Connect link to Apps. Telegram redirects incoming messages to the website. Recognizable pasted keys are removed before turn persistence and memory capture; the composer warns about credentials; Telegram starts no turns. Unrecognizable arbitrary strings cannot reliably be identified as secrets: always enter credentials on Apps.
 
-Composio remains an optional alternative under Apps, retaining its existing curated GitHub/Gmail/Calendar tools and legacy permission behavior. Local connector grants take precedence when present; the two systems do not silently share accounts or grants. The local connector's stricter payment and routine policy applies to its own bridge.
+One-tap Composio connections retain their curated GitHub/Gmail/Calendar tools and existing permission behavior. Local connector grants take precedence when present; the two systems do not silently share accounts or grants. The local connector's stricter payment and routine policy applies to its own bridge.
 
 ## Verification limits
 
@@ -42,7 +86,7 @@ Automated tests use a local fake provider and throwaway credentials. They cover 
 
 ## Gmail: your own Google OAuth client
 
-Gmail needs **your own Google OAuth client and your own Google sign-in**. An API
+The advanced local Gmail route needs **your own Google OAuth client and your own Google sign-in**. An API
 key alone cannot read a mailbox; Chief of Noumenon supplies no shared Google client.
 
 1. In your Google Cloud project, enable the Gmail API (and Calendar API if wanted).
@@ -85,13 +129,13 @@ never request response caching through an idempotency header.
 
 ## Connect from a conversation
 
-A bot can suggest a local catalog app; a suggestion does not connect an account
-or grant access. An explicit “Connect Gmail” message also opens a card without
-calling a model. Unknown and blocked provider IDs are refused. The person opens
-the existing Apps form in a dialog, signs in in a separate tab or enters an API
-key in that form, then chooses access for this bot. Read only is selected first.
-Saving access continues the conversation. Failed cards can be retried. Payments
-remain refused, including when an account has Read and ask to act access.
+A bot can suggest a catalog app; a suggestion does not connect an account or grant
+access. An explicit “Connect Gmail” message also opens a card without calling a
+model. Unknown and blocked provider IDs are refused. Connect selects managed
+sign-in when available or explains setup and local fallback. Existing local
+accounts are offered first. After connection, choose access for this bot; Read
+only is selected first. Saving access continues the conversation. Failed cards
+can be retried. Payments remain refused by the local connector policy.
 
 Keys and OAuth client fields are never chat inputs. They go through the existing
 owner-only connector configuration endpoints; cards contain only catalog names,
@@ -100,8 +144,8 @@ person may answer; connecting and grants require the owner browser and CSRF.
 
 ## Your own Google project
 
-There is no shared Google client. Choosing Gmail or Google Calendar in Apps
-opens six short steps: create a project, enable Gmail, enable Calendar, configure
+The advanced local route has no shared Google client. Choosing your own credentials
+for Gmail or Google Calendar opens six short steps: create a project, enable Gmail, enable Calendar, configure
 Branding and External audience, add your own email as a test user, and create a
 Web application OAuth client. Each step links directly to its Google Cloud page.
 Copy both callback addresses displayed by this installation into Authorized
