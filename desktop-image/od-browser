@@ -287,6 +287,10 @@ class Browser:
     def viewer_target(self):
         if self.page is None or self.page.is_closed():
             return None
+        # A page with an open JavaScript dialog does not answer new CDP sessions; asking would
+        # hang this call and make the browser look unavailable. The viewer keeps its last target.
+        if any(self.tabs.get(key) == self.page for key in self.dialogs):
+            return None
         session = self.context.new_cdp_session(self.page)
         try:
             return session.send("Target.getTargetInfo")["targetInfo"]["targetId"]
