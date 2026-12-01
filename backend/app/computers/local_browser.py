@@ -86,7 +86,9 @@ def _runs(binary: str) -> bool:
     return done.returncode == 0
 
 
-PROBE_SECONDS = 10
+# A cold first start of Chromium on a slow machine can take well over ten seconds; the
+# result is cached per binary version, so a longer wait costs nothing afterwards.
+PROBE_SECONDS = 30
 SANDBOX_WARNING = "Chromium's own sandbox is unavailable with this browser; prefer Google Chrome or your distribution's Chromium"
 
 
