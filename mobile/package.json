@@ -57,5 +57,43 @@
     "jest-expo": "~58.0.12",
     "react-test-renderer": "19.3.0",
     "typescript": "~6.0.3"
+  },
+  "overrides": {
+    "@expo/fingerprint": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "@jest/core": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "@jest/reporters": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "jest-config": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "jest-expo": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "jest-runner": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "jest-runtime": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "jest-snapshot": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    },
+    "test-exclude": {
+      "glob": "^15.0.0",
+      "minimatch": "^11.0.10"
+    }
   }
 }
