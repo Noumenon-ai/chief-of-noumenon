@@ -32,6 +32,13 @@ Your choices can send data to third parties:
   alerts and approval interactions when enabled. Incoming media is not downloaded
   by the app and does not start turns. The fallback Whisper path processes voice locally;
   optional cloud audio transcription sends audio to its configured provider.
+- A browser tab handed over with the [browser extension](EXTENSION.md) is read
+  by the bot it was handed to: the visible text and element labels of that tab,
+  on every page it shows while handed over, go to that bot's engine and are
+  stored in the conversation like any tool result. Values of password,
+  one-time-code and card fields are left out. Nothing from any other tab,
+  and no cookies, history or saved passwords, is read. The extension talks
+  only to your own Chief address.
 - Bot browsers, shell commands and websites can send any data they can read.
   Screenshots can reach the selected engine. Website sessions remain on the
   chosen computer. Optional Boat computers use the person's Boat account.

@@ -7,6 +7,8 @@ import { appPairLink, appServerOrigin } from "@/lib/app-link";
 import { auth } from "@/lib/auth";
 import { encodeQr, qrSvgPath } from "@/lib/qr";
 import { codeAccess, deviceAccess, PAIRING_CHOICES, type PairingScope } from "@/lib/access-label";
+import { isExtensionDevice } from "@/lib/handed-tab";
+import { useT } from "@/lib/use-i18n";
 import type { Device, PairingCode } from "@/lib/session";
 import { useSession } from "./AuthGate";
 import { Button } from "@/components/ui/Button";
@@ -35,7 +37,48 @@ function QrCode({ text, label = "Pairing QR code", testId = "pairing-qr" }: { te
   );
 }
 
+// How to load and pair the Chrome extension, and what it can and cannot do (docs/EXTENSION.md).
+function BrowserExtensionHelp() {
+  const t = useT();
+  return (
+    <div className="space-y-3 rounded-md border border-line p-4" aria-labelledby="extension-heading" role="group" data-testid="extension-help">
+      <h4 id="extension-heading" className="text-sm font-semibold">{t("handedTab.devices.title")}</h4>
+      <p className="text-sm text-muted">{t("handedTab.devices.intro")}</p>
+      <div>
+        <h5 className="text-sm font-medium">{t("handedTab.devices.install")}</h5>
+        <ol className="list-decimal space-y-1 ps-5 text-sm text-muted">
+          <li>{t("handedTab.devices.step1")}</li>
+          <li>{t("handedTab.devices.step2")}</li>
+          <li>{t("handedTab.devices.step3")}</li>
+          <li>{t("handedTab.devices.step4")}</li>
+          <li>{t("handedTab.devices.step5")}</li>
+        </ol>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <h5 className="text-sm font-medium">{t("handedTab.devices.can")}</h5>
+          <ul className="list-disc space-y-1 ps-5 text-sm text-muted">
+            <li>{t("handedTab.devices.can1")}</li>
+            <li>{t("handedTab.devices.can2")}</li>
+            <li>{t("handedTab.devices.can3")}</li>
+          </ul>
+        </div>
+        <div>
+          <h5 className="text-sm font-medium">{t("handedTab.devices.cannot")}</h5>
+          <ul className="list-disc space-y-1 ps-5 text-sm text-muted">
+            <li>{t("handedTab.devices.cannot1")}</li>
+            <li>{t("handedTab.devices.cannot2")}</li>
+            <li>{t("handedTab.devices.cannot3")}</li>
+            <li>{t("handedTab.devices.cannot4")}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function OpenCode({ code, onDone }: { code: PairingCode; onDone: () => void }) {
+  const t = useT();
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
@@ -46,7 +89,15 @@ function OpenCode({ code, onDone }: { code: PairingCode; onDone: () => void }) {
   const appLink = appPairLink(appServerOrigin(window.location.origin, API_BASE), code.display_code);
   return (
     <div className="space-y-3 rounded-md border border-line p-4" aria-live="polite">
-      {left > 0 ? (
+      {left > 0 && code.scope === "browser_tab" ? (
+        // The extension takes the code in its own window: no link and no QR, which would open the web page instead.
+        <div className="space-y-2" data-testid="extension-pairing">
+          <p className="text-sm">{t("handedTab.devices.codeHelp")}</p>
+          <p className="text-xs text-muted">{t("handedTab.devices.address")}: <span className="break-all font-mono" dir="ltr" data-testid="extension-address">{appServerOrigin(window.location.origin, API_BASE)}</span></p>
+          <p className="font-mono text-2xl font-semibold tracking-widest" dir="ltr" data-testid="pairing-code">{code.display_code}</p>
+          <p className="text-xs text-muted">{codeAccess(code.scope)} · works once · {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} left</p>
+        </div>
+      ) : left > 0 ? (
         <>
           <p className="text-sm">On the other device, scan the code or open <span className="break-all font-mono text-xs">{link}</span></p>
           <div className="flex flex-wrap items-center gap-4">
@@ -84,6 +135,7 @@ export function DevicesSection() {
   const [code, setCode] = useState<PairingCode | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<number | null>(null);
+  const t = useT();
 
   const admin = session !== null && session.kind !== "desktop" && session.scopes.includes("admin");
 
@@ -175,6 +227,7 @@ export function DevicesSection() {
               <Button type="button" onClick={create} disabled={busy}>Create pairing code</Button>
             </div>
           )}
+          <BrowserExtensionHelp />
           <div>
             <h4 className="mb-2 text-sm font-medium">Signed in</h4>
             {devices === null ? <SkeletonList rows={3} /> : devices.length === 0 ? (
@@ -185,7 +238,7 @@ export function DevicesSection() {
                   <li key={device.id} className="flex flex-wrap items-center justify-between gap-2 py-2" data-testid="device-row">
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium">{device.label}{device.current && <span className="ml-2 rounded bg-inset px-1.5 py-0.5 text-xs font-normal">this browser</span>}</p>
-                      <p className="text-xs text-muted">{device.kind === "browser" ? "Browser" : "Device token"} · {deviceAccess(device.scopes)} · last seen {when(device.last_seen_at)} · since {when(device.created_at)}</p>
+                      <p className="text-xs text-muted">{device.kind === "browser" ? "Browser" : isExtensionDevice(device.scopes) ? t("handedTab.devices.title") : "Device token"} · {deviceAccess(device.scopes)} · last seen {when(device.last_seen_at)} · since {when(device.created_at)}</p>
                     </div>
                     <Button type="button" disabled={busy} onClick={() => revoke(device)} aria-label={`Revoke ${device.label}`}>
                       {confirming === device.id ? "Confirm revoke" : "Revoke"}

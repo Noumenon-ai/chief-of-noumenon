@@ -9,5 +9,5 @@
   "imagery": "product-ui",
   "motion": "minimal",
   "signature": "Round identity avatars sit above an indigo conversation, with approvals docked above the composer and an optional floating computer.",
-  "rationale": "The owner approved Messenger, direction C of four prototype captures, on 2026-12-01. A centered conversation and horizontal team replace the left rail while keeping all existing actions reachable. Self-hosted Rubik, soft indigo surfaces and pill controls carry the same identity through every page; dark mode and Hebrew remain supported."
+  "rationale": "The owner approved Messenger, direction C of four prototype captures, on 2026-12-01. A centered conversation and horizontal team replace the left rail while keeping all existing actions reachable. Self-hosted Rubik, soft indigo surfaces and pill controls carry the same identity through every page; dark mode and Hebrew remain supported. The browser extension's small window and the handed-tab card extend the same tokens, pill controls and focus ring; nothing is restyled."
 }

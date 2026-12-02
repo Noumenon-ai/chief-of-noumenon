@@ -209,7 +209,7 @@ async def get_session(
 class PairingCodeBody(BaseModel):
     model_config = ConfigDict(extra="forbid")
     label: str = Field(default="", max_length=200)
-    scope: Literal["admin", "chat", "files", "assistant", "manage"] = "admin"
+    scope: Literal["admin", "chat", "files", "assistant", "manage", "browser_tab"] = "admin"
 
 
 class PairingCodeResponse(BaseModel):
@@ -260,6 +260,16 @@ async def pair(
                      {"Retry-After": str(wait)})
     if await store.count_active_sessions(db) >= store.MAX_ACTIVE_SESSIONS:
         raise _error(409, "too_many_devices", "Too many devices are signed in. Revoke one first.")
+    # Checked before the code is spent, so a wrong pairing does not burn it.
+    open_scopes = await store.open_pairing_scopes(db, body.code)
+    from_extension = request_info.is_extension_origin(request.headers.get("origin") or "")
+    if open_scopes is not None:
+        if from_extension and open_scopes != ("browser_tab",):
+            raise _error(403, "pairing_scope_mismatch",
+                         "The browser extension only accepts a Browser extension pairing code.")
+        if open_scopes == ("browser_tab",) and body.cookie:
+            raise _error(403, "pairing_scope_mismatch",
+                         "This code is for the browser extension. Type it in the extension's window.")
     record = await store.redeem_pairing_code(db, body.code)
     if record is None:
         limiter.pair_lockout.failure(source)
@@ -308,6 +318,9 @@ async def revoke_device(
 ):
     if not await store.revoke_session(db, device_id):
         raise _error(404, "device_not_found", "No such device, or it was already revoked.")
+    # A revoked browser extension loses its handed tab at once (docs/EXTENSION.md).
+    from app.services import browser_tab
+    browser_tab.registry.end_for_session(device_id, "revoked")
     if device_id == principal.session_id and principal.kind == "browser":
         _clear_session_cookie(response)
     response.status_code = 204

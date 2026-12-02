@@ -1,0 +1,76 @@
+/* Chief of Noumenon's Messenger tokens (DESIGN_IDENTITY.json, frontend/app/globals.css): the same
+   colours, corners, pill buttons and 2px focus ring, so the popup reads as part of the same product.
+   No gradients, no shadows beyond the product's own, no network fonts. */
+:root {
+  --bg-app: #f4f2ff;
+  --bg-surface: #ffffff;
+  --bg-raised: #ebe7ff;
+  --bg-hover: #e4dfff;
+  --line: #d9d4f2;
+  --ink: #1b1740;
+  --ink-muted: #4b4670;
+  --accent-fill: #4338ca;
+  --accent-fg: #ffffff;
+  --focus: #4338ca;
+  --danger: #ad2241;
+  --signal: #92400e;
+  --signal-bg: #fef3c7;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-app: #12101f;
+    --bg-surface: #1c1930;
+    --bg-raised: #272342;
+    --bg-hover: #302b50;
+    --line: #37325c;
+    --ink: #f1efff;
+    --ink-muted: #c3bde6;
+    --accent-fill: #5b50e6;
+    --accent-fg: #ffffff;
+    --focus: #bdb5ff;
+    --danger: #ff92aa;
+    --signal: #fbbf24;
+    --signal-bg: #2e2713;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  width: 340px;
+  background: var(--bg-app);
+  color: var(--ink);
+  font: 400 16px/1.45 Rubik, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Hebrew", sans-serif;
+}
+main { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
+form, section, #hand-over { display: flex; flex-direction: column; gap: 10px; }
+[hidden] { display: none !important; }
+h1 { margin: 0; font-size: 18px; font-weight: 700; }
+p { margin: 0; overflow-wrap: anywhere; }
+label { font-size: 14px; font-weight: 600; }
+.muted { color: var(--ink-muted); font-size: 14px; }
+.strong { font-weight: 600; }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--bg-surface); border: 1px solid var(--line); border-radius: 20px; }
+.banner { padding: 10px 12px; border-radius: 14px; background: var(--signal-bg); color: var(--signal); font-size: 14px; font-weight: 500; }
+input, select {
+  width: 100%; min-height: 44px; padding: 8px 12px;
+  background: var(--bg-surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 14px; font: inherit;
+}
+input.code { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: 0.12em; text-transform: uppercase; }
+button {
+  min-height: 44px; padding: 8px 18px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg-surface); color: var(--ink);
+  font: inherit; font-weight: 600; cursor: pointer; overflow-wrap: anywhere;
+}
+button:hover:not(:disabled) { background: var(--bg-hover); }
+button.primary { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--accent-fg); }
+button.primary:hover:not(:disabled) { background: var(--accent-fill); filter: brightness(1.08); }
+button.quiet { border-color: transparent; background: transparent; color: var(--ink-muted); padding-inline: 10px; flex: none; }
+button:disabled { opacity: 0.55; cursor: default; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 8px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

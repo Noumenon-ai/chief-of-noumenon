@@ -190,6 +190,26 @@ Reads do not grant input; plan mode refuses inputs. Password/verification fields
 and prompt-dialog text require the owner. The live viewer shares the existing
 lease and single-use tickets, and takeover blocks agent calls.
 
+## Handed browser tab
+
+The [browser extension](EXTENSION.md) is the one path into the owner's own
+Chrome, and it is a separate boundary from everything above. Its paired
+credential has the single scope `browser_tab`: it reaches the hand-off routes
+and its own sign-out, and no other route; no other credential, including the
+owner's session and loopback trust, reaches those routes. A `chrome-extension`
+Origin is accepted only there, for the pairing exchange and for sign-out. The
+extension asks Chrome for `activeTab`, `scripting`, `storage`, `alarms` and the
+Chief address only, so it cannot see any tab the owner did not hand over.
+Reads are free and logged. Each click and keystroke is one approval for one
+action, spent before the command is sent; saved rules, turn grants, site
+grants, Accept edits, engine reviewers and routine grants never apply, and
+Plan mode refuses. Password, one-time-code and card fields are never read or
+written, and a visible password field stops all input. The tab answers six
+fixed operations; no script, selector or address can be sent to it. Everything
+it reports is size-limited, validated and treated as untrusted page content.
+A handed tab gives the bot whatever that site shows the owner: hand over only
+a tab the bot may read in full.
+
 The local Chromium profile is isolated per bot under app data, never mounted
 as a workspace. The public HTTP(S) proxy blocks private/LAN, loopback, metadata,
 link-local, reserved and multicast addresses, pins resolved addresses, and

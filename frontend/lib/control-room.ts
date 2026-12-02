@@ -37,7 +37,7 @@ export function approvalTitle(tool: string, bot: string): string {
 }
 export function receiptLabel(tool: string): string {
   const name = tool.split("__").at(-1)!.toLowerCase();
-  const labels: Record<string, string> = { browser_open: "Opened page in browser", browser_action: "Used browser", browser_snapshot: "Read browser page", screenshot: "Captured screen", write: "Write file", edit: "Edit file", read: "Read file", bash: "Run command", exec: "Run command", shell: "Run command", glob: "Find files", grep: "Search files", apps_search: "Searched apps", apps_run: "Used app", handoff: "Computer hand-off" };
+  const labels: Record<string, string> = { browser_open: "Opened page in browser", browser_action: "Used browser", browser_snapshot: "Read browser page", screenshot: "Captured screen", write: "Write file", edit: "Edit file", read: "Read file", bash: "Run command", exec: "Run command", shell: "Run command", glob: "Find files", grep: "Search files", apps_search: "Searched apps", apps_run: "Used app", handoff: "Computer hand-off", tab_snapshot: "Looked at handed tab", tab_read: "Read handed tab", tab_click: "Click in handed tab", tab_fill: "Type in handed tab", tab_type: "Type in handed tab", tab_press: "Press key in handed tab" };
   return labels[name] ?? name.replace(/[_-]/g, " ").replace(/^./, c => c.toUpperCase());
 }
 export function relativeReceipt(text: string, workspace?: string | null): string {

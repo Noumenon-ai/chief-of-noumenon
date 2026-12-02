@@ -6,6 +6,8 @@ panel (on for computers created with the app defaults). Build the [desktop image
 then recreate older computers. Stop active turns before changing the setting;
 it applies to the next turn. Turning it off removes the tools; it does not
 erase the profile. No browser tool attaches to the owner’s normal browser. A separate local Chromium is available as described below.
+The one way a bot reaches the owner's own Chrome is a single tab the owner hands over with the
+[browser extension](EXTENSION.md): it has its own `tab_*` tools, reads freely and asks before every click and keystroke.
 Shell and native desktop computers expose no `browser_*` tools.
 
 With Browser tools off, a desktop starts empty (no browser is open) and the
@@ -120,7 +122,9 @@ default. If neither browser is found, Settings asks you to install one. An
 incomplete backend environment still shows the missing-runtime reason.
 
 This starts a separate headless Chromium on the laptop. It never attaches to
-the owner’s browser or imports its cookies, passwords or profile. Each bot has
+the owner’s browser or imports its cookies, passwords or profile. To let a bot
+work in a page the owner is already signed in to, hand over that one tab with
+the [browser extension](EXTENSION.md) instead. Each bot has
 a private 0700 profile under the app’s computer data folder at
 `browser-profiles/agent-<id>`. Snap Chromium instead uses
 `~/snap/<snap name>/common/chief-of-noumenon/browser-profiles/agent-<id>` (0700),

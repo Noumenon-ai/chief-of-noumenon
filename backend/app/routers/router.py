@@ -57,6 +57,8 @@ router.include_router(computer_credentials_router)
 router.include_router(muapi_credentials_router)
 router.include_router(computer_viewer_router)
 router.include_router(browser_viewer_router)
+from app.routers.browser_tab import router as browser_tab_router
+router.include_router(browser_tab_router)
 router.include_router(engines_router)
 router.include_router(routines_router)
 router.include_router(planner_router)

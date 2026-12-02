@@ -30,7 +30,7 @@ from app.computers import grants
 from app.computers.service import COMPUTER_TOOL_PREFIX
 from app.core import app_settings
 from app.core.logging import get_logger
-from app.services import engine_errors, local_claude_runner, memory_bridge
+from app.services import browser_tab, engine_errors, local_claude_runner, memory_bridge
 from app.services.local_approval_broker import (
     DENY_BY_USER,
     DENY_CANCELLED,
@@ -237,7 +237,7 @@ class ClaudeAdapter:
         # The memory search is an MCP tool asked about like any other: the turn
         # then runs with approvals, but with the host's own tools off unless
         # they were on already.
-        tools = host_tools or ctx.memory_launch is not None or ctx.composio_launch is not None or ctx.browser is not None or ctx.community_launch is not None
+        tools = host_tools or ctx.memory_launch is not None or ctx.composio_launch is not None or ctx.browser is not None or ctx.community_launch is not None or ctx.tab_launch is not None
         attempt = await self._attempt(ctx, sink, gate, resume=ctx.resume, tools=tools, host_tools=host_tools)
         if attempt.already_in_use and not attempt.resume and not ctx.aborted:
             attempt = await self._attempt(ctx, sink, gate, resume=True, tools=tools, host_tools=host_tools)
@@ -372,6 +372,11 @@ class ClaudeAdapter:
                 # the actual operation, even if this message is forged.
                 control.send(json.dumps(_allow_payload(request_id, tool_input)))
                 return
+            if tool.startswith(browser_tab.PREFIX) and ctx.tab_launch is not None:
+                # Transport permission only, as above: the mailbox opens its own question for every
+                # call and runs a click or keystroke only for the person's answer (browser_tab_bridge.py).
+                control.send(json.dumps(_allow_payload(request_id, tool_input)))
+                return
             tools_by_request[request_id] = tool
             if ctx.computer is not None and getattr(ctx.computer, "provider", None) == "native":
                 from app.computers.native import request
@@ -446,6 +451,9 @@ class ClaudeAdapter:
             # Beside the host tools, not in place of them; --strict-mcp-config keeps every other server out.
             servers[local_claude_runner.COMPUTER_SERVER] = ctx.browser.launch
             notes.append(ctx.browser.prompt_note())
+        if ctx.tab_launch is not None:
+            servers[browser_tab.SERVER] = ctx.tab_launch
+            notes.append(browser_tab.TOOL_NOTE)
         if ctx.team_launch is not None:
             servers["team"] = ctx.team_launch
         if ctx.memory_launch is not None:

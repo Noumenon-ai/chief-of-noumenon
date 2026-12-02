@@ -83,8 +83,9 @@ try {
       if ((url.origin !== origin && url.hostname !== "localhost") || !url.pathname.startsWith("/api/v1/")) return route.abort();
       const path = url.pathname.slice(7);
       const method = route.request().method();
-      // Current paired-chat policy includes jobs, attention and per-device notifications.
-      const pairedFeature = method === "GET" && /^\/(attention\/(away|events|settings|push\/key|push\/subscriptions)|jobs(?:\/\d+(?:\/files)?)?|agent-tests\/(?:agent\/)?\d+|roles(?:\/(?:presets|\d+(?:\/items)?))?|notifications\/preferences)$/.test(path)
+      // Current paired-chat policy includes jobs, attention, per-device notifications and seeing a handed browser tab
+      // (GET /browser-tab/handoffs in backend/app/auth/policy.py CHAT_ROUTES).
+      const pairedFeature = method === "GET" && /^\/(browser-tab\/handoffs|attention\/(away|events|settings|push\/key|push\/subscriptions)|jobs(?:\/\d+(?:\/files)?)?|agent-tests\/(?:agent\/)?\d+|roles(?:\/(?:presets|\d+(?:\/items)?))?|notifications\/preferences)$/.test(path)
         || method === "POST" && path === "/attention/activity";
       if (!scope.includes("admin") && !pairedFeature && !(/^\/(auth\/(status|session)|local\/(status|sandbox)|version|engines|providers|agents(?:\/\d+)?|team(?:\/jobs(?:\/\d+)?)?|rooms(?:\/\d+(?:\/(messages|read|stop|approvals|export))?)?|threads(?:\/\d+(?:\/(events(?:\/stream)?|approvals))?)?)$/.test(path))) {
         pairedDenied.push(path);

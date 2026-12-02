@@ -19,6 +19,12 @@ Guided bot creation and rehearsal controls use
 The native phone uses the same messages in
 `mobile/src/lib/bot-setup-messages.ts`; native language selection is unchanged.
 
+The handed browser tab card, its receipt line and approval title, and the
+Browser extension part of Settings > Devices use
+`frontend/lib/locales/handed-tab.ts` (English and Hebrew; other languages use
+the English fallback). The extension's own window has English and Hebrew in
+`extension/_locales/`.
+
 Away summary and Web Push controls use `frontend/lib/locales/attention.ts` with
 the existing English fallback. The native phone carries the same fallback in
 `mobile/src/lib/attention-messages.ts`. Stored source titles remain user data;

@@ -20,5 +20,12 @@ test('a device row says the same from its scopes, and admin wins', () => {
 });
 
 test('the Access menu offers every scope the server accepts, once', () => {
-  assert.deepEqual(PAIRING_CHOICES.map((choice) => choice.value).sort(), ['admin', 'assistant', 'chat', 'files', 'manage']);
+  assert.deepEqual(PAIRING_CHOICES.map((choice) => choice.value).sort(), ['admin', 'assistant', 'browser_tab', 'chat', 'files', 'manage']);
+});
+
+test('the browser extension is named by its one narrow scope, never as anything broader', () => {
+  assert.equal(codeAccess('browser_tab'), 'Browser extension (one handed tab)');
+  assert.equal(deviceAccess(['browser_tab']), 'browser extension: one handed tab only');
+  assert.equal(deviceAccess(['browser_tab', 'admin', 'chat']), 'browser extension: one handed tab only');
+  assert.match(PAIRING_CHOICES.find((choice) => choice.value === 'browser_tab').label, /cannot chat or approve/);
 });

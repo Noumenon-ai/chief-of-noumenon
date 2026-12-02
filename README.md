@@ -47,7 +47,9 @@ These guides and starter texts are available in English and Hebrew.
 Bots have named workspaces, conversations, memory and selected skills. They can
 use connected apps, delegate work, run routines and request approval for
 changes. Ask first, Accept edits and Plan only govern workspace tools; connected
-app writes require approval. Shell and internet access can still disclose any
+app writes require approval. With the [browser extension](docs/EXTENSION.md) you
+can hand one tab of your own Chrome to a bot: it reads that tab, and every click
+and keystroke waits for your approval. Shell and internet access can still disclose any
 workspace data the bot can read. See [security](docs/SECURITY.md).
 
 On 2026-11-04, live Linux checks showed that Claude Code and Codex could not
@@ -71,6 +73,7 @@ result. Real-account proof cannot be replaced by fake-server tests.
 
 - [Engines](docs/ENGINES.md), [connected apps](docs/CONNECTED_APPS.md),
   [Telegram](docs/TELEGRAM.md), [teams](docs/TEAMS.md)
+- [Browser tools](docs/BROWSER.md), [browser extension: hand over one tab](docs/EXTENSION.md)
 - [Memory](docs/MEMORY.md), [skills](docs/SKILLS.md), [routines](docs/ROUTINES.md)
 - [Data map](docs/DATA_MAP.md), [privacy template](docs/PRIVACY.md),
   [security and reporting](docs/SECURITY.md)

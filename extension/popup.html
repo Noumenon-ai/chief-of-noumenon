@@ -1,0 +1,54 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Chief of Noumenon</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main>
+    <h1 data-i18n="popupTitle"></h1>
+    <p id="error" class="banner" role="alert" hidden></p>
+
+    <form id="pair-view" hidden novalidate>
+      <p class="muted" data-i18n="pairIntro"></p>
+      <label for="server" data-i18n="serverLabel"></label>
+      <input id="server" name="server" type="url" inputmode="url" autocomplete="off" spellcheck="false" dir="ltr" required>
+      <label for="code" data-i18n="codeLabel"></label>
+      <input id="code" name="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" dir="ltr" class="code" required>
+      <button id="pair" type="submit" class="primary" data-i18n="pairButton"></button>
+    </form>
+
+    <section id="handed-view" hidden>
+      <div class="card">
+        <p id="handed-text" class="strong" dir="auto"></p>
+        <p id="handed-title" class="muted clip" dir="auto"></p>
+      </div>
+      <button id="take-back" type="button" class="primary" data-i18n="takeBack"></button>
+      <p class="muted" data-i18n="endsNote"></p>
+    </section>
+
+    <section id="ready-view" hidden>
+      <div id="other" class="card" hidden>
+        <p id="other-text" dir="auto"></p>
+        <button id="take-back-other" type="button" data-i18n="takeBack"></button>
+      </div>
+      <p id="not-web" class="muted" data-i18n="notWebPage" hidden></p>
+      <p id="bots-status" class="muted" role="status" data-i18n="loadingBots"></p>
+      <div id="hand-over" hidden>
+        <label for="bot" data-i18n="botLabel"></label>
+        <select id="bot"></select>
+        <button id="hand" type="button" class="primary"></button>
+        <p class="muted" data-i18n="handOverHelp"></p>
+      </div>
+    </section>
+
+    <footer id="paired-footer" hidden>
+      <span id="connected" class="muted clip" dir="auto"></span>
+      <button id="disconnect" type="button" class="quiet" data-i18n="disconnect"></button>
+    </footer>
+  </main>
+  <script type="module" src="popup.js"></script>
+</body>
+</html>

@@ -34,6 +34,7 @@ import { Composer } from "./Composer";
 import { ApprovalCard } from "./items";
 import { Conversation } from "./Conversation";
 import { NeedsYouCard } from "./NeedsYouCard";
+import { HandedTabCard } from "./HandedTabCard";
 import { ChatHeader } from "./ChatHeader";
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import { Sidebar } from "@/components/shell/Sidebar";
@@ -1366,6 +1367,7 @@ export function ChatApp() {
             />
           )}
           {(roomId === null || agents === null) && <>
+          <HandedTabCard agentId={activeBot?.id} botName={activeBot?.name ?? ""} />
           {stream.connection === "failed" ? (
             <Notice title="Cannot open this conversation">{stream.error}</Notice>
           ) : (

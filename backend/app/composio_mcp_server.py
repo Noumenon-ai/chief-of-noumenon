@@ -74,6 +74,7 @@ def main():
     parser.add_argument("--exact-tools", default=None)
     parser.add_argument("--uninterrupted", action="store_true")
     parser.add_argument("--connector", action="store_true")
+    parser.add_argument("--handed-tab", action="store_true")
     arguments = parser.parse_args()
     levels = dict(pair.split("=", 1) for pair in arguments.apps.split(",") if "=" in pair)
     server = Server(arguments.mailbox, levels, arguments.exact_tools.split(",") if arguments.exact_tools is not None else None,
@@ -81,6 +82,11 @@ def main():
     if arguments.connector:
         from app.services.connector_policy import definitions
         server.tools = definitions()
+        server.names = {tool["name"] for tool in server.tools}
+    if arguments.handed_tab:
+        # The owner's handed browser tab (browser_tab_bridge.py): same mailbox, six fixed tools.
+        from app.services.browser_tab import definitions as tab_definitions
+        server.tools = tab_definitions()
         server.names = {tool["name"] for tool in server.tools}
     for line in sys.stdin:
         try:

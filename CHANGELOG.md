@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Add a Chrome extension (`extension/`, loaded unpacked) that hands one tab of your own Chrome to a Claude or Codex bot. The bot reads the handed tab freely; every click and keystroke waits for its own approval, which no saved rule, mode or grant can give. Password, one-time-code and card fields are never read or filled, and input stops while a page shows a password field. The hand-off ends on **Take it back**, when the tab closes, or when it goes to another site. Pair it under Settings > Devices with the new **Browser extension** access, which reaches the tab hand-off and nothing else. Covered by backend tests, extension unit tests and a real-Chromium test against the real backend with the fake engine; not tried with a real Claude or Codex turn or in an ordinary Chrome window.
+
 ## 0.8.4 - 2026-11-07
 
 ### Added

@@ -386,7 +386,11 @@ class ThreadApprovalGate:
             auto = connector_auto
         else:
             auto = tool_policy.automatic(tool, run.ctx.approval_mode or approval_modes.DEFAULT_MODE, run, input)
-        if not connector_call and not fresh_pdf and (auto is None or auto[0] != "denied"):
+        # An input in the owner's own browser tab is only ever the person's answer on its own card:
+        # no routine grant here, and no saved rule below (browser_tab_bridge.py).
+        from app.services import browser_tab
+        handed_tab = tool.startswith(browser_tab.PREFIX)
+        if not connector_call and not fresh_pdf and not handed_tab and (auto is None or auto[0] != "denied"):
             from app.services import routine_uninterrupted
             routine_auto = await routine_uninterrupted.automatic(runtime, run, tool, input)
             if routine_auto is not None:
@@ -500,7 +504,7 @@ class ThreadApprovalGate:
             runtime.hub.notify(run.thread_id)
             return ApprovalHandle(approval_id=approval.id, request_id=request_id, tool=tool)
         # A change to a connected app (mcp__composio__) is only ever allowed on its own card, never by a saved rule.
-        rule = None if handoff or tool.startswith(("mcp__team__", "mcp__composio__", "mcp__community__")) or tool in SCREEN_INPUT else await self._saved_rule(tool, input)
+        rule = None if handoff or handed_tab or tool.startswith(("mcp__team__", "mcp__composio__", "mcp__community__")) or tool in SCREEN_INPUT else await self._saved_rule(tool, input)
         held = None
         if rule is not None:
             # A command on the safety floor, or one that could not be read, is
@@ -1402,6 +1406,7 @@ class ThreadRuntime:
         community_bridge = None
         computer_bridge = None
         workspace_bridge = None
+        tab_bridge = None
         try:
             try:
                 # An agent with a computer runs its tools there or not at all:
@@ -1488,6 +1493,12 @@ class ThreadRuntime:
                     workspace_bridge = WorkspaceBridge(self, run)
                     run.ctx.workspace_launch = workspace_bridge.launch
                     workspace_bridge.start()
+                from app.services import browser_tab_bridge
+                if browser_tab_bridge.available(self, run, adapter):
+                    # The owner handed this bot a tab of their own browser (docs/EXTENSION.md).
+                    tab_bridge = browser_tab_bridge.BrowserTabBridge(self, run)
+                    run.ctx.tab_launch = tab_bridge.launch
+                    tab_bridge.start()
                 # Watched from here: starting a computer can take a while, and
                 # is not the engine doing nothing.
                 run.touch()
@@ -1528,6 +1539,8 @@ class ThreadRuntime:
                 await community_bridge.close()
             if workspace_bridge is not None:
                 await workspace_bridge.close()
+            if tab_bridge is not None:
+                await tab_bridge.close()
             if computer_bridge is not None:
                 await computer_bridge.close()
             await self.computers.release_turn(binding, run.turn_id)
@@ -1687,6 +1700,7 @@ class ThreadRuntime:
             composio_launch=old.composio_launch, composio_apps=old.composio_apps,
             connector_bridge=old.connector_bridge,
             workspace_launch=old.workspace_launch,
+            tab_launch=old.tab_launch,
             composio_exact_tools=old.composio_exact_tools,
             routine_uninterrupted=old.routine_uninterrupted,
             community_launch=old.community_launch, community_tools=list(old.community_tools),

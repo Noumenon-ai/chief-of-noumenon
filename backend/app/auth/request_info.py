@@ -118,6 +118,15 @@ def _normalize_origin(origin: str) -> str | None:
     return f"{parts.scheme}://{parts.netloc.lower()}"
 
 
+def is_extension_origin(origin: str) -> bool:
+    """`chrome-extension://<32 letters a-p>`: what Chrome sends for a request made by an
+    extension's own pages or service worker. A web page cannot send it."""
+    value = origin.strip()
+    prefix = "chrome-extension://"
+    identifier = value[len(prefix):]
+    return value.startswith(prefix) and len(identifier) == 32 and all("a" <= ch <= "p" for ch in identifier)
+
+
 def origin_is_trusted(scope: Scope, origin: str) -> bool:
     """The frontend's configured origins, or this server's own origin."""
     normalized = _normalize_origin(origin)

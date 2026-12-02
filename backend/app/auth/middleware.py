@@ -25,7 +25,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.auth import credentials, request_info, store, tenancy
 from app.db import tenant_schema
-from app.auth.policy import Principal, allows_request, is_public, required_scope
+from app.auth.policy import Principal, allows_request, extension_origin_allowed, is_public, required_scope
 from app.core.config import settings
 from app.desktop import profile
 
@@ -135,14 +135,24 @@ class AuthMiddleware:
             return (421, "untrusted_host",
                     "This server does not answer to that host name. Add it to TRUSTED_HOSTS.", False)
         origin = request_info.header(scope, b"origin")
-        if origin is not None and (
+        method = scope.get("method", "GET").upper()
+        path = scope.get("path", "")
+        # The Chrome extension (docs/EXTENSION.md) is the one caller that is not the web UI. Its Origin
+        # opens the pairing exchange, its own sign-out and the tab hand-off routes, and nothing else;
+        # below, those routes also demand its own bearer credential.
+        from_extension = (
+            origin is not None
+            and len(request_info.header_values(scope, b"origin")) == 1
+            and request_info.is_extension_origin(origin)
+            and scope["type"] == "http"
+            and extension_origin_allowed(method, path)
+        )
+        if origin is not None and not from_extension and (
             len(request_info.header_values(scope, b"origin")) != 1
             or not request_info.origin_is_trusted(scope, origin)
         ):
             return (403, "untrusted_origin", "Requests from this page's address are not allowed.", False)
 
-        method = scope.get("method", "GET").upper()
-        path = scope.get("path", "")
         if is_public(method, path):
             # An autonomous device cannot use public owner setup/pairing routes
             # to acquire authority. Anonymous human bootstrap stays unchanged.
@@ -152,7 +162,13 @@ class AuthMiddleware:
                     device = await store.authenticate(db, bearer, kind='device')
                 if device is not None and 'assistant' in device.scopes and not allows_request(device.scopes, method, path):
                     return (403, 'scope_denied', 'This assistant device cannot administer authentication.', False)
+                if device is not None and 'browser_tab' in device.scopes and not allows_request(device.scopes, method, path):
+                    return (403, 'scope_denied', 'The browser extension cannot administer authentication.', False)
             return None
+
+        if from_extension and (_bearer(scope) is None or tenancy.principal_resolver() is not None):
+            # Never the owner's cookie and never loopback trust: only the extension's own token.
+            return (401, "auth_required", "Pair the browser extension first.", False)
 
         resolver = tenancy.principal_resolver()
         if resolver is not None:
@@ -182,6 +198,8 @@ class AuthMiddleware:
                     return (403, "csrf_failed", "Missing or wrong CSRF token. Reload the page.", False)
             needed = required_scope(method, path)
             if not allows_request(session.scopes, method, path):
+                if "browser_tab" in session.scopes:
+                    return (403, "scope_denied", "The browser extension can only hand over a tab.", False)
                 return (403, "scope_denied", f"This device needs the {needed} scope for that.", False)
             set_principal(scope, Principal(kind=session.kind, scopes=session.scopes,
                                            session_id=session.id, label=session.label))

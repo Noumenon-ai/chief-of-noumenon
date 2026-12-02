@@ -40,6 +40,7 @@ been tested live. See [connected apps](CONNECTED_APPS.md).
 | Planner claim/run lifecycle | Planner service and API tests | Real selected-engine task execution remains a separate gate | Open |
 | Docker computer tools | Scripted protocol/isolation tests | Codex CLI 0.164.0 Docker command confinement recorded in [engines](ENGINES.md#codex); focused macOS checks recorded in [computers](COMPUTERS.md) | Open on each shipped platform |
 | Structured Chromium | Boundary tests and opt-in real Chromium fixture suite | Codex provider/browser flow remains open | Open |
+| Handed browser tab ([extension](EXTENSION.md)) | Scope, route, gate and bridge tests; extension unit tests; a real-Chromium run of the unpacked extension against the real backend process with the fake Claude CLI | No real Claude or Codex turn with a handed tab; not run in an ordinary Chrome window | Not in the desktop app (server installs only) |
 | Antigravity | Synthetic install, OAuth, model, approval and resume tests; official macOS ARM64 runtime startup | OAuth URL startup only; complete account sign-in and prompt/approval/resume remain open | Open; Windows unsupported |
 | Install/update/recovery | Desktop launcher, updater and backend startup tests | Installer download/install, upgrade preservation and recovery require actual artifacts | Open |
 | Personal server | Server smoke, pairing and lease tests | Real Linux deployment, sign-in, update and backup/restore remain open | Open |

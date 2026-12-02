@@ -1,7 +1,7 @@
 """Every automatic tool decision passes through the durable approval gate."""
 from app.computers import policy as computers
 from app import composio_generic
-from app.services import composio_policy
+from app.services import browser_tab, composio_policy
 from app.team import policy as teams
 
 
@@ -16,6 +16,15 @@ def automatic(tool, mode, run, arguments):
         return "denied", "media_review_only"
     if getattr(run.ctx, "draft_only", False) and not tool.startswith(composio_policy.PREFIX):
         return "denied", "draft_only_run"
+    if tool.startswith(browser_tab.PREFIX):
+        # The owner's own browser tab (browser_tab_bridge.py). Reading is free; every click and
+        # keystroke is the person's own answer on its own card. No mode, rule or grant decides it.
+        name = tool.removeprefix(browser_tab.PREFIX)
+        if name in browser_tab.READS:
+            return 'allowed', 'handed_tab_read'
+        if name in browser_tab.INPUTS:
+            return ('denied', 'plan_mode') if mode == 'plan' else None
+        return 'denied', 'unknown_tab_tool'
     if tool.startswith('mcp__memory__'):
         # Read-only search of the agent's own history (memory_bridge.py).
         return ('allowed', 'memory_read') if tool in ('mcp__memory__session_search', 'mcp__memory__session_read') else ('denied', 'unknown_memory_tool')

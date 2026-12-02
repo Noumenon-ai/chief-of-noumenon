@@ -92,6 +92,9 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         ({"GET"}, "/providers"),
         ({"GET"}, "/local/status"),
         ({"GET"}, "/local/sandbox"),
+        # The handed browser tab (docs/EXTENSION.md): see it and take it back. Taking back only removes access.
+        ({"GET"}, "/browser-tab/handoffs"),
+        ({"POST"}, "/browser-tab/handoffs/[0-9a-f]{32}/end"),
     )
 )
 
@@ -194,7 +197,41 @@ ASSISTANT_ROUTES = tuple(
 )
 
 
+# The Chrome extension's credential (docs/EXTENSION.md): the tab hand-off and nothing else. It cannot
+# chat, read conversations, answer approvals or reach settings. Signing itself out is how it disconnects.
+_HANDOFF = "[0-9a-f]{32}"
+BROWSER_TAB_ROUTES = tuple(
+    (frozenset(methods), re.compile(f"^{API}{path}$"))
+    for methods, path in (
+        ({"GET"}, "/browser-tab/extension/bots"),
+        ({"GET"}, "/browser-tab/extension/state"),
+        ({"POST"}, "/browser-tab/extension/handoffs"),
+        ({"GET"}, f"/browser-tab/extension/handoffs/{_HANDOFF}/next"),
+        ({"POST"}, f"/browser-tab/extension/handoffs/{_HANDOFF}/results"),
+        ({"POST"}, f"/browser-tab/extension/handoffs/{_HANDOFF}/end"),
+    )
+)
+# What a request carrying a chrome-extension Origin may reach at all, whatever credential it shows.
+EXTENSION_ORIGIN_ROUTES = BROWSER_TAB_ROUTES + tuple(
+    (frozenset({"POST"}), re.compile(f"^{API}{path}$")) for path in ("/auth/pair", "/auth/logout")
+)
+
+
+def extension_origin_allowed(method: str, path: str) -> bool:
+    return _matches(EXTENSION_ORIGIN_ROUTES, method, path)
+
+
+def is_browser_tab_route(method: str, path: str) -> bool:
+    return _matches(BROWSER_TAB_ROUTES, method, path)
+
+
 def allows_request(scopes, method, path):
+    if 'browser_tab' in scopes:
+        # Restrict even an accidentally mixed token, as for `assistant` below.
+        return _matches(BROWSER_TAB_ROUTES, method, path) or (method == "POST" and path == f"{API}/auth/logout")
+    if is_browser_tab_route(method, path):
+        # Only the extension's own credential drives a handed tab; an owner session uses /browser-tab/handoffs.
+        return False
     if 'assistant' in scopes:
         # Restrict even an accidentally mixed token. It cannot gain owner powers.
         return _matches(ASSISTANT_ROUTES, method, path)

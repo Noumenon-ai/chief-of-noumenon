@@ -13,7 +13,8 @@ from app.db.base import Base
 from app.db.types import BigIntPK, UTCDateTime
 
 SESSION_KINDS = ("browser", "device")
-SCOPES = ("admin", "chat", "files", "assistant", "manage")
+# `browser_tab` is the Chrome extension: the tab hand-off routes and nothing else (docs/EXTENSION.md).
+SCOPES = ("admin", "chat", "files", "assistant", "manage", "browser_tab")
 
 
 class OwnerAccount(Base):

@@ -6,6 +6,7 @@ import { useSession } from "@/components/AuthGate";
 import { useState } from "react";
 import Link from "next/link";
 import { canAlwaysAllow, isScreenInput } from "@/lib/approvals";
+import { tabActionKey } from "@/lib/handed-tab";
 import { isComputerTool } from "@/lib/computers";
 import { screenText } from "@/lib/screen-text";
 import { receiptLabel, relativeReceipt } from "@/lib/control-room";
@@ -331,6 +332,8 @@ export function ApprovalCard({
   const rememberable = session?.scopes.includes("admin") === true && (browserSite || canAlwaysAllow(item.tool, item.input));
   const screenInput = !browserSite && isScreenInput(item.tool);
   const handoff = item.approvalKind === "handoff";
+  // An action in the owner's own handed browser tab (docs/EXTENSION.md): its own words, never a saved rule.
+  const tabAction = tabActionKey(item.tool);
   const byRule = item.resolvedBy === "saved_rule";
   const savedRuleId = remembered?.ruleId ?? (byRule ? item.ruleId : null);
   const undone = savedRuleId != null && undoneRules.includes(savedRuleId);
@@ -341,11 +344,11 @@ export function ApprovalCard({
         pending ? "approval-waiting" : "approval-receipt border-line py-2.5 font-mono",
       )}
     >
-      {pending && <><p className="approval-eyebrow">{t("status.waiting")}</p><h3 dir="auto">{handoff ? `${botName} needs you to take over` : t("approval.wants", { name: botName, action: t(`approval.action.${action}`) })}</h3></>}
+      {pending && <><p className="approval-eyebrow">{t("status.waiting")}</p><h3 dir="auto">{handoff ? `${botName} needs you to take over` : t("approval.wants", { name: botName, action: tabAction ? t(tabAction) : t(`approval.action.${action}`) })}</h3></>}
       {pending ? (
         <p className="text-xs font-medium text-ink">
           {isComputerTool(item.tool) && <ComputerBadge />}
-          {handoff ? "Take control in the Computer panel, sign in by hand, then Continue. This expires after 10 minutes." : <>{isComputerTool(item.tool) ? (screenInput ? t("approval.computerRequest") : t("approval.isolatedRequest")) : null} {t("approval.waitUntilAllowed")}</>}
+          {handoff ? "Take control in the Computer panel, sign in by hand, then Continue. This expires after 10 minutes." : <>{isComputerTool(item.tool) ? (screenInput ? t("approval.computerRequest") : t("approval.isolatedRequest")) : null}{tabAction ? t("handedTab.approval.note") : null} {t("approval.waitUntilAllowed")}</>}
         </p>
       ) : (
         <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} title={open ? t("chat.approval.hide") : t("chat.approval.show")} className="flex w-full cursor-pointer items-center gap-2 text-left text-xs font-medium touch:min-h-9">

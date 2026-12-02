@@ -44,6 +44,9 @@ def scopes_for(scope: str) -> str:
     'manage' is chat and files plus creating and editing agents."""
     if scope == "assistant":
         return "assistant"
+    if scope == "browser_tab":
+        # The Chrome extension (docs/EXTENSION.md): never combined with another scope.
+        return "browser_tab"
     if scope == "admin":
         return "admin chat files"
     return {
@@ -281,6 +284,21 @@ async def create_pairing_code(db: AsyncSession, *, label: str, scope: str) -> tu
     await db.commit()
     await db.refresh(record)
     return code, record
+
+
+async def open_pairing_scopes(db: AsyncSession, raw_code: str) -> tuple[str, ...] | None:
+    """The scopes of a code that could be redeemed now, without consuming it or
+    counting a guess. The caller redeems it (or not) right after."""
+    hashed = credentials.digest(credentials.normalize_pairing_code(raw_code))
+    record = (await db.execute(select(PairingCode).where(
+        PairingCode.code_hash == hashed,
+        PairingCode.used_at.is_(None),
+        PairingCode.expires_at > utcnow(),
+        PairingCode.failed_attempts < MAX_PAIRING_FAILURES,
+    ))).scalar_one_or_none()
+    scopes = parse_scopes(record.scopes) if record is not None else None
+    await release_snapshot(db)
+    return scopes
 
 
 async def redeem_pairing_code(db: AsyncSession, raw_code: str) -> PairingCode | None:

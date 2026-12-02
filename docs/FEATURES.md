@@ -68,6 +68,15 @@ platform and release qualification limits.
   conversation permissions for exact site origins, live viewing, human sign-in,
   stop and profile clearing. Normal browser profiles are never used. See
   [browser tools](BROWSER.md#browser-on-this-computer).
+- **Hand over one browser tab.** A Chrome extension in `extension/` lets the
+  owner hand one tab of their everyday Chrome to a Claude or Codex bot. The bot
+  reads that tab freely; every click and keystroke waits for its own approval,
+  and no saved rule, mode or grant answers for the owner. It never reads or
+  fills password, one-time-code or card fields, and stops while a page shows a
+  password field. Take it back with one click; it also ends when the tab closes
+  or leaves the site. Tested in a real Chromium against the real backend with
+  the fake engine; a real Claude or Codex turn with a handed tab has not been
+  run. See [browser extension](EXTENSION.md).
 
 
 - **Engines.** The source includes Claude, Codex, generic ACP and

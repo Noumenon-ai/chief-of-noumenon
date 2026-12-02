@@ -197,6 +197,8 @@ class TurnContext:
     # (memory_bridge.py), when the engine can mount one.
     memory_launch: object | None = None
     workspace_launch: object | None = None
+    # The MCP server for a tab of the owner's own browser handed to this bot (browser_tab_bridge.py).
+    tab_launch: object | None = None
     # The MCP server giving the turn read access to connected apps (composio_bridge.py)
     # and the apps it was started for. Both None unless the agent was allowed some.
     composio_launch: object | None = None

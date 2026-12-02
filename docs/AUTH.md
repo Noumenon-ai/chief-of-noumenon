@@ -41,6 +41,12 @@ bearer header, so a token copied out of one cannot be replayed as the other.
   "Plan only", or move an agent to either), connected apps and the team lead role, with `403
   field_requires_admin`. A duplicate made by such a device gets its own folder and "Ask first" in place
   of "Accept edits". Import, export, notes, skills, computers and team routes stay admin-only.
+- `browser_tab`: the Chrome extension ([EXTENSION.md](EXTENSION.md)), chosen when the pairing code is
+  made (**Browser extension**; `--scope browser_tab` on the CLI). It is never combined with another
+  scope. It reaches the hand-off routes under `/browser-tab/extension/` and `POST /auth/logout`, and
+  nothing else: not `GET /auth/session`, not chat, not approvals. No other scope, and no desktop or
+  loopback principal, reaches those routes. A request carrying it is refused everywhere else with
+  `403 scope_denied`, even if the token were ever stored with a broader scope beside it.
 
 ## The owner
 
@@ -141,6 +147,15 @@ Revoking the current browser signs it out.
 - An `Origin` header, when present, must be one of `FRONTEND_ORIGINS` or the
   server's own origin, and its host must also be trusted; otherwise `403
   untrusted_origin`.
+- The one exception is a `chrome-extension://<id>` Origin, for the
+  [browser extension](EXTENSION.md). It is accepted on `POST /auth/pair`,
+  `POST /auth/logout` and the `/browser-tab/extension/` routes, and refused
+  with `403 untrusted_origin` everywhere else. On the hand-off routes it must
+  come with the extension's own bearer token: a cookie or loopback trust is
+  refused with `401 auth_required`. From that Origin, `POST /auth/pair`
+  redeems only a `browser_tab` code, and a `browser_tab` code is never
+  redeemed as a cookie session (`403 pairing_scope_mismatch`; the code is not
+  spent).
 
 ## Loopback trust
 
@@ -243,6 +258,8 @@ All under `/api/v1`.
 | `GET /auth/devices` | admin | list sessions and devices |
 | `DELETE /auth/devices/{id}` | admin | revoke |
 | `PUT`/`DELETE /auth/identity` | admin | set or clear the web identity |
+| `GET /browser-tab/extension/bots`, `GET …/state`, `POST …/handoffs`, `GET …/handoffs/{id}/next`, `POST …/handoffs/{id}/results`, `POST …/handoffs/{id}/end` | browser_tab only | the Chrome extension: register, carry commands and end a tab hand-off |
+| `GET /browser-tab/handoffs`, `POST /browser-tab/handoffs/{id}/end` | chat | see what is handed over and take it back |
 | `GET`, `PUT`, `DELETE /integrations/composio…` | admin | the owner's Composio key, and connecting, listing and disconnecting apps |
 
 Also public, with their own credential: `POST /permissions/check/…` (Boat's

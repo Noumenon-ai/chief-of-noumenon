@@ -38,6 +38,7 @@ export function decisionText(entry: DecisionEntry): string {
       if (entry.source === "screen_turn_grant") return `${what} ran with your screen permission for this turn`;
       if (entry.source === "computer_screen_read") return `${what} ran without asking: reading the computer screen`;
       if (entry.source === "computer_browser_read") return `${what} ran without asking: reading the bot's browser`;
+      if (entry.source === "handed_tab_read") return `${what} ran without asking: reading the browser tab you handed over`;
       if (entry.source === "computer_read") return `${what} ran without asking: reading inside the bot's computer`;
       if (entry.source === "accept_edits") return `${what} ran without asking: edits are accepted for this bot`;
       return `${what} ran without asking: a saved rule allowed it`;
