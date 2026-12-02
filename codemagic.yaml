@@ -25,7 +25,16 @@ workflows:
           node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync("app.json","utf8"));c.expo.ios.buildNumber=process.env.IOS_BUILD_NUMBER;fs.writeFileSync("app.json",JSON.stringify(c,null,2)+"\n")'
           CI=1 EXPO_NO_TELEMETRY=1 npx expo prebuild --platform ios --no-install
           cd ios
-          pod install
+          # The React Native and Hermes archives are large. Fetch them from Maven Central (a base address
+          # React Native supports through ENTERPRISE_REPOSITORY) and let curl retry and resume, because a
+          # single dropped download otherwise fails the whole build.
+          export ENTERPRISE_REPOSITORY="https://repo1.maven.org/maven2"
+          printf '%s\n' 'http1.1' 'retry = 5' 'retry-delay = 5' 'retry-all-errors' 'connect-timeout = 30' > "$HOME/.curlrc"
+          for attempt in 1 2 3; do
+            if pod install; then break; fi
+            if [ "$attempt" = 3 ]; then echo "pod install failed three times"; exit 1; fi
+            echo "pod install failed (attempt $attempt); trying again"; sleep 20
+          done
       - name: Install signing identity and profile
         script: |
           set -euo pipefail
