@@ -202,7 +202,7 @@ try {
       else if (path === "/notifications/unread-count") body = { unread };
       else if (path === "/notifications/preferences") body = { desktop_enabled: false };
       else if (path === "/notifications") body = unread ? [{ id: 1, kind: notificationKind, title: notificationKind === "needs_input" ? "Computer needs your input" : "Daily review finished", body: notificationKind === "needs_input" ? "Please sign in by hand, then continue." : "Review bot finished the daily review.", thread_id: 1, read_at: null, created_at: timestamp }] : [];
-      else if (/\/skills$|\/rooms$|\/notifications$/.test(path)) body = [];
+      else if (/\/skills\/catalog\/starters$|\/skills$|\/rooms$|\/notifications$/.test(path)) body = [];
       else body = {};
       return route.fulfill({ headers, contentType: "application/json", body: JSON.stringify(body) });
     });

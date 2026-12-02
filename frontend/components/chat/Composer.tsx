@@ -2,6 +2,7 @@
 
 import { ArrowUp, Paperclip, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { focusIdea, shouldFocusMessage } from "@/lib/first-ten-minutes";
 import { cn } from "@/lib/cn";
 import { isLongPaste, isSendKey, livePastes, removePaste } from "@/lib/composer";
 import { loadDraft, saveDraft } from "@/lib/drafts";
@@ -146,9 +147,22 @@ export function Composer({
 
   useEffect(() => {
     if (!focusRequested) return;
-    box.current?.focus();
+    if (box.current) focusIdea(box.current);
     onFocused?.();
   }, [focusRequested, onFocused]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const active = document.activeElement;
+      const field = active instanceof HTMLElement && (active.isContentEditable || !!active.closest('input, textarea, select, [role="textbox"], [contenteditable]:not([contenteditable="false"])'));
+      if (!shouldFocusMessage(event, field, !!document.querySelector('[role="dialog"], [role="menu"], dialog[open]'))) return;
+      if (!box.current || box.current.disabled || box.current.readOnly) return;
+      event.preventDefault();
+      box.current.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
   // Placeholder changes and narrower panels can wrap onto another line too.
   useEffect(() => {
@@ -342,11 +356,12 @@ export function Composer({
                     return;
                   }
                 }
-                if (e.key === "Escape" && (slashOpen || pickerOpen)) {
+                if (e.key === "Escape" && (slashOpen || pickerOpen || appPickerOpen)) {
                   e.preventDefault();
                   e.stopPropagation();
                   dismissMenu();
                   setPickerOpen(false);
+                  setAppPickerOpen(false);
                   return;
                 }
                 if (isSendKey({ key: e.key, shiftKey: e.shiftKey, isComposing: e.nativeEvent.isComposing, keyCode: e.nativeEvent.keyCode })) {

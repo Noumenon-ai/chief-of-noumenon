@@ -82,3 +82,7 @@ export function setLanguageChoice(choice: LanguageChoice): void {
     notify();
   }
 }
+
+export function useLocale(): Locale {
+  return useSyncExternalStore(subscribe, currentLocale, (): Locale => "en");
+}

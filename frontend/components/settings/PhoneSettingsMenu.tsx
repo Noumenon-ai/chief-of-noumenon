@@ -11,6 +11,7 @@ const links = [
   ["Time zone", "/settings/day/#setting-day"], ["Bot computers", "/chat/?panel=computer"],
   ["Devices", "/settings/account/#setting-account-devices"], ["Notifications", "/settings/notifications/"],
   ["Appearance", "/settings/#setting-general-appearance"], ["Language", "/settings/#setting-general-language"],
+  ["Cheat sheet", "/settings/cheat-sheet/"],
   ["Help", "/onboarding/"], ["Privacy", "/settings/account/#setting-account-history"],
 ] as const;
 export function PhoneSettingsMenu() {

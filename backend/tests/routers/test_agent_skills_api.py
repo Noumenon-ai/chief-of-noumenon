@@ -65,6 +65,8 @@ async def put(api, agent, name, **body):
 
 
 ROUTES = [
+    ("GET", "/api/v1/agents/1/skills/catalog/starters", None),
+    ("POST", "/api/v1/agents/1/skills/catalog/starters/summarize", None),
     ("GET", "/api/v1/agents/1/skills", None),
     ("GET", "/api/v1/agents/1/skills/x", None),
     ("PUT", "/api/v1/agents/1/skills/x", {"description": "d", "body": "b"}),
@@ -296,3 +298,51 @@ ROUTES.extend([
     ("POST", "/api/v1/agents/1/skills/learn/x", {"thread_id": 1, "turn_id": 1, "description": "d", "body": "b", "reviewed": True}),
     ("POST", "/api/v1/agents/1/skills/x/undo", {"revision": "a" * 64}),
 ])
+
+
+@pytest.mark.parametrize("language", ["en", "he"])
+async def test_starters_validate_save_enabled_and_never_overwrite(api, language):
+    from app.services import agent_skills as skills
+    agent = await make(api)
+    catalog = (await api.get(url(agent, "catalog/starters"), params={"language": language})).json()
+    assert len(catalog) == 8 and len({s["name"] for s in catalog}) == 8
+    assert (await api.get(url(agent))).json() == []
+    for entry in catalog:
+        skills.check_name(entry["name"])
+        assert entry["added"] is False
+        preview = skills.preview(skills.render(skills.Skill(name=entry["name"], description=entry["description"], body=entry["body"])))
+        assert preview["warnings"] == []
+        response = await api.post(url(agent, "catalog/starters/" + entry["name"]), params={"language": language})
+        assert response.status_code == 201, response.text
+        saved = response.json()
+        assert saved["enabled"] is True and saved["source"] == "starter:" + entry["name"]
+        assert saved["body"] == entry["body"] and saved["description"] == entry["description"]
+        assert saved["warnings"] == [] and saved["redacted"] == 0
+        await put(api, agent, entry["name"], body="Owner's changes", enabled=False)
+        duplicate = await api.post(url(agent, "catalog/starters/" + entry["name"]))
+        assert duplicate.status_code == 409 and code_of(duplicate) == "skill_exists"
+        unchanged = (await api.get(url(agent, entry["name"]))).json()
+        assert unchanged["body"] == "Owner's changes" and unchanged["enabled"] is False
+    assert all(entry["added"] for entry in (await api.get(url(agent, "catalog/starters"))).json())
+
+
+async def test_starters_limit_unknown_injection_and_fallback(api):
+    agent = await make(api)
+    english = (await api.get(url(agent, "catalog/starters"))).json()
+    assert (await api.get(url(agent, "catalog/starters"), params={"language": "fr"})).json() == english
+    unknown = await api.post(url(agent, "catalog/starters/unknown"))
+    assert unknown.status_code == 404 and code_of(unknown) == "starter_not_found"
+    injected = await api.post(url(agent, "catalog/starters/%3Cscript%3Ealert(1)%3Cscript%3E"))
+    assert injected.status_code == 422 and code_of(injected) == "invalid_skill_name"
+    for i in range(30):
+        assert (await put(api, agent, f"existing-{i}")).status_code == 200
+    full = await api.post(url(agent, "catalog/starters/summarize"))
+    assert full.status_code == 422 and code_of(full) == "too_many_skills"
+    assert len((await api.get(url(agent))).json()) == 30
+
+
+async def test_starter_catalog_does_not_shadow_a_saved_skill_name(api):
+    agent = await make(api)
+    await put(api, agent, "starters", body="Owner instructions")
+    assert (await api.get(url(agent, "starters"))).json()["body"] == "Owner instructions"
+    assert len((await api.get(url(agent, "catalog/starters"))).json()) == 8

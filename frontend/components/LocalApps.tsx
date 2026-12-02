@@ -1,4 +1,5 @@
 "use client";
+import { ConnectionSafety } from "./ConnectionSafety";
 import { useT as useUiText } from "@/lib/use-i18n";
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -133,6 +134,7 @@ export function LocalApps({ onlyProvider, onConnected, onCancel, reconnectAccoun
         }
       }); }}>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+        <ConnectionSafety />
         {oauthWaiting && <p role="status">{t("Finish signing in in the new tab. This card will update when you return.")}</p>}
         {!isGoogle(selected.service) && <p className="text-sm text-muted">{t(appDescription(selected))}</p>}
         {!isGoogle(selected.service) && selected.authConfigs?.find(c => c.type === authType)?.setup_guide?.instructions?.map((step, index) => <p key={index} className="text-sm text-muted">{step}</p>)}

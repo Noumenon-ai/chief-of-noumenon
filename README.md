@@ -33,6 +33,15 @@ Installation downloads dependencies and keeps the website and API together.
 For engine requirements, service management and backups, see
 [self-hosting](docs/SELF-HOSTING.md) and [setup](docs/SETUP.md).
 
+## First steps
+
+- Preview and add eight [starter skills](docs/SKILLS.md); pick a skill when sending a message.
+- Try the Ideas shelf in an empty bot chat: it fills an editable prompt and never sends it.
+- Read the [connection safety card](docs/CONNECTED_APPS.md#before-you-connect); reopen it from Apps → Staying safe.
+- Open Settings → Cheat sheet for keyboard shortcuts, a four-part request guide and useful habits.
+
+These guides and starter texts are available in English and Hebrew.
+
 ## What works, and what needs proof
 
 Bots have named workspaces, conversations, memory and selected skills. They can

@@ -10,6 +10,23 @@ A skill is a saved set of instructions for one agent, such as "how I want the we
 - Text only. Nothing in a skill is run, and files next to `SKILL.md` are never read. A link (symlink) in the skills folder is refused.
 - Anything that looks like a secret is replaced when a skill is saved and again when it is read.
 
+## Starter skills
+
+The Skills panel includes eight bundled starters: `summarize`, `editor`, `explain`,
+`step-by-step`, `pressure-test`, `humanize`, `extra-helpful` and `skill-maker`.
+Preview reads the catalog without saving anything. Add is an explicit owner choice
+and saves an enabled copy through the normal validators, with `starter:<name>`
+provenance. Choose it for a message to use it; enabling it never starts it.
+The catalog is read-only and local, with English and Hebrew titles, descriptions
+and instructions. Other interface languages fall back to English. Saved copies
+can be edited like other skills and do not change when the interface language changes.
+
+`GET /agents/{id}/skills/catalog/starters?language=he` lists the catalog and whether each
+name is already present. `POST /agents/{id}/skills/catalog/starters/{name}?language=he`
+adds a copy. Both routes require the same local access as other skill routes and
+use their error shape. Addition never overwrites an existing name, even across
+tabs, and the 30-skill limit still applies. These instructions grant no approvals.
+
 ## Using a skill
 
 In an agent chat, type `/` at the start of an otherwise empty message to list

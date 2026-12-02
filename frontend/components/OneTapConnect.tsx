@@ -1,4 +1,5 @@
 "use client";
+import { ConnectionSafety } from "./ConnectionSafety";
 import { useEffect, useRef, useState } from "react";
 import { api, request, type Agent } from "@/lib/api";
 import { reservePage, type ComposioLink, type ComposioAccount } from "@/lib/connected-apps";
@@ -17,6 +18,7 @@ export function OneTapConnect({ provider, disabled, onConnected, agentId, label,
   provider: string; disabled?: boolean; onConnected?: (account: ConnectedAccount) => void; agentId?: number; label?: string;
 }) {
   const t = useT(), { session } = useSession();
+  const [safetyStarted, setSafetyStarted] = useState(false);
   const [panel, setPanel] = useState<"setup" | "local" | null>(null);
   const [reason, setReason] = useState<string | null>(null), [key, setKey] = useState("");
   const [busy, setBusy] = useState(false), [error, setError] = useState(false);
@@ -48,6 +50,7 @@ export function OneTapConnect({ provider, disabled, onConnected, agentId, label,
 
   async function start(saveKey = false) {
     if (working.current) return;
+    setSafetyStarted(true);
     if (reconnectAccountId && integration === "connector") { setPanel("local"); return; }
     working.current = true; setBusy(true); setError(false);
     const page = reservePage(window.openDots, (url, target) => window.open(url, target));
@@ -81,6 +84,7 @@ export function OneTapConnect({ provider, disabled, onConnected, agentId, label,
     finally { setBusy(false); working.current = false; }
   }
   return <div className="min-w-0 space-y-2 text-sm">
+    {safetyStarted && panel === null && <ConnectionSafety />}
     {account ? <p role="status">{t("Connected")} · {account.connectionName}</p> : <Button className="min-h-11" variant="primary" disabled={disabled || busy || !!waiting || !admin} onClick={() => void start()}>{busy ? t("Opening…") : label ?? t("Connect")}</Button>}
     {account && agentId && !granted && <Button className="min-h-11" disabled={busy || !admin} onClick={() => void grant()}>{t("oneTap.grantBot", { id: agentId })}</Button>}
     {granted && <p role="status">{t("Access saved. Start a new turn to use newly granted accounts.")}</p>}
@@ -90,6 +94,7 @@ export function OneTapConnect({ provider, disabled, onConnected, agentId, label,
     {!admin && <p>{t("Open this card in your owner browser.")}</p>}
     <Dialog open={panel !== null} onOpenChange={open => { if (!open) { setPanel(null); setKey(""); } }} title={t(panel === "setup" ? "oneTap.setup" : "oneTap.advanced")}>
       <div className="min-w-0 space-y-3 [overflow-wrap:anywhere] [&_button]:min-h-11 [&_button]:min-w-11">
+        {panel === "setup" && <ConnectionSafety />}
         {panel === "setup" ? <form className="space-y-3" onSubmit={e => { e.preventDefault(); void start(true); }}>
           <p>{t("oneTap.intro")}<br />{t("oneTap.keyHelp")}</p>
           <a className="inline-flex min-h-11 items-center underline" href="https://platform.composio.dev/" target="_blank" rel="noreferrer">{t("oneTap.create")}</a>

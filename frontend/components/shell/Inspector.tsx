@@ -2,7 +2,7 @@
 
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { useT } from "@/lib/use-i18n";
 
 const CLOSE = "inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-field text-muted hover:bg-hover hover:text-ink touch:size-11";
@@ -28,6 +28,17 @@ export function Inspector({
   const t = useT();
   const opener = useRef<HTMLElement | null>(null);
 
+  useEffect(() => {
+    if (!inline) return;
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector('[role="dialog"], [role="menu"], dialog[open]')) return;
+      event.preventDefault();
+      onClose();
+    };
+    document.addEventListener("keydown", escape);
+    return () => document.removeEventListener("keydown", escape);
+  }, [inline, onClose]);
+
   const header = (
     <header className="flex shrink-0 items-center gap-2 border-b border-line px-4 pb-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
       <div className="min-w-0 flex-1">
@@ -52,7 +63,6 @@ export function Inspector({
     return (
       <aside
         aria-label={title}
-        onKeyDown={(event) => { if (event.key === "Escape") onClose(); }}
         className="flex w-[26rem] shrink-0 flex-col border-l border-line bg-surface"
       >
         {header}

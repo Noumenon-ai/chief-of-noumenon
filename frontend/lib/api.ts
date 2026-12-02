@@ -1,6 +1,6 @@
 import { validResponse } from "./response-shapes.ts";
 import { screenText } from "./screen-text.ts";
-import type { SkillDoc, SkillPreview, SkillSave, SkillSummary, SkillLearnPreview, SkillLearnSource } from "./skills";
+import type { StarterSkill, SkillDoc, SkillPreview, SkillSave, SkillSummary, SkillLearnPreview, SkillLearnSource } from "./skills";
 import type { TemplateCatalog, TemplateSkill } from "./templates";
 import type { ComposioAccount, ComposioApp, ComposioLink } from "./connected-apps";
 import type { MarketplaceCatalog, MarketplaceConnection, MarketplaceSection, MarketplaceTool } from "./marketplace";
@@ -1424,6 +1424,8 @@ export const api = {
     request<{ removed: boolean }>(`/computers/${computerId}`, { method: "DELETE" }),
 
   // An agent's saved skills (docs/SKILLS.md). Preview reads a pasted SKILL.md and saves nothing.
+  listStarterSkills: (agentId: number, language: string) => request<StarterSkill[]>(`/agents/${agentId}/skills/catalog/starters?language=${encodeURIComponent(language)}`),
+  addStarterSkill: (agentId: number, name: string, language: string) => request<SkillDoc>(`/agents/${agentId}/skills/catalog/starters/${encodeURIComponent(name)}?language=${encodeURIComponent(language)}`, { method: "POST" }),
   listSkills: (agentId: number) => request<SkillSummary[]>(`/agents/${agentId}/skills`),
   getSkill: (agentId: number, name: string) =>
     request<SkillDoc>(`/agents/${agentId}/skills/${encodeURIComponent(name)}`),

@@ -1,4 +1,5 @@
 "use client";
+import { IdeasShelf } from "./IdeasShelf";
 
 import { DateDivider } from "./items";
 
@@ -235,6 +236,7 @@ export function Conversation({
               {agent && onStarter && <div className="chat-starters">
                 {starters.map(({ key, params }) => <button key={key} onClick={() => onStarter(t(key, params))}>{t(key, params)}</button>)}
               </div>}
+              {agent && onStarter && <IdeasShelf messageCount={transcript.items.length} typing={transcript.typing !== null} loading={!!loading} onChoose={onStarter} />}
               {emptyHint && <p className="max-w-md text-sm text-muted">{emptyHint}</p>}
               {emptyAction && <Button variant="primary" onClick={emptyAction.onClick}>{emptyAction.label}</Button>}
               <p className="max-w-md text-xs text-faint">

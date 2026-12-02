@@ -6,7 +6,8 @@ import { useT as useUiText } from "@/lib/use-i18n";
 // picks it for a message (the Composer's skill picker); nothing here sends or runs anything.
 import { useCallback, useEffect, useState } from "react";
 import { api, type Agent } from "@/lib/api";
-import { useT } from "@/lib/use-i18n";
+import { Dialog } from "@/components/ui/Dialog";
+import { useLocale, useT } from "@/lib/use-i18n";
 import {
   isSkillName,
   skillErrorText,
@@ -15,6 +16,7 @@ import {
   sourceLabel,
   SKILL_NAME_MAX,
   type SkillSource,
+  type StarterSkill,
   type SkillSummary,
   type SkillLearnSource,
 } from "@/lib/skills";
@@ -56,6 +58,9 @@ export function SkillsPanel({
   const tx = useUiText();
   const t = useT();
   const agentId = agent.id;
+  const locale = useLocale();
+  const [starters, setStarters] = useState<StarterSkill[]>([]);
+  const [starterPreview, setStarterPreview] = useState<StarterSkill | null>(null);
   const [skills, setSkills] = useState<SkillSummary[] | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [reviewed, setReviewed] = useState(false);
@@ -67,13 +72,15 @@ export function SkillsPanel({
 
   const load = useCallback(async () => {
     try {
-      setSkills(await api.listSkills(agentId));
+      const [saved, bundled] = await Promise.all([api.listSkills(agentId), api.listStarterSkills(agentId, locale)]);
+      setSkills(saved);
+      setStarters(bundled);
       setError(null);
     } catch (err) {
       setSkills([]);
       setError(skillErrorText(err));
     }
-  }, [agentId]);
+  }, [agentId, locale]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -109,6 +116,22 @@ export function SkillsPanel({
     } finally {
       setBusy(false);
     }
+  };
+
+  const addStarter = async (starter: StarterSkill) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await api.addStarterSkill(agentId, starter.name, locale);
+      setStarterPreview(null);
+      await load();
+      onChanged?.();
+    } catch (err) {
+      if ((err as { code?: string }).code === "skill_exists") {
+        await load();
+      }
+      setError(skillErrorText(err));
+    } finally { setBusy(false); }
   };
 
   const startNew = () => {
@@ -224,6 +247,27 @@ export function SkillsPanel({
       )}
       {error && <p role="alert" className="text-xs text-danger">{error}</p>}
 
+      <section aria-label={t("first.starters")} className="space-y-2">
+        <h4 className="text-sm font-semibold">{t("first.starters")}</h4>
+        <ul className="space-y-2">
+          {starters.map(starter => <li key={starter.name} className="rounded-md border border-line p-2">
+            <p className="text-sm font-medium">{starter.title} <span className="font-mono text-xs text-muted">/{starter.name}</span></p>
+            <p className="break-words text-xs text-muted">{starter.description}</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" className={`${SMALL} min-h-11`} onClick={() => setStarterPreview(starter)}>{t("first.preview")}</button>
+              <button type="button" className={`${SMALL} min-h-11`} disabled={busy || starter.added} onClick={() => void addStarter(starter)}>{t(starter.added ? "first.added" : "first.add")}</button>
+            </div>
+          </li>)}
+        </ul>
+        <Dialog open={starterPreview !== null} onOpenChange={open => { if (!open) setStarterPreview(null); }} title={starterPreview?.title ?? t("first.preview")}>
+          {starterPreview && <div className="space-y-3">
+            <p className="text-sm text-muted">{starterPreview.description}</p>
+            <p className="whitespace-pre-wrap break-words text-sm">{starterPreview.body}</p>
+            <button type="button" className={`${PRIMARY} min-h-11`} disabled={busy || starterPreview.added} onClick={() => void addStarter(starterPreview)}>{t(starterPreview.added ? "first.added" : "first.add")}</button>
+          </div>}
+        </Dialog>
+      </section>
+
       {importing && (
         <div className="space-y-2 rounded-md border border-line p-3">
           <label className="block text-xs text-muted" htmlFor="skill-import">{tx("Paste the contents of a SKILL.md file")}</label>
@@ -245,7 +289,7 @@ export function SkillsPanel({
       {draft && (
         <div className="space-y-2 rounded-md border border-line p-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            <span>{draft.existing === null ? tx("New skill") : tx("Editing")} · {sourceLabel(draft.source)}</span>
+            <span>{draft.existing === null ? tx("New skill") : tx("Editing")} · {tx(sourceLabel(draft.source))}</span>
             <span>{draft.enabled ? tx("On") : tx("Off")}</span>
           </div>
           {draft.warnings.length > 0 && (
@@ -322,7 +366,7 @@ export function SkillsPanel({
                   <span className="min-w-0">
                     <span className="block break-words font-mono text-xs text-ink">/{skill.name}</span>
                     <span className="block break-words text-xs text-muted">{skill.description}</span>
-                    <span className="block text-xs text-faint">{sourceLabel(skill.source)} · {skill.enabled ? "on" : "off"}</span>
+                    <span className="block text-xs text-faint">{tx(sourceLabel(skill.source))} · {skill.enabled ? "on" : "off"}</span>
                   </span>
                 </label>
                 <div className="flex shrink-0 gap-2">

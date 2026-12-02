@@ -1,3 +1,4 @@
+import { firstMessages, firstHebrew } from "./locales/first-ten-minutes.ts";
 import { oneTapMessages } from "./locales/one-tap.ts";
 import { roleMessages } from "./locales/roles.ts";
 import { attentionMessages } from "./locales/attention.ts";
@@ -28,6 +29,7 @@ import { jobMessages } from "./locales/jobs.ts";
 import { botSetupMessages } from "./locales/bot-setup.ts";
 
 export const en = {
+  ...firstMessages,
   ...oneTapMessages,
   ...roleMessages,
   ...botSetupMessages,
@@ -657,7 +659,7 @@ export const en = {
 
 // Locale catalogs provide translated shared interface copy; any missing entry uses English.
 export type MessageKey = Exclude<keyof typeof en,
-  `oneTap.${string}` | `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
+  "settings.nav.cheat-sheet" | "settings.summary.cheat-sheet" | `first.${string}` | "Cheat sheet" | "Shortcuts and habits for working with your bots." | `oneTap.${string}` | `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
   | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing"
   | "voice.recording" | "voice.language" | "voice.auto" | "voice.record" | "voice.stop" | "voice.opening" | "voice.transcribing"
   | "phone.account" | "phone.noPhone" | "phone.sameAccount" | "phone.counts"
@@ -1323,6 +1325,7 @@ for (const locale of LOCALES) {
 }
 
 Object.assign(writableCatalogs.en, upstreamEnglish);
+Object.assign(writableCatalogs.he, firstHebrew);
 Object.assign(writableCatalogs.he, auditHebrew);
 
 function isLocale(value: string): value is Locale {

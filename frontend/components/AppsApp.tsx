@@ -4,6 +4,7 @@ import { useT as useUiText } from "@/lib/use-i18n";
 import Link from "next/link";
 import { appColor, appDescription } from "@/lib/local-apps-catalog";
 import { OneTapConnect } from "@/components/OneTapConnect";
+import { ConnectionSafety } from "./ConnectionSafety";
 import { LocalApps } from "@/components/LocalApps";
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { api, type ComposioStatus } from "@/lib/api";
@@ -49,6 +50,7 @@ const currentSearch = () => window.location.search;
 const emptySearch = () => "";
 
 export function AppsApp() {
+  const [safetyOpen, setSafetyOpen] = useState(false);
   const tx = useUiText();
   const search = useSyncExternalStore(subscribeLocation, currentSearch, emptySearch);
   const params = new URLSearchParams(search);
@@ -61,6 +63,8 @@ export function AppsApp() {
     <main className="mx-auto max-w-3xl space-y-6 px-5 py-8">
       <p className="text-sm text-muted">{tx("oneTap.privacy")}</p>
       {returned && <p role="status">{tx("oneTap.return")}</p>}
+      <button type="button" className="min-h-11 text-sm text-muted underline" onClick={() => setSafetyOpen(true)}>{tx("first.safeLink")}</button>
+      {safetyOpen && <ConnectionSafety reopen onDismiss={() => setSafetyOpen(false)} />}
       <AppsBrowser key={provider} onlyProvider={provider} agentId={agentId} />
       <details><summary className="min-h-11 cursor-pointer py-3 text-sm">{tx("oneTap.advanced")}</summary><LocalApps /></details>
     </main>
@@ -254,7 +258,8 @@ export function AppsBrowser({ onlyProvider, onConnected, agentId }: { agentId?: 
     {!status && !error && <SkeletonList rows={3} />}
 
     {!configured && !replacing && <Button className="min-h-11" onClick={() => setReplacing(true)}>{tx("oneTap.setup")}</Button>}
-    {showKeyForm && <section aria-labelledby="composio-key-title" className="rounded-lg border border-line p-5">
+    {showKeyForm && <section aria-labelledby="composio-key-title" className="space-y-3 rounded-lg border border-line p-5">
+      <ConnectionSafety />
       <form onSubmit={saveKey} className="space-y-2">
         {!configured && <><p>{tx("oneTap.intro")}<br />{tx("oneTap.keyHelp")}</p><a className="inline-flex min-h-11 items-center underline" href="https://platform.composio.dev/" target="_blank" rel="noreferrer">{tx("oneTap.create")}</a><p>{tx("oneTap.copy")}</p></>}
         <h3 id="composio-key-title" className="font-semibold">{configured ? tx("New Composio project key") : tx("Connect your Composio account")}</h3>

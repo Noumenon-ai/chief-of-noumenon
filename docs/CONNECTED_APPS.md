@@ -1,5 +1,17 @@
 # Connected apps
 
+## Before you connect
+
+The first connection flow on a device shows a plain safety card alongside the
+one-tap controls or above the local connection fields. It suggests starting with
+one app, explains reads and approvals, asks owners to inspect requests, keeps
+passwords, card numbers and one-time codes out of chat, and reminds owners to
+disconnect unused apps. **Got it** remembers dismissal in guarded browser storage;
+when storage is unavailable, it still dismisses for the current page session.
+The **Staying safe** link on Apps reopens it. The card is informational: it never
+blocks a connection, changes access or substitutes for an approval. English and
+Hebrew follow the interface language.
+
 ## One-tap connections
 
 Connect uses Composio's hosted sign-in when your saved project key and the app's

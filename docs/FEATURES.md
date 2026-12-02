@@ -7,6 +7,21 @@ the [README](../README.md) for install options and the [roadmap](ROADMAP.md)
 for remaining work and the [capability matrix](CAPABILITIES.md) for engine,
 platform and release qualification limits.
 
+## First ten minutes
+
+- **Starter skills.** Preview and add eight bundled English or Hebrew skills.
+  Added copies start enabled, keep their provenance, and only apply when chosen
+  for a message. Existing names are never replaced. See [skills](SKILLS.md).
+- **Ideas in an empty chat.** Eight translated prompts fill the message box,
+  focus it and select the first bracket to replace. They never send, and disappear
+  after the first message.
+- **Connection safety.** A short informational card accompanies the first app
+  connection on a device. Got it is remembered locally; Apps has a Staying safe
+  link to reopen it. Connecting never waits for dismissal.
+- **Cheat sheet.** Settings links to real keyboard shortcuts, a four-part request
+  guide and six useful habits, in English and Hebrew. `/` focuses the message box
+  outside fields and dialogs; Escape closes panels, dialogs and pickers.
+
 ## Agent workspace
 
 - **Describe and test a bot.** Add bot offers description, templates and the

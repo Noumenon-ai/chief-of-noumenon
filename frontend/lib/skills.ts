@@ -100,7 +100,7 @@ export function toggleSkill(chosen: readonly string[], name: string): string[] {
 }
 
 export function sourceLabel(source: SkillSource): string {
-  return source === "imported" ? "Imported" : (source === "learned" || source.startsWith("learned:")) ? "Learned from a run" : "Written here";
+  return source.startsWith("starter:") ? "first.starters" : source === "imported" ? "Imported" : (source === "learned" || source.startsWith("learned:")) ? "Learned from a run" : "Written here";
 }
 
 // The skills the backend recorded as used on a turn (`skill.used` event data).
@@ -123,3 +123,5 @@ export function learnableTurn(items: readonly { kind: string; turnId?: number | 
   const end = items.find((item) => item.kind === "turn_end" && item.turnId === user.turnId);
   return end?.status === "completed" ? user.turnId : null;
 }
+
+export type StarterSkill = { name: string; title: string; description: string; body: string; added: boolean };

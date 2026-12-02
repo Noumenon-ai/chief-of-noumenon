@@ -10,7 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.db.models import Thread, Turn
-from app.services import skill_learning
+from app.services import skill_learning, starter_skills
 from app.routers.agents import _agent_or_404, get_runtime
 from app.services import agent_skills as skills
 from app.services.local_access_policy import require_local_access
@@ -114,6 +114,33 @@ async def list_skills(agent_id: int, rt: ThreadRuntime = Depends(get_runtime)):
             )
             for s in skills.list_skills(agent_id)
         ]
+    except skills.SkillError as exc:
+        raise _http(exc) from None
+
+
+class StarterResponse(BaseModel):
+    name: str
+    title: str
+    description: str
+    body: str
+    added: bool
+
+
+@router.get("/catalog/starters", response_model=list[StarterResponse])
+async def list_starters(agent_id: int, language: str = "en", rt: ThreadRuntime = Depends(get_runtime)):
+    await _agent_or_404(rt, agent_id)
+    try:
+        existing = {skill.name for skill in skills.list_skills(agent_id)}
+        return [StarterResponse(**entry, added=entry["name"] in existing) for entry in starter_skills.catalog(language)]
+    except skills.SkillError as exc:
+        raise _http(exc) from None
+
+
+@router.post("/catalog/starters/{name}", response_model=SkillResponse, status_code=201)
+async def add_starter(agent_id: int, name: str, language: str = "en", rt: ThreadRuntime = Depends(get_runtime)):
+    await _agent_or_404(rt, agent_id)
+    try:
+        return _response(starter_skills.add(agent_id, name, language))
     except skills.SkillError as exc:
         raise _http(exc) from None
 
