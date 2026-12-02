@@ -5,8 +5,10 @@ chat-only device, so you can read and start conversations, watch answers arrive,
 stop one, and allow or deny a tool call from your phone. The server keeps
 everything: agents, conversations, keys and files stay on it.
 
-**Status: early, source only.** There is no App Store or Google Play release and
-no installer yet; you run it from a source checkout (below). It has been tried on
+**Status: early.** There is no App Store or Google Play release yet. An iPhone build
+for TestFlight is produced by `codemagic.yaml` (bundle identifier `com.noumenon.chief`; the
+signing material stays in the Codemagic environment group, never in the repository).
+Otherwise you run it from a source checkout (below). It has been tried on
 an Android emulator in Expo Go, not on iOS or a physical phone. See
 [what has been checked](#what-has-been-checked).
 

@@ -1,0 +1,58 @@
+# iPhone build of the phone app (mobile/), signed and sent to TestFlight.
+# Signing material lives in the Codemagic environment group `chief_signing`, never in this repository:
+#   CHIEF_P12_B64, CHIEF_P12_PASSWORD, CHIEF_PROFILE_B64,
+#   APP_STORE_CONNECT_PRIVATE_KEY, APP_STORE_CONNECT_KEY_IDENTIFIER, APP_STORE_CONNECT_ISSUER_ID
+# Start a build with a unique IOS_BUILD_NUMBER.
+workflows:
+  chief-ios:
+    name: Chief of Noumenon iPhone
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      cocoapods: default
+      node: 22
+      groups:
+        - chief_signing
+    scripts:
+      - name: Install packages and generate the Xcode project
+        script: |
+          set -euo pipefail
+          : "${IOS_BUILD_NUMBER:?Set a unique IOS_BUILD_NUMBER in Codemagic}"
+          case "$IOS_BUILD_NUMBER" in *[!0-9]*|'') echo "IOS_BUILD_NUMBER must be digits"; exit 1;; esac
+          cd mobile
+          npm ci
+          node -e 'const fs=require("fs");const c=JSON.parse(fs.readFileSync("app.json","utf8"));c.expo.ios.buildNumber=process.env.IOS_BUILD_NUMBER;fs.writeFileSync("app.json",JSON.stringify(c,null,2)+"\n")'
+          CI=1 EXPO_NO_TELEMETRY=1 npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+      - name: Install signing identity and profile
+        script: |
+          set -euo pipefail
+          umask 077
+          python3 - <<'PY'
+          import base64, os
+          from pathlib import Path
+          for variable, filename in [("CHIEF_P12_B64", "chief-signing.p12"), ("CHIEF_PROFILE_B64", "chief.mobileprovision")]:
+              Path("/tmp", filename).write_bytes(base64.b64decode(os.environ[variable], validate=True))
+          PY
+          keychain initialize
+          keychain add-certificates --certificate /tmp/chief-signing.p12 --certificate-password "$CHIEF_P12_PASSWORD"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp /tmp/chief.mobileprovision "$HOME/Library/MobileDevice/Provisioning Profiles/ChiefOfNoumenon.mobileprovision"
+          rm /tmp/chief-signing.p12 /tmp/chief.mobileprovision
+          xcode-project use-profiles --project mobile/ios/ChiefofNoumenon.xcodeproj
+      - name: Archive and export
+        script: |
+          set -euo pipefail
+          xcode-project build-ipa --workspace mobile/ios/ChiefofNoumenon.xcworkspace --scheme ChiefofNoumenon --archive-flags="-destination 'generic/platform=iOS'"
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        api_key: $APP_STORE_CONNECT_PRIVATE_KEY
+        key_id: $APP_STORE_CONNECT_KEY_IDENTIFIER
+        issuer_id: $APP_STORE_CONNECT_ISSUER_ID
+        submit_to_testflight: true
+        submit_to_app_store: false
