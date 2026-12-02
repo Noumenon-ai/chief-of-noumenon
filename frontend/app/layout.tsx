@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { ToastProvider } from "@/components/ui/Toast";
 import { LANGUAGE_INIT_SCRIPT } from "@/lib/i18n";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { BROWSER_SUPPORT_SCRIPT } from "@/lib/browser-support";
 import { SettingsShortcutMount } from "@/lib/use-settings-shortcut";
 import { BrandBar } from "@/components/shell/BrandBar";
 import "./globals.css";
@@ -38,6 +39,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: LANGUAGE_INIT_SCRIPT }} />
+        {/* Says so plainly on a browser too old for the stylesheet (lib/browser-support.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: BROWSER_SUPPORT_SCRIPT }} />
       </head>
       <body className="min-h-full flex flex-col"><ToastProvider><SettingsShortcutMount /><InstallableApp /><BrandBar />{children}</ToastProvider></body>
     </html>
