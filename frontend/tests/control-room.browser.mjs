@@ -229,7 +229,12 @@ try {
     assert.equal(await page.locator(".other-waiting").count(), 0);
     assert.equal(await page.getByText(/Nothing waiting|Checking waiting requests/).count(), 0);
     if (width === 1440) assert.ok((await page.locator(".control-chat").boundingBox()).width === 760);
-    const railBefore = await page.locator(".team-row").boundingBox();
+    // Up to 720 px there are no avatar rows (owner's decision of 2026-12-02): the bots open from the conversation header.
+    const phone = width <= 720;
+    const openBots = async () => { await page.locator(".chat-heading .bot-switcher-button").click(); await page.locator(".bot-sheet").waitFor(); };
+    const closeBots = async () => { await page.keyboard.press("Escape"); await page.locator(".bot-sheet").waitFor({ state: "detached" }); };
+    if (phone) assert.equal(await page.locator(".team-row, .team-panel, .team-bots").count(), 0, `${width}px no avatar rows on a phone`);
+    const railBefore = phone ? null : await page.locator(".team-row").boundingBox();
     if (width > 720) {
       assert.equal(await computerButton.getAttribute("aria-expanded"), "false");
       await computerButton.click();
@@ -693,8 +698,10 @@ try {
     if ([1440, 390].includes(width)) {
       emptyBots = false;
       await page.goto(`${origin}/chat?thread=1`);
+      if (phone) await openBots();
       await page.getByRole("button", { name: "Add the starter team", exact: true }).click();
       await page.getByText("Choose app access", { exact: true }).waitFor();
+      if (phone) await closeBots();
       assert.ok(writes.includes("/chief/starter-team"));
       assert.equal(payloads.some(p => p.path.includes("grants")), false);
       count++; console.log(`PASS ${width}px starter team action and app-grant prompt`);
@@ -796,6 +803,12 @@ try {
       await page.goto(`${origin}/chat?thread=1`);
       await page.locator(".approval-waiting").waitFor();
       const add = page.getByRole("button", { name: "Add bot", exact: true });
+      // On a phone Add bot is a row of the Bots sheet; the header itself keeps the open bot's avatar.
+      if (phone) {
+        await page.locator(".chat-heading .bot-switcher-team").waitFor();
+        assert.ok(await page.locator(".chat-heading .bot-switcher > span[aria-hidden=true]").first().isVisible(), "header keeps the bot avatar on phone too");
+        await openBots();
+      }
       // The bot list loads after the open chat; wait for it instead of racing it.
       await add.waitFor({ state: "visible" });
       assert.ok(await add.isVisible());
@@ -805,6 +818,7 @@ try {
       await add.scrollIntoViewIfNeeded();
       const addBox = await add.boundingBox();
       assert.ok(addBox.x >= 0 && addBox.x + addBox.width <= width, "Add bot remains outside the scrolling channels");
+      if (phone) await closeBots();
       await page.getByRole("button", { name: "More", exact: true }).click();
       assert.ok(await page.getByRole("menuitem", { name: /Edit bot.*Review bot/ }).isVisible());
       await page.getByRole("menuitem", { name: /Delete bot.*Review bot/ }).click();
@@ -819,16 +833,21 @@ try {
       await permanent.click();
       await page.waitForURL(/agent=2/);
       await page.locator(".chat-heading h1").filter({ hasText: "Builder" }).waitFor();
+      if (phone) { await openBots(); await page.locator(".bot-sheet-bot").filter({ hasText: "Builder" }).waitFor(); }
       assert.equal(await page.locator(".team-bot").filter({ hasText: "Review bot" }).count(), 0);
+      if (phone) await closeBots();
       assert.equal(writes.filter(path => path === "/agents/1").length, 1);
       assert.equal(await page.getByText("No bot", { exact: true }).count(), 0);
       count++; console.log(`PASS ${width}px visible Add/Edit/Delete, existing confirmation, deletion selects another bot`);
+      if (phone) await openBots();
       await add.click();
       await page.getByRole("button", { name: "Fill in a form", exact: true }).click();
       await page.getByRole("dialog").getByLabel("Name", { exact: true }).fill("New helper");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await page.locator(".chat-heading h1").filter({ hasText: "New helper" }).waitFor();
+      if (phone) await openBots();
       await page.locator(".team-bot").filter({ hasText: "New helper" }).waitFor();
+      if (phone) await closeBots();
       assert.equal(await page.getByRole("dialog").count(), 0);
       const beforeTurns = writes.filter(path => /\/turns$/.test(path)).length;
       for (const text of ["Remind me in an hour to...", "Read this PDF and sign it...", "Ask Builder to look into..."]) {
@@ -841,6 +860,7 @@ try {
       bots = [bot, ...["Inbox", "Calendar", "Research", "Builder"].map((name, index) => ({ ...bot, id: index + 2, name }))];
       await page.goto(`${origin}/chat?thread=1`);
       await page.locator(".approval-waiting").waitFor();
+      if (phone) { await openBots(); await page.locator(".bot-sheet-bot").first().waitFor(); }
       assert.equal(await page.getByRole("button", { name: "Add the starter team", exact: true }).count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       const noMotion = await page.evaluate(() => [...document.querySelectorAll(".bot-channel, .team-bot, .channel-avatar, .channel-light, .message-bubble, .approval-waiting, button")].every(el => [null, "::before", "::after"].every(pseudo => { const style = getComputedStyle(el, pseudo); return style.animationName === "none" && style.transitionDuration.split(", ").every(value => parseFloat(value) === 0); })));
@@ -849,13 +869,17 @@ try {
       assert.equal(await page.locator(".channel-state.waiting").first().evaluate(el => getComputedStyle(el).animationName), "none");
       assert.equal(await page.locator(".approval-waiting").first().evaluate(el => getComputedStyle(el).animationDuration), "0.2s");
       await page.emulateMedia({ reducedMotion: "reduce" });
+      if (phone) await closeBots();
       count++; console.log(`PASS ${width}px starter team hidden, state motion and reduced-motion override, no page overflow`);
       events = [event(1, "turn.started", { prompt_text: "Working on the request" })]; waitingFeed = false;
       await page.reload();
+      // On a phone the bot's state light is on its row in the Bots sheet.
+      if (phone) { await page.locator(".chat-heading .bot-switcher-team").waitFor(); await openBots(); }
       await page.locator(".channel-avatar.working").waitFor();
       assert.equal(await page.locator(".channel-avatar.working").evaluate(el => getComputedStyle(el, "::after").animationName), "none");
       await page.emulateMedia({ reducedMotion: "no-preference" });
       assert.equal(await page.locator(".channel-avatar.working").evaluate(el => getComputedStyle(el, "::after").animationName), "none");
+      if (phone) await closeBots();
       await page.getByRole("status", { name: "Thinking", exact: true }).waitFor();
       await page.emulateMedia({ reducedMotion: "reduce" });
       scope = ["chat"];
@@ -867,7 +891,11 @@ try {
       assert.equal(await page.getByRole("menuitem", { name: /Delete bot.*Review bot/ }).count(), 0);
       await page.keyboard.press("Escape");
       if (width === 390) {
+        // A paired chat device gets no Add bot row in the Bots sheet either.
+        await openBots();
+        await page.locator(".bot-sheet-bot").first().waitFor();
         assert.equal(await page.getByRole("button", { name: "Add bot", exact: true }).count(), 0);
+        await closeBots();
         emptyBots = true;
         await page.goto(`${origin}/chat`);
         await page.getByRole("button", { name: "More", exact: true }).click();
@@ -975,9 +1003,18 @@ try {
       events = [event(1, "turn.started", {prompt_text: "Long content"}), event(2, "assistant.message", {text: "x".repeat(1000) + "\n\n```text\n" + "wide ".repeat(100) + "\n```\n\n|" + Array(12).fill("Column").join("|") + "|\n|" + Array(12).fill("---").join("|") + "|\n|" + Array(12).fill("Long cell content").join("|") + "|"})];
       await page.goto(`${origin}/chat?thread=1`);
       await page.locator(".bot-bubble table").waitFor();
+      if (phone) await openBots();
       await page.waitForFunction(() => document.querySelectorAll(".team-bot").length === 100);
       assert.equal(await page.locator(".team-bot").count(), 100);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "100 bots, 500 chats, unbroken text, code and wide table stay inside the page");
+      if (phone) {
+        // A hundred bots: the sheet stays on the screen and scrolls inside itself.
+        const sheetBox = await page.getByRole("dialog").boundingBox();
+        assert.ok(sheetBox.y >= 0 && sheetBox.y + sheetBox.height <= page.viewportSize().height + 1, `${width}px the Bots sheet stays on the screen`);
+        assert.equal(await page.locator(".bot-sheet").evaluate(el => el.parentElement.scrollHeight > el.parentElement.clientHeight), true);
+        await closeBots();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+      }
       assert.ok(await page.locator(".chat-composer").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1));
       const beforePicker = await page.locator(".chat-composer textarea").inputValue();
       await page.getByRole("button", {name: "Choose an app", exact: true}).click();

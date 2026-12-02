@@ -63,7 +63,14 @@ try {
       for (const button of await locator.getByRole('button').all()) { const b = await button.boundingBox(); if (b) assert.ok(b.height >= 44 && b.width >= 44, '44 px tap targets'); }
     }
     await open();
-    await page.getByRole('button', { name: 'Add bot', exact: true }).click();
+    // Up to 720 px there are no avatar rows (owner's decision of 2026-12-02): Add bot is a row of the Bots sheet that the conversation header opens.
+    const addBot = async () => {
+      if (width <= 720) { await page.locator('.chat-heading .bot-switcher-button').click(); await page.locator('.bot-sheet').waitFor(); }
+      await page.getByRole('button', { name: 'Add bot', exact: true }).click();
+      // The sheet closes first and hands focus back; the next dialog opens right after.
+      if (width <= 720) { await page.locator('.bot-sheet').waitFor({ state: 'detached' }); await page.getByRole('dialog').waitFor(); }
+    };
+    await addBot();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('button', { name: 'Describe it', exact: true }).waitFor();
     await page.waitForFunction(() => [...document.querySelectorAll('button')].some(b => b.textContent === 'Describe it' && !b.disabled));
@@ -75,7 +82,7 @@ try {
     await page.locator('textarea').filter({ hasNot: page.locator('[disabled]') }).first().waitFor();
     assert.ok((await page.locator('textarea').allTextContents()).some(value => value.includes("create a bot")) || await page.locator('textarea').evaluateAll(els => els.some(el => el.value.includes('create a bot'))));
     capable = false; await page.reload();
-    await page.getByRole('button', { name: 'Add bot', exact: true }).click();
+    await addBot();
     await dialog.getByText(/Choose a Claude or Codex lead/).waitFor();
     assert.equal(await dialog.getByRole('button', { name: 'Describe it', exact: true }).isDisabled(), true);
     await dialog.getByRole('button', { name: 'Fill in a form', exact: true }).click();

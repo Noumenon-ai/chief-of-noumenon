@@ -92,9 +92,11 @@ try {
     const welcome = page.getByTestId('chat-welcome'); await welcome.waitFor();
     assert.ok((await welcome.boundingBox()).width <= width * .94);
     const members = page.locator('[data-starter-members]');
+    // Up to 720 px there are no avatar rows: the starter-team prompt is a row of the Bots sheet that the conversation header opens.
+    if (width <= 720) { await page.locator('.chat-heading .bot-switcher-button').click(); await page.locator('.bot-sheet').waitFor(); }
     await members.locator('..').scrollIntoViewIfNeeded();
     const namesFit = await members.evaluate(el => {
-      const rect = el.getBoundingClientRect(), rail = el.closest('.team-row').getBoundingClientRect();
+      const rect = el.getBoundingClientRect(), rail = el.closest('.team-row, .bot-sheet').getBoundingClientRect();
       return rect.top >= rail.top && rect.bottom <= rail.bottom && rect.left >= rail.left && rect.right <= rail.right;
     });
     assert.equal(namesFit, true, 'starter team names fit inside the rail');
@@ -102,6 +104,7 @@ try {
     assert.ok(starterBox.width >= 44 && starterBox.height >= 44, 'starter tap target is at least 44 px');
     assert.equal(await members.locator('..').evaluate(el => el.scrollHeight <= el.clientHeight), true, 'starter copy fits without clipping');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'chat has no horizontal page overflow');
+    if (width <= 720) { await page.keyboard.press('Escape'); await page.locator('.bot-sheet').waitFor({ state: 'detached' }); }
     await page.screenshot({path:`${screenshots}welcome-${width}-${language}.png`});
     const dismiss = welcome.getByRole('button').last();
     assert.equal(await dismiss.evaluate(el => el.parentElement.classList.contains('border-t')), true);
@@ -152,6 +155,7 @@ try {
     await page.getByRole('log').getByText('Draft prepared from the notes; publication awaits your approval.', {exact:true}).waitFor();
     assert.equal(await page.locator('.approval-waiting, .approval-card, .notification-badge.waiting, .chat-waiting-strip').count(), 0, 'reads show no card, notification or waiting strip');
     assert.equal(await page.locator('.team-row [role=status].bg-signal').count(), 0, 'reads do not light the waiting rail');
+    if (width <= 720) assert.equal(await page.locator('.chat-heading .bot-switcher > .team-dot').count(), 0, 'reads do not light the bot switcher on a phone');
     // The first approval is still explicit after connecting and granting read access.
     flowEvents = [makeEvent(1, 'user.message', {text:'Create a file for my plan'}), makeEvent(2, 'approval.requested', {approval_id:'first-approval', tool:'Write', input:{file_path:'/fixture/plan.txt', content:'My plan'}})];
     await page.reload();

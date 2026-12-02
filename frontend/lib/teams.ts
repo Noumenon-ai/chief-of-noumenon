@@ -118,3 +118,18 @@ export function canAddTeam(count: number, max: number = MAX_TEAMS): boolean {
 export function canDeleteTeam<T extends Bot>(group: Group<T> | null): boolean {
   return !!group && group.teamId !== null && group.bots.length === 0;
 }
+
+// The phone's Bots sheet lists the groups as sections: the selected one first,
+// then the others in their display order, Solo last unless it is the selected one.
+export function sectionsOf<T extends Bot>(groups: { teams: Group<T>[]; solo: Group<T> | null }, selected: GroupKey | null): Group<T>[] {
+  const all = [...groups.teams, ...(groups.solo ? [groups.solo] : [])];
+  return [...all.filter(group => group.key === selected), ...all.filter(group => group.key !== selected)];
+}
+
+// The phone's bot switcher shows a dot when something waits for the owner anywhere
+// but in the open chat: a bot other than the current one is waiting, or a group
+// says something waits without naming the bot. `waitingBots` are the bots of a
+// group known to be waiting; the current bot's own wait is on screen already.
+export function othersWaiting(groups: readonly { waiting: boolean; waitingBots: readonly number[] }[], current: number | null): boolean {
+  return groups.some(group => group.waitingBots.some(id => id !== current) || (group.waiting && group.waitingBots.length === 0));
+}

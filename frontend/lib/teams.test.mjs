@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SOLO, botsOf, canAddTeam, canDeleteTeam, chiefCandidates, entryBot, groupFor, groupsOf, stepIndex, teamNameProblem } from "./teams.ts";
+import { SOLO, botsOf, canAddTeam, canDeleteTeam, chiefCandidates, entryBot, groupFor, groupsOf, othersWaiting, sectionsOf, stepIndex, teamNameProblem } from "./teams.ts";
 
 const bot = (id, name, archived_at = null) => ({ id, name, archived_at });
 const agents = [bot(1, "Chief"), bot(2, "Inbox"), bot(3, "Insta"), bot(4, "Editor"), bot(5, "Loner"), bot(6, "Gone", "2026-11-01T00:00:00Z")];
@@ -121,4 +121,29 @@ test("only an empty team can be deleted", () => {
   assert.deepEqual(groups.teams.map(canDeleteTeam), [false, false, true]);
   assert.equal(canDeleteTeam(groups.solo), false);
   assert.equal(canDeleteTeam(null), false);
+});
+
+test("the Bots sheet lists the selected group first, then the others in order", () => {
+  const groups = groupsOf(overview, null, agents);
+  const keys = selected => sectionsOf(groups, selected).map(group => group.key);
+  assert.deepEqual(keys(10), [10, 20, SOLO]);
+  assert.deepEqual(keys(20), [20, 10, SOLO]);
+  assert.deepEqual(keys(SOLO), [SOLO, 10, 20]);
+  assert.deepEqual(keys(null), [10, 20, SOLO], "with nothing selected the display order stays");
+  assert.deepEqual(keys(99), [10, 20, SOLO], "an unknown selection changes nothing");
+  assert.deepEqual(sectionsOf({ teams: [], solo: null }, null), []);
+  assert.deepEqual(sectionsOf({ teams: groups.teams, solo: null }, 20).map(group => group.key), [20, 10], "no Solo section without team-less bots");
+});
+
+test("the bot switcher marks what waits anywhere but in the open chat", () => {
+  const quiet = { waiting: false, waitingBots: [] };
+  assert.equal(othersWaiting([quiet, { waiting: true, waitingBots: [4] }], 1), true, "a bot of another team waits");
+  assert.equal(othersWaiting([{ waiting: true, waitingBots: [2] }, quiet], 1), true, "another bot of the same team waits");
+  assert.equal(othersWaiting([{ waiting: true, waitingBots: [1] }, quiet], 1), false, "the open bot's own wait is on screen already");
+  assert.equal(othersWaiting([{ waiting: true, waitingBots: [1, 2] }], 1), true);
+  assert.equal(othersWaiting([{ waiting: false, waitingBots: [3] }], 1), true, "a bot seen waiting counts before the team says so");
+  assert.equal(othersWaiting([quiet, { waiting: true, waitingBots: [] }], 1), true, "a team that waits without naming the bot");
+  assert.equal(othersWaiting([{ waiting: true, waitingBots: [4] }], null), true, "a plain chat has no bot of its own");
+  assert.equal(othersWaiting([quiet, quiet], 1), false);
+  assert.equal(othersWaiting([], null), false);
 });

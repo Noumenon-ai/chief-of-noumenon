@@ -15,6 +15,8 @@ import { useT } from "@/lib/use-i18n";
 import { chatStarters, type StarterBot, greetingKey } from "@/lib/control-room";
 import { request } from "@/lib/api";
 import { workingPhase } from "@/lib/working-status";
+import { followsAfterScroll, showJump } from "@/lib/follow";
+import { useMediaQuery } from "@/lib/use-media-query";
 import type { CallEndReason } from "@/lib/voice-chat";
 import { WorkingStatus } from "./WorkingStatus";
 import {
@@ -39,8 +41,6 @@ import { ScriptProposalCard } from "./ScriptProposalCard";
 import { NeedsYouCard } from "./NeedsYouCard";
 import { RoutineChangeCard } from "./RoutineChangeCard";
 import { DelegationCard, AgentCreatedCard, TeamNoticeCard, TeamSetupCard } from "./TeamCards";
-
-const STICK_DISTANCE_PX = 80;
 
 function findDateDividerItemKeys(items: readonly { key: string; [k: string]: unknown }[]): Set<string> {
   let lastDateKey: string | null = null;
@@ -142,15 +142,24 @@ export function Conversation({
   const t = useT();
   const scroller = useRef<HTMLDivElement>(null);
   const stuck = useRef(true);
+  // Where the view was at the last look, to tell the person moving up from content growing.
+  const lastTop = useRef(0);
   const [away, setAway] = useState(false);
+  const phone = useMediaQuery("(max-width: 720px)", false);
+  const empty = transcript.items.length === 0 && transcript.typing === null && !loading;
+  // A phone's short screen cannot hold the whole greeting: an empty conversation starts at its top there.
+  const startAtTop = useRef(false);
+  useLayoutEffect(() => { startAtTop.current = empty && phone; }, [empty, phone]);
 
   const follow = () => {
     const el = scroller.current;
     if (!el || !stuck.current) return;
     const cards = el.querySelectorAll<HTMLElement>(".approval-waiting");
     const card = cards[cards.length - 1];
-    if (card) el.scrollTop += card.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + 16;
+    if (startAtTop.current) el.scrollTop = 0;
+    else if (card) el.scrollTop += card.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom + 16;
     else el.scrollTop = el.scrollHeight;
+    lastTop.current = el.scrollTop;
   };
   useLayoutEffect(() => { follow(); }, [transcript.items, transcript.typing, transcript.runningTurnId]);
   useLayoutEffect(() => {
@@ -169,7 +178,11 @@ export function Conversation({
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
-    stuck.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICK_DISTANCE_PX;
+    // Only the person moving up leaves the newest message. A greeting that grew or a view that
+    // shrank changes the distance to the end as well, and used to show "Jump to latest" over an
+    // empty conversation on a short phone screen.
+    stuck.current = followsAfterScroll(stuck.current, lastTop.current, el.scrollTop, el.scrollHeight - el.scrollTop - el.clientHeight);
+    lastTop.current = el.scrollTop;
     setAway((previous) => (previous === !stuck.current ? previous : !stuck.current));
   };
 
@@ -207,7 +220,6 @@ export function Conversation({
   const typingJob = workspaceJobForTurn(transcript.items, transcript.runningTurnId);
   const working = transcript.runningTurnId !== null && !transcript.typing;
   const waitingOnYou = transcript.items.some((i) => i.kind === "approval" && i.status === "pending");
-  const empty = transcript.items.length === 0 && transcript.typing === null && !loading;
   const showSkeleton = loading && transcript.items.length === 0 && transcript.typing === null;
   const [starterBots, setStarterBots] = useState<{ agentId: number; bots: StarterBot[] } | null>(null);
   const agentId = agent?.id;
@@ -351,7 +363,7 @@ export function Conversation({
           )}
         </div>
       </div>
-      {away && (
+      {showJump(away, empty) && (
         <button
           type="button"
           onClick={jumpToLatest}

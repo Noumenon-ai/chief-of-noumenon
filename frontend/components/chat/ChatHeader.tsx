@@ -35,7 +35,10 @@ export function ChatHeader({
   computerButton,
   pageButton,
   status,
+  identity,
 }: {
+  // On a phone: the bot switcher, which stands in the place of the name and the engine line.
+  identity?: ReactNode;
   title: string;
   threadId?: number | null;
   origin?: string;
@@ -76,7 +79,7 @@ export function ChatHeader({
   return (
     <header className="chat-heading" style={{ "--bot-color": agent ? identityVar(agent.id, agent.name) : "var(--accent)" } as CSSProperties}>
 
-      <div className="chat-heading-identity">
+      {identity ?? <div className="chat-heading-identity">
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold" title={title}>{agent?.name ?? title}</h1>
           <p className="truncate text-[11px] text-muted">
@@ -84,7 +87,7 @@ export function ChatHeader({
             {status?.warn && <span className={cn("ms-2", "text-warning")}>{status.text}</span>}
           </p>
         </div>
-      </div>
+      </div>}
       {origin === "telegram" && <span className="telegram-label">Telegram</span>}
       {threadId != null && <JobCards key={threadId} threadId={threadId} popover />}
       {pageButton}

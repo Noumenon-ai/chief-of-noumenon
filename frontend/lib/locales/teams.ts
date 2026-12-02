@@ -45,6 +45,10 @@ export const teamsMessages = {
   "teams.delete.confirm": "Delete team",
   "teams.delete.done": "Team deleted.",
   "teams.itemTeam": "Team: {team}",
+  "teams.bots.title": "Bots",
+  "teams.bots.switch": "Switch bot. Current: {name}, {team}",
+  "teams.bots.switchPlain": "Switch bot. Current: {name}",
+  "teams.bots.othersWaiting": "Another bot has something waiting for you",
 } as const;
 
 export const teamsHebrew: Record<string, string> = {
@@ -90,4 +94,8 @@ export const teamsHebrew: Record<string, string> = {
   "teams.delete.confirm": "מחיקת הצוות",
   "teams.delete.done": "הצוות נמחק.",
   "teams.itemTeam": "צוות: {team}",
+  "teams.bots.title": "בוטים",
+  "teams.bots.switch": "החלפת בוט. נוכחי: {name}, {team}",
+  "teams.bots.switchPlain": "החלפת בוט. נוכחי: {name}",
+  "teams.bots.othersWaiting": "בוט אחר ממתין לך",
 };

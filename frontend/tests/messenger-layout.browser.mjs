@@ -59,35 +59,68 @@ try {
     await page.locator('.approval-waiting').first().waitFor().catch(async error => { console.error(await page.locator('body').innerText(), errors); throw error; });
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('.bot-rail').count(), 0);
-    // The top row holds one avatar per team; every bot stays reachable through its team's panel.
-    const tabs = page.locator('.team-row [role=tablist] [role=tab]');
-    assert.equal(await tabs.count(), 2);
-    const members = page.locator('.team-panel [role=tablist] [role=tab]');
-    await members.first().waitFor();
-    assert.equal(await members.count(), 3);
-    const reachable = new Set(await members.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bot'))));
     const dir = await page.locator('html').getAttribute('dir');
     assert.equal(dir, language === 'he' ? 'rtl' : 'ltr');
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
-    const nextHref = await tabs.nth(1).getAttribute('href');
-    const firstHref = await tabs.first().getAttribute('href');
-    await tabs.first().focus();
-    await page.keyboard.press(language === 'he' ? 'ArrowLeft' : 'ArrowRight');
-    await page.waitForURL(url => url.search === new URL(nextHref, origin).search);
-    assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true');
-    await page.waitForFunction(() => document.querySelector('.team-panel')?.getAttribute('data-team') === '2');
-    for (const id of await members.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bot')))) reachable.add(id);
-    assert.equal(reachable.size, 6, 'all six bots are reachable');
-    // The panel is a list as well: down and up beside the conversation, sideways (mirrored) on a phone.
-    const memberHref = await members.nth(1).getAttribute('href');
-    await members.first().focus();
-    await page.keyboard.press(width > 720 ? 'ArrowDown' : language === 'he' ? 'ArrowLeft' : 'ArrowRight');
-    await page.waitForURL(url => url.search === new URL(memberHref, origin).search);
-    assert.equal(await members.nth(1).getAttribute('aria-selected'), 'true');
-    assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true');
-    await tabs.nth(1).focus();
-    await page.keyboard.press('Home');
-    await page.waitForURL(url => url.search === new URL(firstHref, origin).search);
+    if (width > 720) {
+      // The top row holds one avatar per team; every bot stays reachable through its team's panel.
+      const tabs = page.locator('.team-row [role=tablist] [role=tab]');
+      assert.equal(await tabs.count(), 2);
+      const members = page.locator('.team-panel [role=tablist] [role=tab]');
+      await members.first().waitFor();
+      assert.equal(await members.count(), 3);
+      const reachable = new Set(await members.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bot'))));
+      const nextHref = await tabs.nth(1).getAttribute('href');
+      const firstHref = await tabs.first().getAttribute('href');
+      await tabs.first().focus();
+      await page.keyboard.press(language === 'he' ? 'ArrowLeft' : 'ArrowRight');
+      await page.waitForURL(url => url.search === new URL(nextHref, origin).search);
+      assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true');
+      await page.waitForFunction(() => document.querySelector('.team-panel')?.getAttribute('data-team') === '2');
+      for (const id of await members.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bot')))) reachable.add(id);
+      assert.equal(reachable.size, 6, 'all six bots are reachable');
+      // The panel is a list as well: down and up beside the conversation, sideways (mirrored) on a phone.
+      const memberHref = await members.nth(1).getAttribute('href');
+      await members.first().focus();
+      await page.keyboard.press(width > 720 ? 'ArrowDown' : language === 'he' ? 'ArrowLeft' : 'ArrowRight');
+      await page.waitForURL(url => url.search === new URL(memberHref, origin).search);
+      assert.equal(await members.nth(1).getAttribute('aria-selected'), 'true');
+      assert.equal(await tabs.nth(1).getAttribute('aria-selected'), 'true');
+      await tabs.nth(1).focus();
+      await page.keyboard.press('Home');
+      await page.waitForURL(url => url.search === new URL(firstHref, origin).search);
+    } else {
+      // A phone has no avatar rows (owner's decision of 2026-12-02): every bot stays reachable through
+      // the Bots sheet that the conversation header opens, one section per team.
+      assert.equal(await page.locator('.team-row, .team-panel, .team-bots').count(), 0);
+      const opener = page.locator('.chat-heading .bot-switcher-button');
+      const openerFocused = () => page.waitForFunction(() => document.activeElement?.classList.contains('bot-switcher-button'));
+      const sheet = page.getByRole('dialog'), rows = sheet.locator('.bot-sheet-bot');
+      await opener.click();
+      await page.locator('.bot-sheet').waitFor();
+      assert.equal(await sheet.locator('.bot-sheet-section').count(), 2);
+      assert.equal(await sheet.locator('.bot-sheet-section').first().locator('.bot-sheet-bot').count(), 3);
+      assert.equal(new Set(await rows.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-bot')))).size, 6, 'all six bots are reachable');
+      // The rows are a list: down, up, Home and End move through them and Enter opens one.
+      const hrefs = await rows.evaluateAll(nodes => nodes.map(node => node.getAttribute('href')));
+      await page.waitForFunction(() => document.activeElement?.matches('.bot-sheet-bot[aria-current=true]'));
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Enter');
+      await page.waitForURL(url => url.search === new URL(hrefs[1], origin).search);
+      await sheet.waitFor({ state: 'hidden' });
+      await openerFocused();
+      assert.equal((await page.locator('.chat-heading .bot-switcher-team').innerText()).trim(), 'Main');
+      await page.keyboard.press('Enter');
+      await page.locator('.bot-sheet').waitFor();
+      await page.waitForFunction(() => document.activeElement?.matches('.bot-sheet-bot[aria-current=true]'));
+      assert.equal(await rows.nth(1).getAttribute('aria-current'), 'true');
+      await page.keyboard.press('End');
+      await page.keyboard.press('Enter');
+      await page.waitForURL(url => url.search === new URL(hrefs[5], origin).search);
+      await sheet.waitFor({ state: 'hidden' });
+      await openerFocused();
+      await page.waitForFunction(() => document.querySelector('.chat-heading .bot-switcher-team')?.textContent === 'Field');
+    }
     await page.goto(`${origin}/chat?thread=1`);
     await page.locator('.approval-waiting').first().waitFor();
     await page.locator('.jobs-toggle').waitFor();

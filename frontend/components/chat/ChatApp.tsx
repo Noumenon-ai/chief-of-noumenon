@@ -46,7 +46,7 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { Drawer } from "@/components/ui/Drawer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { agentTarget } from "@/lib/sidebar";
-import { TeamBots, TeamRow } from "@/components/shell/BotRail";
+import { BotSwitcher, TeamBots, TeamRow } from "@/components/shell/BotRail";
 import { NewTeamDialog, TeamOptionsDialog } from "./TeamDialogs";
 import { SOLO, groupFor, groupsOf, type GroupKey, type TeamsOverview } from "@/lib/teams";
 import { useToast } from "@/components/ui/Toast";
@@ -157,7 +157,8 @@ export function ChatApp() {
   const [teamsOverview, setTeamsOverview] = useState<TeamsOverview | null>(null);
   const [lastGroup, setLastGroup] = useState<GroupKey | null>(null);
   const [newTeamOpen, setNewTeamOpen] = useState(false);
-  const [teamOptionsOpen, setTeamOptionsOpen] = useState(false);
+  // The team whose options (rename, delete) are open, by id.
+  const [teamOptionsFor, setTeamOptionsFor] = useState<number | null>(null);
   // A team named in the new-team dialog that waits for its new chief to be saved.
   const [pendingTeam, setPendingTeam] = useState<string | null>(null);
   const toast = useToast();
@@ -1202,13 +1203,19 @@ export function ChatApp() {
   };
   const setPageTitle = (title: string) => setOpenPage(current => current && current.title !== title ? { ...current, title } : current);
   const openLibrary = activeBot && ready && roomId === null ? () => setLibraryOpen(true) : undefined;
+  const headerTitle = roomId !== null
+    ? (roomTitle?.id === roomId ? roomTitle.name : t(roomId === "new" ? "room.new" : "room.title"))
+    : thread?.title || (threadId === null ? t("shell.newChat") : "Chat");
+  const onNewTeam = admin && agents !== null ? () => setNewTeamOpen(true) : undefined;
   const buildHeader = (withSidebar: boolean) => (
     <ChatHeader
       origin={thread?.origin}
-      title={roomId !== null
-        ? (roomTitle?.id === roomId ? roomTitle.name : t(roomId === "new" ? "room.new" : "room.title"))
-        : thread?.title || (threadId === null ? t("shell.newChat") : "Chat")}
+      title={headerTitle}
       agent={threadAgent ?? startingAgent ?? null}
+      // A phone has no avatar rows: the header's start side is the bot switcher (owner, 2026-12-02).
+      identity={pagePhone ? <BotSwitcher agents={agents} threads={threads} groups={groups} selected={groupKey} bot={threadAgent ?? startingAgent ?? null} title={headerTitle}
+        warning={roomId === null && stream.connection === "reconnecting" ? t("header.reconnecting") : undefined} snapshots={railSnapshots} onNew={id => startChat(id)}
+        onNewAgent={onNewAgent} onNewTeam={onNewTeam} onOptions={admin ? setTeamOptionsFor : undefined} /> : undefined}
       onEditAgent={activeBot && onEditAgent ? () => onEditAgent(activeBot) : undefined}
       onDeleteAgent={activeBot && onDeleteAgent ? () => onDeleteAgent(activeBot) : undefined}
       onOpenSidebar={withSidebar ? () => setDrawerOpen(true) : undefined}
@@ -1275,6 +1282,7 @@ export function ChatApp() {
     />
   );
   const header = buildHeader(false);
+  const optionsTeam = teamOptionsFor === null ? null : groups.teams.find(item => item.teamId === teamOptionsFor) ?? null;
 
   // Start a conversation: with the given agent, or (no argument) with whatever is chosen now.
   const startChat = (agentId?: number) => {
@@ -1374,12 +1382,13 @@ export function ChatApp() {
       </a>
       {ready && <CommandPalette agents={agents} threads={threads} onNewChat={startChat} />}
       {!admin && ((!manageBots && agentsOpen) || routinesOpen || plannerOpen || ["usage", "skills", "computer"].includes(panel ?? "")) && <Dialog open title={t("computer.only")} onOpenChange={() => { setAgentsOpen(false); setRoutinesOpen(false); setPlannerOpen(false); setPanel(null); }}><p>{t("computer.only")}</p></Dialog>}
-      <TeamRow agents={agents} threads={threads} groups={groups} selected={groupKey} snapshots={railSnapshots} onNew={startChat} onSelect={setLastGroup}
-        onNewAgent={onNewAgent} onNewTeam={admin && agents !== null ? () => setNewTeamOpen(true) : undefined} />
+      {/* A phone has no avatar rows: the bots and teams open from the conversation header (owner, 2026-12-02). */}
+      {!pagePhone && <TeamRow agents={agents} threads={threads} groups={groups} selected={groupKey} snapshots={railSnapshots} onNew={startChat} onSelect={setLastGroup}
+        onNewAgent={onNewAgent} onNewTeam={onNewTeam} />}
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} label={t("header.allTools")}>{sidebar}</Drawer>
       <div className="team-body">
-      <TeamBots group={group} threads={threads} selected={threadAgent?.id ?? (thread ? null : startingAgent?.id ?? null)} snapshots={railSnapshots} onNew={startChat}
-        onOptions={admin && group?.teamId != null ? () => setTeamOptionsOpen(true) : undefined} />
+      {!pagePhone && <TeamBots group={group} threads={threads} selected={threadAgent?.id ?? (thread ? null : startingAgent?.id ?? null)} snapshots={railSnapshots} onNew={startChat}
+        onOptions={admin && group?.teamId != null ? () => setTeamOptionsFor(group.teamId) : undefined} />}
       {shownPage && (
         <PageFrame key={shownPage.id} pageId={shownPage.id} title={shownPage.title} layout={pageMode} knownVersion={pageKnownVersion}
           onClose={closePage} onTitle={setPageTitle}
@@ -1686,9 +1695,9 @@ export function ChatApp() {
           startChat(leadId);
         }}
         onNewBot={onNewAgent ? name => { setNewTeamOpen(false); setPendingTeam(name); toast(t("teams.create.pending", { name })); onNewAgent(); } : undefined} />}
-      {teamOptionsOpen && group && group.teamId !== null && <TeamOptionsDialog group={group} groups={groups} onClose={() => setTeamOptionsOpen(false)}
-        onChanged={message => { setTeamOptionsOpen(false); setAgentTick(value => value + 1); toast(message); }}
-        onDeleted={message => { setTeamOptionsOpen(false); setLastGroup(null); setAgentTick(value => value + 1); toast(message); }} />}
+      {optionsTeam && <TeamOptionsDialog key={optionsTeam.key} group={optionsTeam} groups={groups} onClose={() => setTeamOptionsFor(null)}
+        onChanged={message => { setTeamOptionsFor(null); setAgentTick(value => value + 1); toast(message); }}
+        onDeleted={message => { setTeamOptionsFor(null); setLastGroup(null); setAgentTick(value => value + 1); toast(message); }} />}
       {jobStartOpen && <JobStartDialog agents={agents ?? []} thread={thread} agentId={startingAgentId} goal={draft} files={attached} onClose={() => setJobStartOpen(false)} onCreated={job => { setJobStartOpen(false); setDraft(""); setAttached([]); setListTick(n => n + 1); router.push(`/chat?thread=${job.thread_id}`); }} />}
       {(params.get("view") === "jobs") && <JobsPanel onClose={() => { if (params.get("view") === "jobs") router.replace(`/chat${threadId ? `?thread=${threadId}` : ""}`); }} />}
       {admin && panel === "usage" && (

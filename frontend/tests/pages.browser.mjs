@@ -279,8 +279,14 @@ try {
     assert.ok((await items.nth(1).getByTestId('page-card').innerText()).includes(TITLE)); checks++;
     assert.equal(await page.locator('[data-testid=page-item] b, [data-testid=page-item] i').count(), 0); checks++;
     // No page open: the Messenger layout is whole (chiefs row, team panel, conversation).
-    assert.equal(await page.locator('.team-row [role=tablist] [role=tab]').count(), 2); checks++;
-    assert.equal(await page.locator('.team-panel').isVisible(), true); checks++;
+    // Up to 720 px there are no avatar rows (owner's decision of 2026-12-02): the conversation header holds the bot switcher instead.
+    if (layout === 'full') {
+      assert.equal(await page.locator('.team-row, .team-panel').count(), 0); checks++;
+      assert.equal(await page.locator('.chat-heading .bot-switcher-button').isVisible(), true); checks++;
+    } else {
+      assert.equal(await page.locator('.team-row [role=tablist] [role=tab]').count(), 2); checks++;
+      assert.equal(await page.locator('.team-panel').isVisible(), true); checks++;
+    }
     assert.equal(await page.locator('.control-room.page-open').count(), 0); checks++;
     assert.equal(await page.getByRole('textbox').last().getAttribute('placeholder'), words.usual); checks++;
     const quiet = await page.locator('.control-chat').boundingBox();
@@ -534,8 +540,13 @@ try {
     checks++;
     assert.equal(await page.locator('iframe').count(), 0); checks++;
     assert.equal(await page.locator('.control-room.page-open').count(), 0); checks++;
-    assert.equal(await page.locator('.team-row').isVisible(), true); checks++;
-    assert.equal(await page.locator('.team-panel').isVisible(), true); checks++;
+    if (layout === 'full') {
+      assert.equal(await page.locator('.team-row, .team-panel').count(), 0); checks++;
+      assert.equal(await page.locator('.chat-heading .bot-switcher-button').isVisible(), true); checks++;
+    } else {
+      assert.equal(await page.locator('.team-row').isVisible(), true); checks++;
+      assert.equal(await page.locator('.team-panel').isVisible(), true); checks++;
+    }
     assert.deepEqual(await page.locator('.control-chat').boundingBox(), quiet, 'the conversation is where it was'); checks++;
     assert.equal(await page.locator('.chat-composer textarea').getAttribute('placeholder'), words.usual); checks++;
 
