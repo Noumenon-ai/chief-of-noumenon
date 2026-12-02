@@ -101,7 +101,7 @@ export function ChatCard({ item, threadId, agentId, running }: { item: ChatCardI
       {item.details && <div className="text-sm"><h3 className="font-medium">{t("Details to give")}</h3><p dir="auto">{item.details}</p></div>}
       <p className="text-sm text-muted">{t("Opens your phone’s dialer. You place the call and talk.")}</p>
       {href ? <div className="space-y-2">
-        <a href={href} className="inline-flex min-h-11 w-full items-center justify-center rounded-field bg-accent px-4 py-3 text-sm font-medium text-accent-fg hover:opacity-90">{t("Call")}</a>
+        <a href={href} className="inline-flex min-h-11 w-full items-center justify-center rounded-field bg-accent-fill px-4 py-3 text-sm font-medium text-accent-fg hover:opacity-90">{t("Call")}</a>
         <Button className="min-h-11 w-full" onClick={async () => {
           try { await navigator.clipboard.writeText(item.phoneNumber!); setCopyStatus(t("Copied")); }
           catch { setCopyStatus(t("Could not copy the number. Select it and copy.")); }
@@ -114,7 +114,7 @@ export function ChatCard({ item, threadId, agentId, running }: { item: ChatCardI
       </div>}
     </div>}
     {item.cardKind === "welcome" && <>
-      <Link className="inline-flex min-h-11 items-center rounded-field bg-accent px-4 text-accent-fg" href="/chat?view=agents&setup=describe">{t("botSetup.describe")}</Link>
+      <Link className="inline-flex min-h-11 items-center rounded-field bg-accent-fill px-4 text-accent-fg" href="/chat?view=agents&setup=describe">{t("botSetup.describe")}</Link>
       <h2 className="font-semibold">{t("Hello, I’m {name}.", { name: item.name })}</h2>
       <p className="text-sm">{t("I can help plan your day, summarize a PDF, or draft a reply. What would you like to do first?")}</p>
     </>}

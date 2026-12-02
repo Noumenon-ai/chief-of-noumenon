@@ -42,54 +42,50 @@ export type Palette = {
 };
 
 export const light: Palette = {
-  background: '#ffffff',
-  surface: '#efebf8',
-  surfaceStrong: '#f6f4fb',
-  bubbleUser: '#ebe6ff',
-  text: '#1d1828',
-  muted: '#575064',
-  border: '#e2deea',
-  inputBorder: '#655d72',
-  accent: '#5b3fd6',
+  background: '#f4f2ff',
+  surface: '#ffffff',
+  surfaceStrong: '#f4f2ff',
+  bubbleUser: '#4338ca',
+  text: '#1b1740',
+  muted: '#4b4670',
+  border: '#d9d4f2',
+  inputBorder: '#5f5a85',
+  accent: '#4338ca',
   onAccent: '#ffffff',
-  accentText: '#5b3fd6',
+  accentText: '#4338ca',
   danger: '#ad2241',
   success: '#17633f',
   dangerFill: '#ad2241',
   notice: '#6b507e',
-  warnBackground: '#fff8e1',
-  warnBorder: '#6b507e',
-  warnText: '#6b507e',
-  quoteBar: '#655d72',
+  warnBackground: '#fef3c7',
+  warnBorder: '#92400e',
+  warnText: '#92400e',
+  quoteBar: '#5f5a85',
 };
 
 export const dark: Palette = {
-  background: '#17151c',
-  surface: '#3c3545',
-  surfaceStrong: '#211e27',
-  bubbleUser: '#494053',
-  text: '#f0edf5',
-  muted: '#bfb7c8',
-  border: '#49434f',
-  inputBorder: '#aaa3b5',
-  accent: '#d5cedc',
-  onAccent: '#17151c',
-  accentText: '#d5cedc',
+  background: '#12101f',
+  surface: '#1c1930',
+  surfaceStrong: '#1c1930',
+  bubbleUser: '#5b50e6',
+  text: '#f1efff',
+  muted: '#c3bde6',
+  border: '#37325c',
+  inputBorder: '#b0a9d6',
+  accent: '#5b50e6',
+  onAccent: '#ffffff',
+  accentText: '#bdb5ff',
   danger: '#ff92aa',
   success: '#73d6aa',
-  dangerFill: '#ff92aa',
+  dangerFill: '#b3264a',
   notice: '#c5afe5',
-  warnBackground: '#2e2608',
-  warnBorder: '#c5afe5',
-  warnText: '#c5afe5',
-  quoteBar: '#aaa3b5',
+  warnBackground: '#2e2713',
+  warnBorder: '#fbbf24',
+  warnText: '#fbbf24',
+  quoteBar: '#b0a9d6',
 };
 
-/**
- * Corner radii, in points. `field` (inputs, buttons, chips) and `card` (bubbles, cards, blocks) are the web's
- * `--radius-field` and `--radius-card`, 0.5rem and 0.75rem at 16 points to the rem; `theme-drift.test.ts`
- * checks them. `round` makes a circle of any small square.
- */
+// Native geometry is unchanged: this redesign changes native color and type only.
 export const radius = { field: 8, card: 12, round: 999 } as const;
 
 /** The smallest a tappable control may be, in points (the platform guidelines say 44 on iOS and 48 dp on Android; 44 here, with `hitSlop` for a smaller-looking one). */

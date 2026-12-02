@@ -16,8 +16,7 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ['text', 'background'],
   ['text', 'surface'],
   ['text', 'surfaceStrong'],
-  ['text', 'bubbleUser'],
-  ['muted', 'bubbleUser'],
+  ['onAccent', 'bubbleUser'],
   ['text', 'warnBackground'],
   ['muted', 'background'],
   ['muted', 'surface'],
@@ -107,6 +106,12 @@ describe('screens use the palette', () => {
     await render(<Composer running={false} onSend={jest.fn()} onStop={jest.fn()} />);
     expect(flat(screen.getByLabelText('Message'))).toMatchObject({ color: dark.text, borderColor: dark.inputBorder });
     expect(screen.getByLabelText('Message').props.placeholderTextColor).toBe(dark.muted);
+  });
+
+  it.each([['light', light], ['dark', dark]] as const)('owner bubble uses white text in %s', async (scheme, palette) => {
+    mockScheme = scheme;
+    await render(<TranscriptRow row={{ kind: 'user', key: 'owner', turnId: 1, text: 'Owner message', attachments: [] }} />);
+    expect(inheritedColor(screen.getByText('Owner message'))).toBe(palette.onAccent);
   });
 
   it('a conversation bubble and a Markdown answer', async () => {

@@ -178,7 +178,7 @@ export function RoomList({
                         )}
                         {room.unread > 0 && (
                           <span
-                            className="rounded-full bg-accent px-1.5 py-0.2 text-[11px] font-medium text-accent-fg"
+                            className="rounded-full bg-accent-fill px-1.5 py-0.2 text-[11px] font-medium text-accent-fg"
                             aria-label={t("room.unread", { count: room.unread })}
                           >
                             {room.unread}

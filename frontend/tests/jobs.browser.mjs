@@ -89,15 +89,17 @@ try {
     await taps(dialog); await noOverflow();
     await dialog.getByRole('button', {name:'Create plan',exact:true}).focus();
     await page.keyboard.press('Enter');
+    await page.locator('.jobs-toggle').click();
     await page.getByText('The bot is reading and preparing a plan. Workspace changes are refused.').waitFor();
     assert.equal(writes.filter(w => w.path === '/jobs').length, 1);
     job = {...job, status:'waiting_for_approval', plan:richPlan};
     const planningEvents = turnEvents(1, 'planning', richPlan);
     events = planningEvents.slice(0, 2);
     await page.reload();
+    await page.locator('.jobs-toggle').click();
     const beforeReplay = streamReads;
     while (streamReads < beforeReplay + 2) await page.waitForResponse(response => response.url().includes('/events/stream'));
-    assert.equal(await page.locator('[role="log"] > div[data-job-surface]').count(), 1, 'one job list survives live replay when thread and turn IDs match');
+    assert.equal(await page.locator('.jobs-popover > div[data-job-surface]').count(), 1, 'one job list survives live replay when thread and turn IDs match');
     events = planningEvents;
     const reply = page.locator('[data-job-planning-reply]').first();
     const card = page.getByRole('article', {name:'Job #1',exact:true});
@@ -113,13 +115,15 @@ try {
       assert.equal(await page.getByRole('button', {name:'Reply: No, please revise',exact:true}).count(), 0);
     };
     await checkMarkdown(card, 'Report plan');
+    await taps(card);
+    await page.keyboard.press('Escape');
     assert.equal(await reply.getAttribute('open'), null);
     assert.equal(await reply.locator('strong').isVisible(), false);
     await page.getByText('Plan ready; see Job #1 below', {exact:true}).waitFor();
     assert.equal(await page.locator('p.message-bubble').innerText(), 'Update the report');
     assert.equal(await page.getByText(/Return a concrete plan|Wait for the person's separate approval/).count(), 0);
     await noQuickReplies();
-    await taps(reply); await taps(card); await noOverflow();
+    await taps(reply); await noOverflow();
     await reply.locator('summary').focus();
     await page.keyboard.press('Enter');
     assert.equal(await reply.locator('strong').isVisible(), true);
@@ -127,6 +131,7 @@ try {
     await noQuickReplies();
     await page.keyboard.press('Enter');
     assert.equal(await reply.locator('strong').isVisible(), false);
+    await page.locator('.jobs-toggle').click();
     await page.getByRole('button', {name:'Change',exact:true}).click();
     await page.getByLabel('Correction to the plan').fill('Include tests');
     await page.getByRole('button', {name:'Send correction and re-plan'}).click();
@@ -137,6 +142,7 @@ try {
     await page.locator('[data-job-planning-reply]').nth(1).waitFor();
     assert.equal(await page.locator('[data-job-planning-reply][open]').count(), 0);
     await noQuickReplies();
+    await page.locator('.jobs-toggle').click();
     await page.getByRole('button', {name:'Approve',exact:true}).click();
     await page.getByText('Work is running. Use the conversation\'s approvals and Stop controls.').waitFor();
     job = {...job,status:'ready_for_review',summary:richSummary,outcome:'succeeded',changed:1,skipped:1,finished_at:stamp};
@@ -146,6 +152,7 @@ try {
     assert.deepEqual(await page.locator('p.message-bubble').allInnerTexts(), Array(3).fill('Update the report'));
     assert.equal(await page.getByText(/Execute the approved plan|Return a concrete plan/).count(), 0);
     await page.getByRole('button', {name:'Reply: Looks good, proceed',exact:true}).waitFor();
+    await page.locator('.jobs-toggle').click();
     await page.getByRole('button', {name:'Result',exact:true}).click();
     await dialog.locator('strong', {hasText:'Updated report'}).waitFor();
     await checkMarkdown(dialog, 'Updated report');
@@ -171,11 +178,13 @@ try {
     job = {...baseJob,status:'waiting_for_approval',plan:'Cancel this plan'};
     await page.getByRole('button', {name:'Cancel',exact:true}).click();
     await page.getByText(/Job #1 · Cancelled/).waitFor();
+    await page.keyboard.press('Escape');
     supported = false;
     await page.getByRole('button', {name:'Job',exact:true}).click();
     await dialog.getByText('This engine cannot enforce read-only plan mode. Choose an engine with plan support.').waitFor();
     assert.equal(await dialog.getByRole('button', {name:'Create plan'}).isDisabled(),true);
     await dialog.getByRole('button', {name:'Close',exact:true}).click();
+    await page.locator('.jobs-toggle').click();
     failing = true;
     await page.getByText('Fixture load failure', {exact:true}).waitFor();
     failing = false; loading = true;
@@ -185,7 +194,7 @@ try {
     }
     supported = true;
     await page.goto(`${origin}/chat?view=planner`);
-    await page.getByRole('dialog').getByRole('button', {name:'Job',exact:true}).click();
+    await page.getByRole('dialog').getByRole('button', {name:'Job',exact:true}).click().catch(async error => { console.error(await page.locator('body').innerText(), errors); throw error; });
     await page.waitForTimeout(500);
     await page.screenshot({path:`${screenshots}task-${width}.png`});
     const startDialog = page.getByRole('dialog').filter({hasText:'Start a job'});

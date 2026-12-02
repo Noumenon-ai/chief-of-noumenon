@@ -44,20 +44,20 @@ export function ratio(a, b) {
 const SURFACES = ["bg-app", "bg-surface", "bg-raised", "bg-hover", "bg-inset"];
 const PAIRS = [
   ...SURFACES.flatMap((bg) => [["ink", bg, 4.5], ["ink-muted", bg, 4.5], ["ink-faint", bg, 4.5]]),
-  ["accent-fg", "accent", 4.5],
+  ["accent-fg", "accent-fill", 4.5],
   ["accent", "bg-raised", 4.5],
   ["accent", "bg-surface", 4.5],
   ["success", "bg-raised", 4.5],
   ["warning", "bg-raised", 4.5],
   ["danger", "bg-raised", 4.5],
-  ["accent-fg", "danger", 4.5],
+  ["accent-fg", "danger-fill", 4.5],
   // The keyboard focus ring is a UI component, held to 3:1 against what it sits on.
   ...["bg-app", "bg-surface", "bg-raised", "bg-hover"].map((bg) => ["focus", bg, 3]),
   ["signal", "signal-bg", 4.5],
   ["signal-fg", "signal", 4.5],
   ["ink", "signal-bg", 4.5],
   ["ink-muted", "signal-bg", 4.5],
-  ["ink", "bubble-user", 4.5],
+  ["bubble-user-fg", "bubble-user", 4.5],
   ["ink", "code-bg", 4.5],
 ];
 
@@ -77,7 +77,7 @@ export function check() {
       const got = ratio("#ffffff", color);
       if (got < 4.5) failures.push(`${theme} identity-${i} ${color} with white text is ${got.toFixed(2)}:1, needs 4.5:1`);
       // Channels tint their actual surface with the bot colour. Check small copy too.
-      for (const amount of [0.05, 0.1]) {
+      for (const amount of [0.05, 0.1, 0.12]) {
         const mixed = "#" + [1, 3, 5].map(offset => Math.round(parseInt(color.slice(offset, offset + 2), 16) * amount + parseInt(set["bg-surface"].slice(offset, offset + 2), 16) * (1 - amount)).toString(16).padStart(2, "0")).join("");
         for (const ink of ["ink", "ink-muted", "ink-faint"]) {
           if (ratio(set[ink], mixed) < 4.5) failures.push(`${theme} ${ink} on identity-${i} tint fails 4.5:1`);

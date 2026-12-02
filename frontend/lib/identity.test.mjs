@@ -29,3 +29,9 @@ test("the initial is the first letter or digit, upper-cased", () => {
   assert.equal(initialOf(null), "?");
   assert.equal(initialOf("---"), "?");
 });
+
+test("Messenger named identities retain the approved colors regardless of id", () => {
+  ["Chief", "Inbox", "Builder", "Local"].forEach((name, index) => {
+    assert.equal(identityVar(999, name), `var(--identity-${index + 1})`);
+  });
+});

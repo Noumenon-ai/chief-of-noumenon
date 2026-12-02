@@ -75,7 +75,7 @@ export function GoogleEngineSetup({ engine, onChanged }: { engine: Engine; onCha
         </p>
         {operation.progress != null && (
           <div className="w-full bg-line rounded-full h-2 overflow-hidden">
-            <div className="bg-accent h-2 rounded-full transition-all duration-200" style={{ width: `${Math.max(4, Math.min(100, operation.progress))}%` }} />
+            <div className="bg-accent-fill h-2 rounded-full transition-all duration-200" style={{ width: `${Math.max(4, Math.min(100, operation.progress))}%` }} />
           </div>
         )}
       </div>

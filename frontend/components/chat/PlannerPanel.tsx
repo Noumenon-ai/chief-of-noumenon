@@ -209,7 +209,7 @@ export function PlannerPanel({ agents, threads, onClose, onOpenRoutines, taskId 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex rounded-field border border-line p-0.5" aria-label={t("planner.views")}>
               {([["board", t("planner.viewBoard"), Columns3], ["month", t("planner.viewMonth"), CalendarDays], ["week", t("planner.viewWeek"), CalendarDays], ["list", t("planner.viewUpcoming"), List]] as const).map(([value, label, Icon]) =>
-                <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)} className={cn("flex items-center gap-1.5 rounded px-2 py-1.5 text-sm", view === value ? "bg-accent text-accent-fg" : "text-muted hover:bg-hover")}><Icon size={14} aria-hidden="true" />{label}</button>)}
+                <button key={value} type="button" aria-pressed={view === value} onClick={() => setView(value)} className={cn("flex items-center gap-1.5 rounded px-2 py-1.5 text-sm", view === value ? "bg-accent-fill text-accent-fg" : "text-muted hover:bg-hover")}><Icon size={14} aria-hidden="true" />{label}</button>)}
             </div>
             <span className="mr-auto text-xs text-muted">{t("planner.taskCount", { count: filtered.length })} · {timezone}</span>
             <Button className="min-h-11 min-w-11" onClick={() => setJobsOpen(true)}>{t("jobs.title")}</Button>
@@ -272,7 +272,7 @@ export function PlannerPanel({ agents, threads, onClose, onOpenRoutines, taskId 
                     const events = showRoutines ? (calendar?.events ?? []).filter(event => dateKey(new Date(event.at)) === key) : [];
                     return <section key={key} aria-label={day.toLocaleDateString([], { dateStyle: "full" })} onDragOver={acceptDrop} onDrop={event => drop(event, item => rescheduleDeadline(item, key, timezone))}
                       className={cn("min-h-28 border-b border-r border-line p-1.5", view === "week" && "min-h-[40dvh]", view === "month" && day.getMonth() !== anchor.getMonth() && "bg-inset/50")}>
-                      <div className="mb-1 flex items-center justify-between gap-1"><span className={cn("inline-flex size-6 items-center justify-center rounded-full text-xs", key === dateKey(new Date()) && "bg-accent font-semibold text-accent-fg")}>{day.getDate()}</span>
+                      <div className="mb-1 flex items-center justify-between gap-1"><span className={cn("inline-flex size-6 items-center justify-center rounded-full text-xs", key === dateKey(new Date()) && "bg-accent-fill font-semibold text-accent-fg")}>{day.getDate()}</span>
                         <button type="button" aria-label={t("planner.addOnDate", { date: key })} disabled={!board || busy} className="rounded p-1 text-muted hover:bg-hover" onClick={() => setEditor({ item: null, seedDate: key })}><Plus size={13} aria-hidden="true" /></button></div>
                       <div className="space-y-1">{cards.slice(0, 3).map(item => taskCard(item, true))}{events.slice(0, 2).map(routineEntry)}
                         {(cards.length > 3 || events.length > 2) && <details><summary className="cursor-pointer py-1 text-xs text-muted">{t("planner.more", { count: Math.max(0, cards.length - 3) + Math.max(0, events.length - 2) })}</summary><div className="space-y-1">{cards.slice(3).map(item => taskCard(item, true))}{events.slice(2).map(routineEntry)}</div></details>}

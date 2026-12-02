@@ -6,10 +6,10 @@ type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:opacity-90",
+  primary: "bg-accent-fill text-accent-fg hover:opacity-90",
   secondary: "border border-line bg-raised text-ink hover:bg-hover",
   ghost: "text-ink hover:bg-hover",
-  danger: "bg-danger text-accent-fg hover:opacity-90",
+  danger: "bg-danger-fill text-accent-fg hover:opacity-90",
 };
 
 // Touch targets reach 44 px on coarse pointers (`touch:`), 32 or 36 px with a mouse.
@@ -36,7 +36,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-field font-medium transition-colors duration-(--dur-fast) disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full font-medium transition-colors duration-(--dur-fast) disabled:cursor-not-allowed disabled:opacity-50",
         VARIANTS[variant],
         SIZES[size],
         className,

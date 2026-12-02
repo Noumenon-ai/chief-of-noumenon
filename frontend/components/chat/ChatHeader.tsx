@@ -2,11 +2,12 @@
 
 import { withBase } from "@/lib/paths";
 import { BarChart3, CalendarDays, Folder, MoreHorizontal, ShieldCheck } from "lucide-react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { Agent } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { useT } from "@/lib/use-i18n";
-import { Avatar } from "@/components/ui/Avatar";
+import { identityVar } from "@/lib/identity";
+import { JobCards } from "./Jobs";
 import { IconButton } from "@/components/ui/IconButton";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 
@@ -16,6 +17,7 @@ import { Menu, MenuItem } from "@/components/ui/Menu";
 // or opens in a panel. On a phone the secondary buttons fold into one menu.
 export function ChatHeader({
   title,
+  threadId,
   origin,
   agent,
   onOpenSidebar,
@@ -33,6 +35,7 @@ export function ChatHeader({
   status,
 }: {
   title: string;
+  threadId?: number | null;
   origin?: string;
   // The conversation's agent, for the avatar; null for a plain chat.
   agent: Pick<Agent, "id" | "name"> | null;
@@ -64,10 +67,9 @@ export function ChatHeader({
   if (onToday) secondary.push({ key: "today", label: t("header.today"), icon: <CalendarDays size={18} />, run: onToday, hint: t("header.todayHint") });
 
   return (
-    <header className="chat-heading">
+    <header className="chat-heading" style={{ "--bot-color": agent ? identityVar(agent.id, agent.name) : "var(--accent)" } as CSSProperties}>
 
       <div className="chat-heading-identity">
-        {agent && <Avatar agentId={agent.id} name={agent.name} size="md" />}
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-lg font-semibold" title={title}>{agent?.name ?? title}</h1>
           <p className="truncate text-[11px] text-muted">
@@ -77,6 +79,7 @@ export function ChatHeader({
         </div>
       </div>
       {origin === "telegram" && <span className="telegram-label">Telegram</span>}
+      {threadId != null && <JobCards key={threadId} threadId={threadId} popover />}
       {computerButton}
       <Menu trigger={<IconButton label={t("header.more")}><MoreHorizontal size={18} /></IconButton>}>
         <MenuItem onSelect={() => window.location.assign(withBase("/settings/"))}>{t("palette.settings")}</MenuItem>

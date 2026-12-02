@@ -177,8 +177,8 @@ const BUTTON =
 const SMALL =
   "cursor-pointer rounded-md border border-line px-2 py-1 text-xs font-medium hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50";
 const PRIMARY =
-  "cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 bg-accent text-accent-fg hover:opacity-90";
-const GAUGE_COLOR = { ok: "bg-success", near: "bg-warning", over: "bg-danger" } as const;
+  "cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 bg-accent-fill text-accent-fg hover:opacity-90";
+const GAUGE_COLOR = { ok: "bg-success", near: "bg-warning", over: "bg-danger-fill" } as const;
 type EditorSection = "job" | "basics" | "model" | "apps" | "memory";
 
 function saveFile(fileName: string, text: string) {

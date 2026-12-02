@@ -40,7 +40,7 @@ const chat = '/chat/?thread=1';
 const click = (page, name) => page.getByRole('button', { name, exact: true }).click();
 const edit = async page => { await click(page, 'Edit'); };
 const jobTab = async page => { await edit(page); await page.getByRole('tab', { name: 'Job', exact: true }).click(); };
-const result = async page => { await click(page, 'Result'); };
+const result = async page => { await page.locator('.jobs-toggle').click(); await click(page, 'Result'); };
 const teamPanel = async page => { await click(page, 'More'); await page.getByRole('menuitem', { name: 'All chats and tools', exact: true }).click(); await click(page, 'Team & Rooms'); await page.getByRole('button', { name: /Let bots work together/ }).click(); };
 const alert = page => page.getByRole('alert').filter({ hasText: /unexpected response|Could not load|Could not connect|Could not save your answer/ }).first();
 const scenarios = [
@@ -50,7 +50,7 @@ const scenarios = [
   { path: '/integrations/connector', screen: chat, card: 'connect', target: p => p.getByTestId('chat-connect').getByRole('alert') },
   { path: '/agents/1', screen: chat, card: 'connect', integration: 'composio', open: async p => { await click(p, 'Save access and continue'); }, target: p => p.getByTestId('chat-connect').getByRole('alert') },
   { path: '/integrations/connector/grants/1', screen: chat, card: 'connect', integration: 'connector', open: async p => { await click(p, 'Save access and continue'); }, target: p => p.getByTestId('chat-connect').getByRole('alert') },
-  { path: '/jobs', screen: chat, target: p => p.locator('[data-job-surface]').getByRole('alert') },
+  { path: '/jobs', screen: chat, open: page => page.locator('.jobs-toggle').click(), target: p => p.locator('[data-job-surface]').getByRole('alert') },
   { path: '/jobs', screen: '/chat/?view=jobs', target: p => p.locator('[data-job-surface]').getByRole('alert') },
   ...['/jobs/1', '/jobs/1/files', '/jobs/1/files/1/diff'].map(path => ({ path, screen: chat, open: async p => { await result(p); if (path.endsWith('/diff')) await click(p, 'Text diff'); }, target: p => p.getByRole('dialog').getByRole('alert') })),
   { path: '/roles', screen: '/chat/?view=roles', target: p => p.getByRole('region', { name: 'Team at work' }).getByRole('alert') },

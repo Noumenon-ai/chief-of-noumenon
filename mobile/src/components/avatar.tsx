@@ -18,7 +18,7 @@ export function Avatar({ agentId, name, size = 'md' }: { agentId: number | null;
   const { box, text, icon } = SIZES[size];
   const frame = { width: box, height: box };
   return (
-    <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.base, frame, agentId === null ? styles.neutral : { backgroundColor: identityColor(agentId) }]}>
+    <View accessible={false} importantForAccessibility="no-hide-descendants" style={[styles.base, frame, agentId === null ? styles.neutral : { backgroundColor: identityColor(agentId, name) }]}>
       {agentId === null ? <Feather name="message-square" size={icon} color={theme.muted} /> : <Text style={[styles.letter, { fontSize: text }]}>{initialOf(name)}</Text>}
     </View>
   );

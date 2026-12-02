@@ -222,19 +222,19 @@ try {
     await page.screenshot({ path: `${screenshots}control-room-${width}.png` });
     count++;
     console.log(`PASS ${width}px: no horizontal scroll, Allow/Deny >=44px, Telegram, light default, message direction`);
-    const sidePanel = page.locator(".control-room > aside:not(.bot-rail)");
+    const sidePanel = page.locator(".control-room > aside:not(.team-row)");
     const computerButton = page.getByRole("button", { name: "Computer", exact: true });
     assert.equal(await sidePanel.count(), 0);
     assert.equal(await page.locator(".other-waiting").count(), 0);
     assert.equal(await page.getByText(/Nothing waiting|Checking waiting requests/).count(), 0);
-    if (width === 1440) assert.ok((await page.locator(".control-chat").boundingBox()).width >= 1100);
-    const railBefore = await page.locator(".bot-rail").boundingBox();
+    if (width === 1440) assert.ok((await page.locator(".control-chat").boundingBox()).width === 760);
+    const railBefore = await page.locator(".team-row").boundingBox();
     if (width > 720) {
       assert.equal(await computerButton.getAttribute("aria-expanded"), "false");
       await computerButton.click();
       await sidePanel.waitFor();
       assert.equal(await computerButton.getAttribute("aria-expanded"), "true");
-    } else await page.locator(".computer-thumbnail").click();
+    } else await page.locator(".computer-toggle").click();
     await page.getByText("Docker is not available in this test.", { exact: false }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if ([1440, 390].includes(width)) await page.screenshot({ path: `${screenshots}panel-open-${width}.png` });
@@ -243,7 +243,7 @@ try {
     await panelSurface.waitFor({ state: "hidden" });
     if (width > 720) {
       assert.equal(await computerButton.getAttribute("aria-expanded"), "false");
-      assert.deepEqual(await page.locator(".bot-rail").boundingBox(), railBefore);
+      assert.deepEqual(await page.locator(".team-row").boundingBox(), railBefore);
       await computerButton.click();
       await computerButton.click();
       assert.equal(await sidePanel.count(), 0);
@@ -257,7 +257,7 @@ try {
     if (width > 720) await sidePanel.getByRole("button", { name: "Take control", exact: true }).waitFor();
     else {
       assert.equal(await page.getByRole("dialog").count(), 0);
-      await page.locator(".computer-thumbnail img").waitFor();
+      await page.locator(".computer-toggle").waitFor();
     }
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     if ([1440, 390].includes(width)) await page.screenshot({ path: `${screenshots}running-auto-${width}.png` });
@@ -279,7 +279,7 @@ try {
       otherChats = true;
       await page.reload();
       await page.locator(".approval-waiting").waitFor();
-      const rail = await page.locator(".bot-rail").boundingBox();
+      const rail = await page.locator(".team-row").boundingBox();
       await page.locator(".bot-channel").filter({ hasText: "Builder" }).click();
       await page.locator(".chat-heading h1").filter({ hasText: "Builder" }).waitFor();
       assert.equal(await sidePanel.count(), 0);
@@ -288,7 +288,7 @@ try {
       await page.locator(".bot-channel").filter({ hasText: "Review bot" }).click();
       await page.locator(".approval-waiting").waitFor();
       assert.equal(await sidePanel.count(), 0);
-      assert.deepEqual(await page.locator(".bot-rail").boundingBox(), rail);
+      assert.deepEqual(await page.locator(".team-row").boundingBox(), rail);
       await page.locator(".bot-channel").filter({ hasText: "Builder" }).click();
       await sidePanel.waitFor();
       await page.reload();
@@ -542,8 +542,8 @@ try {
       await page.goto(`${origin}/chat?thread=1`);
       await page.locator(".approval-waiting").waitFor();
       if (width === 390) {
-        await page.locator(".computer-thumbnail img").waitFor();
-        await page.locator(".computer-thumbnail").click();
+        await page.locator(".computer-toggle").waitFor();
+        await page.locator(".computer-toggle").click();
         await page.getByRole("dialog").waitFor();
       }
       await page.getByRole("img", { name: "Current desktop", exact: true }).waitFor();
@@ -576,14 +576,14 @@ try {
         const measure = card => {
           const composer = document.querySelector(".chat-composer").getBoundingClientRect();
           const scroller = document.querySelector(".conversation-scroller").getBoundingClientRect();
-          const approval = document.querySelector(".approval-waiting")?.getBoundingClientRect();
-          return { page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth, composer: composer.top >= 0 && composer.bottom <= innerHeight + 1, card: !card || !!approval && approval.top >= scroller.top - 1 && approval.bottom <= Math.min(scroller.bottom, composer.top) + 1 };
+          const approval = document.querySelector(".approval-dock")?.getBoundingClientRect();
+          return { page: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth, composer: composer.top >= 0 && composer.bottom <= innerHeight + 1, card: !card || !!approval && approval.top >= scroller.top - 1 && approval.bottom <= composer.top + 1 };
         };
         await page.waitForFunction(card => {
           const composer = document.querySelector(".chat-composer").getBoundingClientRect();
           const scroller = document.querySelector(".conversation-scroller").getBoundingClientRect();
-          const approval = document.querySelector(".approval-waiting")?.getBoundingClientRect();
-          return !card || !!approval && approval.top >= scroller.top - 1 && approval.bottom <= Math.min(scroller.bottom, composer.top) + 1;
+          const approval = document.querySelector(".approval-dock")?.getBoundingClientRect();
+          return !card || !!approval && approval.top >= scroller.top - 1 && approval.bottom <= composer.top + 1;
         }, card, {timeout: 5000}).catch(async error => {
           console.error(await page.evaluate(() => Object.fromEntries([".chat-composer", ".conversation-scroller", ".approval-waiting"].map(selector => [selector, document.querySelector(selector)?.getBoundingClientRect().toJSON()]))));
           throw error;
@@ -605,8 +605,8 @@ try {
         assert.equal(await page.getByRole("button", { name: "Build bundled desktop image", exact: true }).count(), 0);
         assert.ok(await page.locator('[aria-label="Desktop stopped"]').getByRole("button", { name: "Start", exact: true }).isVisible());
       } else {
-        assert.equal(await page.locator(".chat-heading .computer-thumbnail").count(), 1);
-        await page.locator(".computer-thumbnail").click();
+        assert.equal(await page.locator(".chat-heading .computer-toggle").count(), 1);
+        await page.locator(".computer-toggle").click();
         await page.getByRole("button", { name: "Advanced", exact: true }).click();
         assert.equal(await page.getByRole("button", { name: "Take control", exact: true }).isDisabled(), true);
         await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
@@ -616,6 +616,7 @@ try {
       await page.locator(".approval-waiting").waitFor();
       await geometry(true);
       for (const cls of [".approval-allow", ".approval-deny"]) {
+        await page.locator(cls).scrollIntoViewIfNeeded();
         assert.equal(await page.locator(cls).evaluate(button => { const r = button.getBoundingClientRect(); return button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), true, `${width}px ${cls} hit target`);
       }
       const allow = await page.locator(".approval-allow").boundingBox();
@@ -667,7 +668,7 @@ try {
       withComputer = false;
       dockerAvailable = true;
       await page.goto(`${origin}/chat`);
-      if (width <= 720) await page.locator(".computer-thumbnail").click();
+      if (width <= 720) await page.locator(".computer-toggle").click();
       else await computerButton.click();
       await page.getByRole("button", { name: "Set up a computer", exact: true }).click();
       await page.getByRole("button", { name: "Take control", exact: true }).waitFor();
@@ -797,20 +798,15 @@ try {
       // The bot list loads after the open chat; wait for it instead of racing it.
       await add.waitFor({ state: "visible" });
       assert.ok(await add.isVisible());
-      await page.locator(".chat-heading-identity > span").waitFor({ state: "visible" });
-      assert.ok(await page.locator(".chat-heading-identity > span").isVisible(), "header keeps the bot avatar on phone too");
+      await page.locator(".channel-avatar").first().waitFor({ state: "visible" });
+      assert.ok(await page.locator(".channel-avatar").first().isVisible(), "header keeps the bot avatar on phone too");
       assert.ok((await add.boundingBox()).height >= 44);
-      await page.locator(".bot-channels").evaluate(el => { el.scrollLeft = el.scrollWidth; });
+      await add.scrollIntoViewIfNeeded();
       const addBox = await add.boundingBox();
       assert.ok(addBox.x >= 0 && addBox.x + addBox.width <= width, "Add bot remains outside the scrolling channels");
-      if (width > 720) {
-        assert.ok(await page.getByRole("button", { name: "Edit Review bot", exact: true }).isVisible());
-        await page.getByRole("button", { name: "Delete Review bot", exact: true }).click();
-      } else {
-        await page.getByRole("button", { name: "More", exact: true }).click();
-        assert.ok(await page.getByRole("menuitem", { name: /Edit bot.*Review bot/ }).isVisible());
-        await page.getByRole("menuitem", { name: /Delete bot.*Review bot/ }).click();
-      }
+      await page.getByRole("button", { name: "More", exact: true }).click();
+      assert.ok(await page.getByRole("menuitem", { name: /Edit bot.*Review bot/ }).isVisible());
+      await page.getByRole("menuitem", { name: /Delete bot.*Review bot/ }).click();
       const permanent = page.getByRole("button", { name: "Delete permanently", exact: true });
       await permanent.waitFor();
       for (const name of ["Keep bot", "Delete permanently"]) {
@@ -849,7 +845,7 @@ try {
       const noMotion = await page.evaluate(() => [...document.querySelectorAll(".bot-channel, .channel-avatar, .channel-light, .message-bubble, .approval-waiting, button")].every(el => [null, "::before", "::after"].every(pseudo => { const style = getComputedStyle(el, pseudo); return style.animationName === "none" && style.transitionDuration.split(", ").every(value => parseFloat(value) === 0); })));
       assert.ok(noMotion, "reduced motion stops animations and transitions including pseudo-elements");
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      assert.equal(await page.locator(".channel-light.waiting").first().evaluate(el => getComputedStyle(el).animationName), "working-pulse");
+      assert.equal(await page.locator(".channel-state.waiting").first().evaluate(el => getComputedStyle(el).animationName), "none");
       assert.equal(await page.locator(".approval-waiting").first().evaluate(el => getComputedStyle(el).animationDuration), "0.2s");
       await page.emulateMedia({ reducedMotion: "reduce" });
       count++; console.log(`PASS ${width}px starter team hidden, state motion and reduced-motion override, no page overflow`);
@@ -858,7 +854,7 @@ try {
       await page.locator(".channel-avatar.working").waitFor();
       assert.equal(await page.locator(".channel-avatar.working").evaluate(el => getComputedStyle(el, "::after").animationName), "none");
       await page.emulateMedia({ reducedMotion: "no-preference" });
-      assert.equal(await page.locator(".channel-avatar.working").evaluate(el => getComputedStyle(el, "::after").animationName), "working-pulse");
+      assert.equal(await page.locator(".channel-avatar.working").evaluate(el => getComputedStyle(el, "::after").animationName), "none");
       await page.getByRole("status", { name: "Thinking", exact: true }).waitFor();
       await page.emulateMedia({ reducedMotion: "reduce" });
       scope = ["chat"];
@@ -906,7 +902,7 @@ try {
           if (route === "apps") await page.getByRole("heading", { name: "Apps", exact: true }).first().waitFor();
           if (route === "login") {
             await page.getByLabel("Sign-in code", { exact: true }).waitFor();
-            assert.equal(await page.locator(".min-h-dvh").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(255, 255, 255)");
+            assert.equal(await page.locator(".min-h-dvh").evaluate(el => getComputedStyle(el).backgroundColor), "rgb(244, 242, 255)");
           }
           await page.evaluate(() => document.fonts.ready);
           assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${route} ${width}px overflow`);

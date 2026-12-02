@@ -210,7 +210,7 @@ function ScheduleFields({ value, onChange, onPreviewResult }: {
             const on = value.days.includes(day);
             return (
               <button key={label} type="button" aria-pressed={on} onClick={() => set({ days: on ? value.days.filter((d) => d !== day) : [...value.days, day] })}
-                className={`cursor-pointer rounded px-2 py-1 text-xs ${on ? "bg-accent text-accent-fg hover:opacity-90" : "border border-line"}`}>
+                className={`cursor-pointer rounded px-2 py-1 text-xs ${on ? "bg-accent-fill text-accent-fg hover:opacity-90" : "border border-line"}`}>
                 {label}
               </button>
             );
@@ -545,7 +545,7 @@ export function RoutinesPanel({ agents, onClose, routineId = null }: { agents: A
                 </p>
               </details>
               <div className="flex gap-2">
-                <button type="submit" disabled={busy || draft.agentId === null || !canSaveSchedulePreview(draft.schedule, validPreviewKey)} className="cursor-pointer rounded-md px-3 py-1.5 text-sm disabled:opacity-50 bg-accent text-accent-fg hover:opacity-90">{busy ? tx("Saving…") : tx("Save")}</button>
+                <button type="submit" disabled={busy || draft.agentId === null || !canSaveSchedulePreview(draft.schedule, validPreviewKey)} className="cursor-pointer rounded-md px-3 py-1.5 text-sm disabled:opacity-50 bg-accent-fill text-accent-fg hover:opacity-90">{busy ? tx("Saving…") : tx("Save")}</button>
                 <button type="button" onClick={() => { setValidPreviewKey(null); setDraft(null); }} className="rounded-md border border-line px-3 py-1.5 text-sm">{tx("Cancel")}</button>
               </div>
             </form>

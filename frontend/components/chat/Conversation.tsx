@@ -30,7 +30,7 @@ import {
   UserMessage,
 } from "./items";
 
-import { JobCards, JobPlanningReply } from "./Jobs";
+import { JobPlanningReply } from "./Jobs";
 import { ChatCard } from "./ChatCard";
 import { NeedsYouCard } from "./NeedsYouCard";
 import { RoutineChangeCard } from "./RoutineChangeCard";
@@ -252,6 +252,7 @@ export function Conversation({
               case "chat_card":
                 node = threadId !== null ? <ChatCard key={item.key} item={item} threadId={threadId} agentId={agent?.id} running={transcript.runningTurnId !== null} /> : null; break;
               case "needs_you":
+                if (item.rows.length > 0) break;
                 node = <NeedsYouCard key={item.key} item={item} />; break;
               case "team_job":
                 node = <DelegationCard key={item.key} item={item} />; break;
@@ -275,6 +276,7 @@ export function Conversation({
                 const canReplyToMessage = !item.incomplete && isLatestAssistantMessage(item.key, transcript.items);
                 node = (
                   <AssistantMessage
+                    speaker={agent?.name}
                     key={item.key}
                     text={item.text} threadId={threadId} workspacePath={workspacePath}
                     incomplete={item.incomplete}
@@ -289,6 +291,7 @@ export function Conversation({
               case "tool":
                 node = <ToolStep workspace={workspace} key={item.key} item={item} />; break;
               case "approval":
+                if (item.status === "pending") break;
                 node = (
                   <ApprovalCard
                     workspace={workspace}
@@ -319,11 +322,11 @@ export function Conversation({
             return <Fragment key={item.key}>{dividerKeys.has(item.key) && ts && <DateDivider ts={ts} />}{node}</Fragment>;
           })}
 
-          {threadId !== null && <JobCards key={`jobs:${threadId}`} threadId={threadId} />}
+
 
           {transcript.typing !== null && transcript.typing !== "" && (typingJob?.phase === "planning"
             ? <JobPlanningReply key={`planning:${transcript.runningTurnId}`} jobId={typingJob.id} text={transcript.typing} live threadId={threadId} workspacePath={workspacePath} />
-            : <AssistantMessage text={transcript.typing} live />)}
+            : <AssistantMessage speaker={agent?.name} text={transcript.typing} live />)}
 
           {transcript.runningTurnId !== null && (working || waitingOnYou) && (
             <WorkingStatus key={`working:${transcript.runningTurnId}`} phase={workingPhase(transcript.items)} turnId={transcript.runningTurnId} />

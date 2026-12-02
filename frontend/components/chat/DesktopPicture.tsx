@@ -46,7 +46,7 @@ export function DesktopPicture({ computer, onStart, busy }: { computer: Computer
     <div aria-label={running ? "Desktop screen preview" : "Desktop stopped"} className="relative flex aspect-[16/10] min-h-0 items-center justify-center overflow-hidden rounded border border-line bg-black">
       {/* Blob URLs require a normal image rather than Next image optimization. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      {picture && running ? <img src={picture} alt="Current desktop" className="h-full w-full object-contain" /> : <div className="space-y-3 p-4 text-center text-sm text-white"><p>{running ? "The desktop is starting…" : "Computer stopped"}</p>{!running && onStart && <button className="min-h-11 rounded-field bg-accent px-5 text-accent-fg" disabled={busy} onClick={onStart}>{busy ? "Starting…" : "Start"}</button>}</div>}
+      {picture && running ? <img src={picture} alt="Current desktop" className="h-full w-full object-contain" /> : <div className="space-y-3 p-4 text-center text-sm text-white"><p>{running ? "The desktop is starting…" : "Computer stopped"}</p>{!running && onStart && <button className="min-h-11 rounded-field bg-accent-fill px-5 text-accent-fg" disabled={busy} onClick={onStart}>{busy ? "Starting…" : "Start"}</button>}</div>}
     </div>
     {error && <p role="status" className="text-xs text-warning">{error}</p>}
   </section>;

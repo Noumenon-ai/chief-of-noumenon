@@ -124,7 +124,7 @@ export function Markdown({ text }: { text: string }) {
 const createStyles = (p: Palette) =>
   StyleSheet.create({
     root: { gap: 8 },
-    text: { color: p.text, fontSize: 16 },
+    text: { color: p.text, fontSize: 17 },
     bold: { fontWeight: '700' },
     italic: { fontStyle: 'italic' },
     link: { color: p.accentText, textDecorationLine: 'underline' },

@@ -1,13 +1,13 @@
 {
   "product": "Chief of Noumenon",
-  "audience": "An owner running a personal team of bots",
-  "universe": "Control Room: conversations, approvals and bot computers",
-  "palette_value": "dark",
+  "audience": "An owner chatting with a personal team of bots",
+  "universe": "Messenger: familiar people, conversations and requests waiting for you",
+  "palette_value": "light",
   "palette_topology": "themeable",
   "typography_class": "humanist-sans",
   "composition": "conversational",
   "imagery": "product-ui",
   "motion": "minimal",
-  "signature": "Violet-grey bot channels and computers frame the conversation; amber marks requests waiting for the owner.",
-  "rationale": "The conversation remains central, with bot channels and optional computers. Workflow editing extends the approved surfaces, type, focus and bot palette without changing the chat layout. Imports, queued messages, optional cloud computers and update notices use the existing controls and translation catalog. Jobs extend the existing composer, task controls, conversation cards and review dialogs with the same tokens and keyboard controls. Folder selection and local browser controls extend existing bot forms, settings cards and conversation viewers with the same tokens and dialogs. Guided bot setup extends the existing dialog, editable chat starter, connect cards and bot settings with a chooser and read-only test review cards. Away summaries and per-device notification controls extend the existing chat panels, settings cards, switches, typography and focus styles. Standing jobs extend bot settings and team navigation with the existing tabs, fields, status controls and task cards; phone controls retain the shared theme and touch targets. Check in now and Report now reuse Job buttons with queued feedback and plain refusal reasons; saving keeps the current status. One-tap connections extend existing app cards and dialogs with the same buttons, password fields, privacy copy and explicit bot grants; the local form stays under the advanced link. Starter skills, editable chat ideas, connection safety and the Settings cheat sheet extend the existing tokens, controls, dialogs, focus styles and translation catalog."
+  "signature": "Round identity avatars sit above an indigo conversation, with approvals docked above the composer and an optional floating computer.",
+  "rationale": "The owner approved Messenger, direction C of four prototype captures, on 2026-12-01. A centered conversation and horizontal team replace the left rail while keeping all existing actions reachable. Self-hosted Rubik, soft indigo surfaces and pill controls carry the same identity through every page; dark mode and Hebrew remain supported."
 }

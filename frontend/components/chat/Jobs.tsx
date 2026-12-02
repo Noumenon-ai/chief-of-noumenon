@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
+import * as PopoverDialog from "@radix-ui/react-dialog";
 import { api, type Agent, type Engine, type Thread } from "@/lib/api";
 import { jobs, type Job, type JobFile } from "@/lib/jobs";
 import { formatBytes } from "@/lib/everyday";
@@ -109,7 +110,7 @@ function JobCard({ job, onChanged, onResult }: { job: Job; onChanged: () => void
   </article>;
 }
 
-export function JobCards({ threadId, showEmpty = false }: { threadId?: number; showEmpty?: boolean }) {
+export function JobCards({ threadId, showEmpty = false, popover = false }: { threadId?: number; showEmpty?: boolean; popover?: boolean }) {
   const t = useT();
   const [items, setItems] = useState<Job[] | null>(null), [error, setError] = useState<string | null>(null), [tick, setTick] = useState(0);
   const [result, setResult] = useState<Job | null>(null), [more, setMore] = useState(false);
@@ -119,7 +120,7 @@ export function JobCards({ threadId, showEmpty = false }: { threadId?: number; s
     void load(); const timer = setInterval(() => void load(), 2500);
     return () => { live = false; clearInterval(timer); };
   }, [threadId, t, tick]);
-  return <div className="min-w-0 space-y-3" data-job-surface>
+  const content = <div className="min-w-0 space-y-3" data-job-surface>
     {error && <ErrorState message={error} onRetry={() => setTick(n => n + 1)} />}
     {items === null && !error && <LoadingState rows={1} />}
     {items?.length === 0 && showEmpty && <EmptyPanel title={t("jobs.empty")} description={t("jobs.emptyHelp")} />}
@@ -127,6 +128,18 @@ export function JobCards({ threadId, showEmpty = false }: { threadId?: number; s
     {more && <Button className={tap} onClick={async () => { try { const next = await jobs.list(threadId, items?.at(-1)?.id); setItems(current => [...(current ?? []), ...next]); setMore(next.length === 100); } catch (err) { setError(message(err, t("jobs.error"))); } }}>{t("jobs.more")}</Button>}
     {result && <JobResult jobId={result.id} onClose={() => { setResult(null); setTick(n => n + 1); }} />}
   </div>;
+  if (!popover) return content;
+  if (!error && !items?.length) return null;
+  return <PopoverDialog.Root>
+    <PopoverDialog.Trigger className="jobs-toggle">{(items?.length ?? 0) === 1 ? t("messenger.job") : t("messenger.jobs", { count: items?.length ?? 0 })}</PopoverDialog.Trigger>
+    <PopoverDialog.Portal>
+      <PopoverDialog.Overlay className="jobs-overlay" />
+      <PopoverDialog.Content className="jobs-popover" aria-describedby={undefined}>
+        <header><PopoverDialog.Title>{t("jobs.title")}</PopoverDialog.Title><PopoverDialog.Close aria-label={t("common.close")}>×</PopoverDialog.Close></header>
+        {content}
+      </PopoverDialog.Content>
+    </PopoverDialog.Portal>
+  </PopoverDialog.Root>;
 }
 
 function FileRow({ file, job }: { file: JobFile; job: Job }) {

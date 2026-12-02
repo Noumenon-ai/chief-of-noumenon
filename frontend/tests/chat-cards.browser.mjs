@@ -94,7 +94,7 @@ try {
     const members = page.locator('[data-starter-members]');
     await members.locator('..').scrollIntoViewIfNeeded();
     const namesFit = await members.evaluate(el => {
-      const rect = el.getBoundingClientRect(), rail = el.closest('.bot-rail').getBoundingClientRect();
+      const rect = el.getBoundingClientRect(), rail = el.closest('.team-row').getBoundingClientRect();
       return rect.top >= rail.top && rect.bottom <= rail.bottom && rect.left >= rail.left && rect.right <= rail.right;
     });
     assert.equal(namesFit, true, 'starter team names fit inside the rail');
@@ -151,7 +151,7 @@ try {
     await page.reload();
     await page.getByRole('log').getByText('Draft prepared from the notes; publication awaits your approval.', {exact:true}).waitFor();
     assert.equal(await page.locator('.approval-waiting, .approval-card, .notification-badge.waiting, .chat-waiting-strip').count(), 0, 'reads show no card, notification or waiting strip');
-    assert.equal(await page.locator('.bot-rail [role=status].bg-signal').count(), 0, 'reads do not light the waiting rail');
+    assert.equal(await page.locator('.team-row [role=status].bg-signal').count(), 0, 'reads do not light the waiting rail');
     // The first approval is still explicit after connecting and granting read access.
     flowEvents = [makeEvent(1, 'user.message', {text:'Create a file for my plan'}), makeEvent(2, 'approval.requested', {approval_id:'first-approval', tool:'Write', input:{file_path:'/fixture/plan.txt', content:'My plan'}})];
     await page.reload();
@@ -194,7 +194,7 @@ try {
     assert.equal(await page.locator('[data-app-row]').count(), 268);
     const colors = await page.locator('[data-app-row] > span').evaluateAll(els => els.map(el => getComputedStyle(el).backgroundColor));
     assert.ok(new Set(colors).size >= 4);
-    assert.equal(await page.locator('[data-app-row] > span').first().evaluate(el => getComputedStyle(el).borderRadius), '10px');
+    assert.equal(await page.locator('[data-app-row] > span').first().evaluate(el => getComputedStyle(el).borderRadius), '9999px');
     assert.ok(!(await page.locator('[data-app-row]').allTextContents()).join(' ').match(/102 actions|automated agents|Connected apps platform/));
     const publicApp = page.locator('[data-app-row]').filter({has: page.getByRole('heading', {name:'example000', exact:true})});
     await publicApp.getByRole('button').click();
@@ -235,7 +235,7 @@ try {
     for (const popup of context.pages()) if (popup !== page) await popup.close();
     count++; console.log(`PASS Google setup ${width}px ${language}, six steps, callbacks, keyboard submit and private fields`);
     await page.goto(`${origin}/chat?thread=1`);
-    const question = page.getByTestId('chat-question'); await question.waitFor();
+    const question = page.getByTestId('chat-question'); await question.waitFor().catch(async error => { console.error(await page.locator('body').innerText()); throw error; });
     assert.equal(await question.locator('img,a').count(), 0); assert.equal(await question.getByText(attack, { exact: true }).count(), 1);
     const option = question.getByRole('button').first(); assert.ok((await option.boundingBox()).height >= 44);
     await option.evaluate(el => { el.click(); el.click(); });

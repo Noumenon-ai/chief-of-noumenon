@@ -104,7 +104,7 @@ function UserAvatar({
   return (
     <div
       style={{ width: size, height: size }}
-      className={`flex shrink-0 items-center justify-center rounded-[10px] bg-accent text-accent-fg font-semibold shadow-inner ${className}`}
+      className={`flex shrink-0 items-center justify-center rounded-[10px] bg-accent-fill text-accent-fg font-semibold ${className}`}
     >
       <span style={{ fontSize: size * 0.38 }}>{initials}</span>
     </div>
@@ -597,7 +597,7 @@ function ProfileHeatmap({ days }: { days: ProfileDay[] }) {
     if (ratio <= 0.15) return "bg-accent/35 hover:ring-1 hover:ring-accent";
     if (ratio <= 0.4) return "bg-accent/55 hover:ring-1 hover:ring-accent";
     if (ratio <= 0.7) return "bg-accent/80 hover:ring-1 hover:ring-accent";
-    return "bg-accent hover:ring-1 hover:ring-ink";
+    return "bg-accent-fill hover:ring-1 hover:ring-ink";
   }
 
   return (
@@ -660,7 +660,7 @@ function ProfileHeatmap({ days }: { days: ProfileDay[] }) {
         <div className="size-[11px] rounded-xs bg-accent/35" />
         <div className="size-[11px] rounded-xs bg-accent/55" />
         <div className="size-[11px] rounded-xs bg-accent/80" />
-        <div className="size-[11px] rounded-xs bg-accent" />
+        <div className="size-[11px] rounded-xs bg-accent-fill" />
         <span>{tx("More")}</span>
       </div>
     </div>

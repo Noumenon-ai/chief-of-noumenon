@@ -13,7 +13,7 @@ export function StatusDot({ status, unread = false, className }: { status: RowSt
     return (
       <span className="inline-flex shrink-0 items-center gap-1">
         <StatusDot status={status} className={className} />
-        <span role="status" aria-label={t("status.unread")} title={t("status.unread")} className="inline-block size-2 rounded-full bg-accent" />
+        <span role="status" aria-label={t("status.unread")} title={t("status.unread")} className="inline-block size-2 rounded-full bg-accent-fill" />
       </span>
     );
   }
@@ -36,7 +36,7 @@ export function StatusDot({ status, unread = false, className }: { status: RowSt
       title={label}
       className={cn(
         "inline-block size-2.5 shrink-0 rounded-full",
-        status === "working" ? "animate-pulse bg-ink" : status === "unread" ? "bg-accent" : "bg-faint",
+        status === "working" ? "animate-pulse bg-ink" : status === "unread" ? "bg-accent-fill" : "bg-faint",
         className,
       )}
     />

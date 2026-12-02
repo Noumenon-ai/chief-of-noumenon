@@ -18,7 +18,7 @@ export function Avatar({
   size?: keyof typeof SIZES;
   className?: string;
 }) {
-  const base = "inline-flex shrink-0 select-none items-center justify-center rounded-[10px] font-semibold";
+  const base = "inline-flex shrink-0 select-none items-center justify-center rounded-full font-semibold";
   if (agentId === null) {
     return (
       <span aria-hidden="true" className={cn(base, "bg-inset text-muted", SIZES[size], className)}>
@@ -29,7 +29,7 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      style={{ backgroundColor: identityVar(agentId) }}
+      style={{ backgroundColor: identityVar(agentId, name) }}
       className={cn(base, "text-white", SIZES[size], className)}
     >
       {initialOf(name)}

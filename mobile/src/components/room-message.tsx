@@ -32,7 +32,7 @@ const createStyles = (p: Palette) =>
     bubble: { marginVertical: 4 },
     mine: { alignSelf: 'flex-end', maxWidth: '88%', backgroundColor: p.bubbleUser, borderRadius: radius.card, borderBottomRightRadius: 6, paddingHorizontal: 14, paddingVertical: 10 },
     theirs: { alignSelf: 'stretch', paddingHorizontal: 4, paddingVertical: 4 },
-    mineText: { color: p.text, fontSize: 16 },
+    mineText: { color: p.onAccent, fontSize: 17 },
     author: { color: p.muted, fontSize: 12, fontWeight: '700', marginBottom: 2 },
     notice: { color: p.muted, fontSize: 13, textAlign: 'center', marginVertical: 6, paddingHorizontal: 4 },
   });

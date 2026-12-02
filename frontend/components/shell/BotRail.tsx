@@ -1,8 +1,8 @@
 "use client";
 import { StarterTeam } from "@/components/StarterTeam";
 import Link from "next/link";
-import { MessageSquare, Plus } from "lucide-react";
-import type { CSSProperties } from "react";
+import { Plus } from "lucide-react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import type { Agent, Thread } from "@/lib/api";
 import type { ChannelSnapshot } from "@/lib/control-room";
 import { channelOrder, engineName, hasStarterTeam } from "@/lib/control-room";
@@ -11,36 +11,43 @@ import { agentTarget } from "@/lib/sidebar";
 import { Avatar } from "@/components/ui/Avatar";
 import { useT } from "@/lib/use-i18n";
 
-export function BotRail({ agents, threads, selected, snapshots, onNew, leadAgentId, onNewAgent, onEditAgent, onDeleteAgent }: {
+export function BotRail({ agents, threads, selected, snapshots, onNew, leadAgentId, onNewAgent }: {
   agents: Agent[] | null; threads: Thread[] | null; selected: number | null;
   snapshots: Record<number, ChannelSnapshot>; onNew: (id?: number) => void; leadAgentId: number | null;
   onNewAgent?: () => void; onEditAgent?: (agent: Agent) => void; onDeleteAgent?: (agent: Agent) => void;
 }) {
   const t = useT();
-  return <nav className="bot-rail" aria-label={t("rail.yourBots")}>
-    <div className="rail-heading"><span>{t("rail.yourBots")}</span></div>
-    {onNewAgent && <button type="button" className="rail-add" aria-label={t("rail.addBot")} disabled={!onNewAgent} onClick={onNewAgent}><Plus size={18} aria-hidden="true" /><span className="rail-add-desktop">{t("rail.addBot")}</span><span className="rail-add-phone">{t("rail.add")}</span></button>}
-    <div className="bot-channels">
+  const ordered = channelOrder(agents, threads, leadAgentId);
+  function navigate(event: KeyboardEvent<HTMLDivElement>) {
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('[role="tab"]'));
+    const index = tabs.indexOf(document.activeElement as HTMLElement);
+    const rtl = document.documentElement.dir === "rtl";
+    let next = index;
+    if (event.key === "ArrowRight") next += rtl ? -1 : 1;
+    else if (event.key === "ArrowLeft") next += rtl ? 1 : -1;
+    else if (event.key === "Home") next = 0;
+    else if (event.key === "End") next = tabs.length - 1;
+    else return;
+    event.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    tab?.focus(); tab?.click();
+    tab?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+  return <nav className="team-row" aria-label={t("rail.yourBots")}>
+    <div className="bot-channels" role="tablist" aria-label={t("rail.yourBots")} aria-orientation="horizontal" onKeyDown={navigate}>
       {agents === null && <p role="status">{t("common.loading")}</p>}
       {agents?.length === 0 && <p className="rail-empty">{t("sidebar.noAgentsTitle")}</p>}
-      {channelOrder(agents, threads, leadAgentId).map(agent => {
+      {ordered.map((agent, index) => {
         const target = agentTarget(threads, agent.id);
         const chats = (threads ?? []).filter(thread => thread.agent_id === agent.id && !thread.archived_at);
         const state = chats.some(thread => snapshots[thread.id]?.waiting) ? "waiting" : chats.some(thread => snapshots[thread.id]?.working) ? "working" : "idle";
         const preview = target.kind === "thread" ? snapshots[target.id]?.preview : "";
-        const content = <><span className={`channel-avatar ${state}`}><Avatar agentId={agent.id} name={agent.name} /></span><span className="channel-copy"><strong dir="auto">{agent.name}</strong><span className="channel-model">{engineName(agent.provider, agent.model)}</span>{preview && <span className="channel-preview" dir="auto">{preview}</span>}</span>{state !== "idle" && <span className={`channel-light ${state}`} aria-label={state === "waiting" ? t("status.waiting") : t("status.working")} />}</>;
-        return <div className="bot-channel-group" key={agent.id} style={{ "--bot-color": identityVar(agent.id) } as CSSProperties}>
-          {target.kind === "thread" ? <Link className="bot-channel" aria-current={selected === agent.id ? "page" : undefined} href={`/chat?thread=${target.id}`}>{content}</Link> : <button className="bot-channel" aria-pressed={selected === agent.id} onClick={() => onNew(agent.id)}>{content}</button>}
-          {selected === agent.id && <div className="channel-controls">
-            <details className="channel-chats"><summary title={t(chats.length === 1 ? "rail.oneChat" : "rail.chats", { n: chats.length })}><span className="channel-count-full">{t(chats.length === 1 ? "rail.oneChat" : "rail.chats", { n: chats.length })}</span><span className="channel-count-compact" aria-label={t(chats.length === 1 ? "rail.oneChat" : "rail.chats", { n: chats.length })}><MessageSquare size={11} aria-hidden="true" />{chats.length}</span></summary><button onClick={() => onNew(agent.id)}>{t("shell.newChat")}</button>{chats.map(chat => <Link key={chat.id} href={`/chat?thread=${chat.id}`}>{chat.title || t("sidebar.untitled")}{chat.origin === "telegram" ? " · Telegram" : ""}</Link>)}</details>
-            <div className="channel-actions">
-              {onEditAgent && <button aria-label={t("rail.editNamed", { name: agent.name })} onClick={() => onEditAgent(agent)}>{t("common.edit")}</button>}
-              {onDeleteAgent && <button className="channel-delete" aria-label={t("rail.deleteNamed", { name: agent.name })} onClick={() => onDeleteAgent(agent)}>{t("common.delete")}</button>}
-            </div>
-          </div>}
-        </div>;
+        const content = <><span className={`channel-avatar ${state}`}><Avatar agentId={agent.id} name={agent.name} /></span><span className="channel-copy"><strong dir="auto">{agent.name}</strong><span className={`channel-state ${state}`}>{t(`messenger.${state}`)}</span><span className="channel-model">{engineName(agent.provider, agent.model)}</span>{preview && <span className="channel-preview" dir="auto">{preview}</span>}</span></>;
+        const props = { role: "tab", "aria-selected": selected === agent.id, "aria-controls": "conversation", tabIndex: selected === agent.id || (!ordered.some(bot => bot.id === selected) && index === 0) ? 0 : -1, className: "bot-channel", style: { "--bot-color": identityVar(agent.id, agent.name) } as CSSProperties };
+        return target.kind === "thread" ? <Link key={agent.id} {...props} href={`/chat?thread=${target.id}`}>{content}</Link> : <button key={agent.id} {...props} onClick={() => onNew(agent.id)}>{content}</button>;
       })}
-      {agents !== null && !hasStarterTeam(agents) && <StarterTeam />}
     </div>
+    {onNewAgent && <button type="button" className="rail-add" aria-label={t("rail.addBot")} onClick={onNewAgent}><Plus size={24} aria-hidden="true" /><span className="sr-only">{t("rail.addBot")}</span></button>}
+    {agents !== null && !hasStarterTeam(agents) && <StarterTeam />}
   </nav>;
 }

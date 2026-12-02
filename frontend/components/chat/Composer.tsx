@@ -437,7 +437,7 @@ export function Composer({
                           onClick={send}
                           disabled={!canSend}
                           aria-label={workingMode === "steer" ? t("composer.steerHint") : t("composer.queueHint")}
-                          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
+                          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-fill text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
                         >
                           <ArrowUp size={16} aria-hidden="true" />
                         </button>
@@ -464,7 +464,7 @@ export function Composer({
                       onClick={send}
                       disabled={!canSend}
                       aria-label={t("composer.sendMessage")}
-                      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
+                      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-fill text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
                     >
                       <ArrowUp size={16} aria-hidden="true" />
                     </button>

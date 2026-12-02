@@ -16,7 +16,7 @@ export function Stepper({ steps, current, label = "Setup progress", className }:
                 aria-hidden="true"
                 className={cn(
                   "flex size-6 shrink-0 items-center justify-center rounded-full border text-xs font-medium transition-colors duration-(--dur-base) motion-reduce:transition-none",
-                  done && "border-accent bg-accent text-accent-fg",
+                  done && "border-accent bg-accent-fill text-accent-fg",
                   active && "border-accent text-accent",
                   !done && !active && "border-line text-faint",
                 )}
@@ -25,7 +25,7 @@ export function Stepper({ steps, current, label = "Setup progress", className }:
               </span>
               {index < steps.length - 1 ? (
                 <span aria-hidden="true" className="mx-2 h-0.5 flex-1 overflow-hidden rounded-full bg-line">
-                  <span className={cn("block h-full bg-accent transition-[width] duration-(--dur-base) ease-(--ease-ui) motion-reduce:transition-none", done ? "w-full" : "w-0")} />
+                  <span className={cn("block h-full bg-accent-fill transition-[width] duration-(--dur-base) ease-(--ease-ui) motion-reduce:transition-none", done ? "w-full" : "w-0")} />
                 </span>
               ) : null}
             </div>

@@ -8,6 +8,11 @@ import { contrast } from '@/lib/theme';
 const flat = (node: { props: { style?: unknown } }) => StyleSheet.flatten(node.props.style as never) as Record<string, unknown>;
 
 describe('identity', () => {
+  it('uses the approved named identities regardless of id', () => {
+    ['Chief', 'Inbox', 'Builder', 'Local'].forEach((name, index) => {
+      expect(identityColor(999, name)).toBe(IDENTITY_COLORS[index]);
+    });
+  });
   it('gives an agent the same colour every time, inside the palette', () => {
     for (const id of [1, 2, 3, 99, 123456, '7']) {
       const index = identityIndex(id);

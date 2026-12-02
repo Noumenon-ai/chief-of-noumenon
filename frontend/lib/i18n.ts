@@ -173,6 +173,26 @@ export const en = {
   "rail.editNamed": "Edit {name}",
   "rail.deleteNamed": "Delete {name}",
   "rail.chats": "{n} chats",
+  "messenger.navigation": "Open navigation",
+  "messenger.tasks": "Tasks",
+  "messenger.marketplace": "Marketplace",
+  "messenger.chats": "Chats",
+  "messenger.idle": "Idle",
+  "messenger.waiting": "Waiting",
+  "messenger.working": "Working",
+  "messenger.jobs": "{count} jobs",
+  "messenger.job": "1 job",
+  "chat.blocked.failed": "This conversation cannot be opened.",
+  "chat.blocked.loading": "Loading conversation…",
+  "chat.blocked.broken": "Start a new session to continue this conversation.",
+  "chat.blocked.noBot": "Set up a bot before sending a message.",
+  "chat.blocked.waiting": "{name} is waiting for your answer above.",
+  "chat.blocked.yourBot": "Your bot",
+  "chat.blocked.running": "An answer is running…",
+  "chat.blocked.engine": "This engine is unavailable. Check its settings.",
+  "messenger.waitingCount": "Waiting for you · {count}",
+  "messenger.owner": "Owner",
+  "messenger.bot": "Bot",
   "rail.idle": "Idle",
   "rail.deleteTitle": "Delete {name} permanently?",
   "rail.keepBot": "Keep bot",
@@ -659,7 +679,7 @@ export const en = {
 
 // Locale catalogs provide translated shared interface copy; any missing entry uses English.
 export type MessageKey = Exclude<keyof typeof en,
-  "settings.nav.cheat-sheet" | "settings.summary.cheat-sheet" | `first.${string}` | "Cheat sheet" | "Shortcuts and habits for working with your bots." | `oneTap.${string}` | `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
+  "settings.nav.cheat-sheet" | "settings.summary.cheat-sheet" | `messenger.${string}` | `chat.blocked.${string}` | `first.${string}` | "Cheat sheet" | "Shortcuts and habits for working with your bots." | `oneTap.${string}` | `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}`
   | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing"
   | "voice.recording" | "voice.language" | "voice.auto" | "voice.record" | "voice.stop" | "voice.opening" | "voice.transcribing"
   | "phone.account" | "phone.noPhone" | "phone.sameAccount" | "phone.counts"

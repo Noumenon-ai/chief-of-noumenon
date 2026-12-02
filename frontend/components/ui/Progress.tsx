@@ -5,7 +5,7 @@ export function meterBand(fraction: number): "ok" | "near" | "full" {
   return fraction >= 1 ? "full" : fraction >= 0.8 ? "near" : "ok";
 }
 
-const FILL = { ok: "bg-accent", near: "bg-warning", full: "bg-danger" } as const;
+const FILL = { ok: "bg-accent-fill", near: "bg-warning", full: "bg-danger-fill" } as const;
 
 export function Progress({ value, max = 1, label, valueText, className }: { value: number; max?: number; label: string; valueText?: string; className?: string }) {
   const fraction = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;

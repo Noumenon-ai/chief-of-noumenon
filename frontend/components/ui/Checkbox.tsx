@@ -27,7 +27,7 @@ export const Switch = forwardRef<HTMLInputElement, Props>(function Switch({ labe
       <input ref={ref} type="checkbox" role="switch" className="peer sr-only" {...rest} />
       <span
         aria-hidden="true"
-        className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-hover transition-colors duration-(--dur-fast) peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-raised after:shadow-sm after:transition-transform after:duration-(--dur-fast) peer-checked:after:translate-x-4"
+        className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-hover transition-colors duration-(--dur-fast) peer-checked:bg-accent-fill peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-raised after:shadow-sm after:transition-transform after:duration-(--dur-fast) peer-checked:after:translate-x-4"
       />
     </label>
   );

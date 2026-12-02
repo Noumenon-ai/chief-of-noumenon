@@ -28,7 +28,7 @@ const SMALL =
 const BUTTON =
   "cursor-pointer rounded-md border border-line px-3 py-1.5 text-sm font-medium hover:bg-hover disabled:cursor-not-allowed disabled:opacity-50";
 const PRIMARY =
-  "cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 bg-accent text-accent-fg hover:opacity-90";
+  "cursor-pointer rounded-md px-4 py-1.5 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50 bg-accent-fill text-accent-fg hover:opacity-90";
 
 type Draft = {
   // Null while a new skill has no name yet or a name that is still being edited.

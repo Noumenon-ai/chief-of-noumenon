@@ -13,22 +13,22 @@ const GLOBALS = resolve(__dirname, '../../../frontend/app/globals.css');
 /** Which web token each phone color comes from. */
 const FROM_WEB: Record<Exclude<keyof Palette, 'warnBackground'>, string> = {
   background: 'bg-app',
-  surface: 'bg-hover',
+  surface: 'bg-surface',
   surfaceStrong: 'code-bg',
   bubbleUser: 'bubble-user',
   text: 'ink',
   muted: 'ink-muted',
   border: 'line',
   inputBorder: 'ink-faint',
-  accent: 'accent',
+  accent: 'accent-fill',
   onAccent: 'accent-fg',
   accentText: 'accent',
   danger: 'danger',
   success: 'success',
-  dangerFill: 'danger',
+  dangerFill: 'danger-fill',
   notice: 'warning',
-  warnBorder: 'warning',
-  warnText: 'warning',
+  warnBorder: 'signal',
+  warnText: 'signal',
   quoteBar: 'ink-faint',
 };
 
@@ -69,9 +69,11 @@ describe('the corner radii against the web tokens', () => {
     return Number(match[1]) * 16;
   };
 
-  it('are the web field and card radii', () => {
-    expect(radius.field).toBe(points('field'));
-    expect(radius.card).toBe(points('card'));
+  it('keeps native geometry while the web uses Messenger corners', () => {
+    // The approved native scope is color and type only.
+    expect(radius).toEqual({ field: 8, card: 12, round: 999 });
+    expect(points('field')).toBe(14);
+    expect(points('card')).toBe(20);
   });
 });
 

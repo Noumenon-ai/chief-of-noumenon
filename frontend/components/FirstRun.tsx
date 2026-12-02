@@ -52,7 +52,7 @@ export function FirstRun({ initial }: { initial: OnboardingState }) {
     {state.status === "configured" ? <section className="space-y-4 rounded-card border border-line bg-raised p-5">
       <h1 className="text-heading font-semibold">{t("Chief is ready")}</h1>
       <p>{t("Chief uses {engine} and asks before it acts.", { engine: engineName(state.draft.provider) })}</p>
-      <Link href={onboardingChatHref(state)} className="inline-flex min-h-11 items-center justify-center rounded-field bg-accent px-4 text-sm font-semibold text-accent-fg">{t("Chat with Chief")}</Link>
+      <Link href={onboardingChatHref(state)} className="inline-flex min-h-11 items-center justify-center rounded-field bg-accent-fill px-4 text-sm font-semibold text-accent-fg">{t("Chat with Chief")}</Link>
       <StarterTeam />
       <p className="text-sm text-muted"><Link href="/settings/phone/" className="inline-flex min-h-11 items-center underline">{t("You can also use Chief on your phone.")}</Link></p>
     </section> : <section className="space-y-5 rounded-card border border-line bg-raised p-5">

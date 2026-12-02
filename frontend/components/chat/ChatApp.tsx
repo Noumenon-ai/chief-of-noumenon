@@ -31,6 +31,7 @@ import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
 import type { Remembered } from "./items";
 import { JobStartDialog, JobsPanel } from "./Jobs";
 import { Composer } from "./Composer";
+import { ApprovalCard } from "./items";
 import { Conversation } from "./Conversation";
 import { NeedsYouCard } from "./NeedsYouCard";
 import { ChatHeader } from "./ChatHeader";
@@ -40,7 +41,6 @@ import { Drawer } from "@/components/ui/Drawer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { agentTarget } from "@/lib/sidebar";
 import { BotRail } from "@/components/shell/BotRail";
-import { ComputerThumbnail } from "./ComputerThumbnail";
 import { useChannelSnapshots } from "./useChannelSnapshots";
 import { useT } from "@/lib/use-i18n";
 import { reportPresence } from "@/lib/presence";
@@ -726,14 +726,14 @@ export function ChatApp() {
         (totals.reported < totals.turns ? ` (${totals.turns - totals.reported} turn(s) reported nothing)` : "");
 
   let blockedReason: string | null = null;
-  if (stream.connection === "failed") blockedReason = "This conversation cannot be opened.";
-  else if (threadId !== null && thread === null) blockedReason = "Loading conversation…";
+  if (stream.connection === "failed") blockedReason = t("chat.blocked.failed");
+  else if (threadId !== null && thread === null) blockedReason = t("chat.blocked.loading");
   else if (thread?.session_state === "broken")
-    blockedReason = "Start a new session to continue this conversation.";
-  else if (threadId === null && startingAgentId === null) blockedReason = "Set up a bot before sending a message.";
-  else if (waiting) blockedReason = `${threadAgent?.name ?? startingAgent?.name ?? "Your bot"} is waiting for your answer above.`;
-  else if (transcript.runningTurnId !== null && !canMessageDuringRun) blockedReason = "An answer is running…";
-  else if (selectedEngine && !selectedEngine.available && !canMessageDuringRun) blockedReason = selectedEngine.reason ?? "This engine is unavailable. Check its settings.";
+    blockedReason = t("chat.blocked.broken");
+  else if (threadId === null && startingAgentId === null) blockedReason = t("chat.blocked.noBot");
+  else if (waiting) blockedReason = t("chat.blocked.waiting", { name: threadAgent?.name ?? startingAgent?.name ?? t("chat.blocked.yourBot") });
+  else if (transcript.runningTurnId !== null && !canMessageDuringRun) blockedReason = t("chat.blocked.running");
+  else if (selectedEngine && !selectedEngine.available && !canMessageDuringRun) blockedReason = selectedEngine.reason ?? t("chat.blocked.engine");
 
   // A signed-out engine gets a button to its sign-in; there may be no terminal to use.
   const signInAction = selectedEngine && !selectedEngine.available && selectedEngine.signed_in === false
@@ -1067,6 +1067,11 @@ export function ChatApp() {
   const waitingChats = otherChats.filter(chat => channelSnapshots[chat.id]?.waiting);
   const waitingCheckFailed = otherChats.some(chat => channelSnapshots[chat.id]?.error);
   const computerText = threadComputer ? computerChip(threadComputer, liveComputerState) : null;
+  useEffect(() => {
+    const open = () => setDrawerOpen(true);
+    window.addEventListener("messenger-tools", open);
+    return () => window.removeEventListener("messenger-tools", open);
+  }, []);
   const buildHeader = (withSidebar: boolean) => (
     <ChatHeader
       origin={thread?.origin}
@@ -1108,9 +1113,8 @@ export function ChatApp() {
       onUsage={admin && ready ? () => setPanel("usage") : undefined}
       onToday={admin && ready ? () => void refreshToday() : undefined}
       usageHint={conversationTotal}
-      computerButton={admin && activeBot ? computerInline
-        ? <button type="button" className="computer-toggle" aria-expanded={computerOpen} onClick={() => chooseComputer(!computerOpen)}><Monitor size={16} aria-hidden="true" />{t("header.computer")}</button>
-        : <ComputerThumbnail className="computer-thumbnail" computerId={threadComputer?.id} name={activeBot.name} onOpen={() => chooseComputer(true)} /> : undefined}
+      threadId={threadId}
+      computerButton={admin && activeBot ? <button type="button" className="computer-toggle" aria-expanded={computerOpen} onClick={() => chooseComputer(!computerOpen)}><Monitor size={16} aria-hidden="true" />{t("header.computer")}</button> : undefined}
       trailing={
         <>
           {admin && ready ? (
@@ -1233,7 +1237,7 @@ export function ChatApp() {
       </a>
       {ready && <CommandPalette agents={agents} threads={threads} onNewChat={startChat} />}
       {!admin && ((!manageBots && agentsOpen) || routinesOpen || plannerOpen || ["usage", "skills", "computer"].includes(panel ?? "")) && <Dialog open title={t("computer.only")} onOpenChange={() => { setAgentsOpen(false); setRoutinesOpen(false); setPlannerOpen(false); setPanel(null); }}><p>{t("computer.only")}</p></Dialog>}
-      <BotRail onNewAgent={onNewAgent} onEditAgent={onEditAgent} onDeleteAgent={onDeleteAgent} agents={agents} threads={threads} selected={threadAgent?.id ?? startingAgent?.id ?? null} snapshots={railSnapshots} onNew={startChat} leadAgentId={teamState?.team?.lead_agent_id ?? null} />
+      <BotRail onNewAgent={onNewAgent} agents={agents} threads={threads} selected={threadAgent?.id ?? startingAgent?.id ?? null} snapshots={railSnapshots} onNew={startChat} leadAgentId={teamState?.team?.lead_agent_id ?? null} />
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} label={t("header.allTools")}>{sidebar}</Drawer>
       <div className="control-chat relative flex min-w-0 flex-1 flex-col">
       {buildHeader(true)}
@@ -1456,6 +1460,17 @@ export function ChatApp() {
               </div>
             </div>
           )}
+          {transcript.items.some(item => (item.kind === "approval" && item.status === "pending") || (item.kind === "needs_you" && item.rows.length > 0)) && <section className="approval-dock" aria-label={t("status.waiting")}>
+            <p className="approval-count">{t("messenger.waitingCount", { count: transcript.items.filter(item => (item.kind === "approval" && item.status === "pending") || (item.kind === "needs_you" && item.rows.length > 0)).length })}</p>
+            {transcript.items.map(item => item.kind === "approval" && item.status === "pending" ? <ApprovalCard key={item.key} item={item}
+              workspace={thread?.workspace_path ?? threadAgent?.workspace_path ?? startingAgent?.workspace_path}
+              botName={activeBot?.name} computerId={admin ? threadComputer?.id : undefined}
+              onTakeOver={admin ? () => chooseComputer(true) : undefined}
+              answering={answering === item.approvalId} error={approvalErrors[item.approvalId] ?? null}
+              onAnswer={(decision, remember) => answer(item.approvalId, decision, remember)}
+              remembered={remembered[item.approvalId]} undoneRules={undoneRules} onUndo={admin ? undoRule : undefined}
+            /> : item.kind === "needs_you" && item.rows.length > 0 ? <NeedsYouCard key={item.key} item={item} /> : null)}
+          </section>}
           <Composer
             onJob={() => setJobStartOpen(true)}
             onAudioLink={admin ? () => setAudioOpen(true) : undefined}

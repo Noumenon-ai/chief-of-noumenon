@@ -104,6 +104,7 @@ export function UserMessage({ item, threadId = null }: { item: Item<"user">; thr
   const timeStr = formatMessageTime(item.ts, t);
   return (
     <div className="group/msg flex flex-col items-end gap-1">
+      <span className="speaker">{t("messenger.owner")}</span>
       <MessageAttachments threadId={threadId} items={item.attachments ?? []} />
       <div className="flex max-w-[88%] items-end gap-1.5 sm:max-w-[80%]">
         {item.text && <CopyButton text={item.text} />}
@@ -131,6 +132,7 @@ export function UserMessage({ item, threadId = null }: { item: Item<"user">; thr
 
 export function AssistantMessage({
   text,
+  speaker,
   incomplete = false,
   live = false,
   ts = null,
@@ -141,6 +143,7 @@ export function AssistantMessage({
   workspacePath = null,
 }: {
   text: string;
+  speaker?: string;
   incomplete?: boolean;
   live?: boolean;
   ts?: string | null;
@@ -153,7 +156,7 @@ export function AssistantMessage({
   const t = useT();
   const timeStr = formatMessageTime(ts, t);
   return (
-    <div className="message-bubble bot-bubble group/msg max-w-full text-[15px] leading-relaxed">
+    <div className="assistant-message"><span className="speaker">{speaker ?? t("messenger.bot")}</span><div className="message-bubble bot-bubble group/msg max-w-full text-[15px] leading-relaxed">
       <div dir="auto">
       <Markdown text={text} threadId={live ? null : threadId} workspacePath={live ? null : workspacePath} /></div>
       {live && <span aria-hidden="true" className="animate-pulse text-muted motion-reduce:animate-none">▍</span>}
@@ -208,7 +211,7 @@ export function AssistantMessage({
         </div>
       )}
       {incomplete && <p className="mt-1 text-xs text-muted">This message stopped before it was finished.</p>}
-    </div>
+    </div></div>
   );
 }
 

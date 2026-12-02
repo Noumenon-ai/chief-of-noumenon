@@ -506,7 +506,7 @@ function ShapeSurfaceSvg({
         height={height}
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        className="absolute inset-0 w-full h-full pointer-events-none overflow-visible drop-shadow-md"
+        className="absolute inset-0 w-full h-full pointer-events-none overflow-visible drop-shadow-none"
       >
         <polygon
           points={poly}
@@ -525,7 +525,7 @@ function ShapeSurfaceSvg({
     return (
       <div
         className={cn(
-          "absolute inset-0 rounded-full border-2 transition-all drop-shadow-md",
+          "absolute inset-0 rounded-full border-2 transition-all drop-shadow-none",
           dashed && "border-dashed"
         )}
         style={{
@@ -540,7 +540,7 @@ function ShapeSurfaceSvg({
     return (
       <div
         className={cn(
-          "absolute inset-0 rounded-full border-2 transition-all drop-shadow-md",
+          "absolute inset-0 rounded-full border-2 transition-all drop-shadow-none",
           dashed && "border-dashed"
         )}
         style={{
@@ -554,7 +554,7 @@ function ShapeSurfaceSvg({
   return (
     <div
       className={cn(
-        "absolute inset-0 rounded-2xl border-2 transition-all drop-shadow-md",
+        "absolute inset-0 rounded-2xl border-2 transition-all drop-shadow-none",
         dashed && "border-dashed"
       )}
       style={{
@@ -2240,7 +2240,7 @@ export function WorkflowCanvas({
     <div className="workflow-canvas fixed inset-0 z-40 flex flex-col bg-surface text-ink select-none overflow-hidden font-sans">
       {/* Top Floating Completion Notice */}
       {executionNotice && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-success border border-success text-success px-4 py-2 rounded-xl text-xs font-semibold shadow-2xl z-50 animate-in fade-in slide-in-from-top duration-200">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-raised border border-success text-success px-4 py-2 rounded-xl text-xs font-semibold shadow-none z-50 animate-in fade-in slide-in-from-top duration-200">
           <CheckCircle2 size={15} />
           <span>{executionNotice}</span>
         </div>
@@ -2301,7 +2301,7 @@ export function WorkflowCanvas({
 
             {/* Switcher Dropdown */}
             {showWorkflowMenu && (
-              <div className="absolute top-full left-0 mt-1 w-64 rounded-xl border border-line bg-inset shadow-2xl p-1.5 z-50">
+              <div className="absolute top-full left-0 mt-1 w-64 rounded-xl border border-line bg-inset shadow-none p-1.5 z-50">
                 <div className="px-2 py-1 text-[10px] font-bold text-muted uppercase tracking-wider">
                   {t("Workflows")}</div>
                 <div className="max-h-56 overflow-y-auto space-y-0.5">
@@ -2365,7 +2365,7 @@ export function WorkflowCanvas({
             type="button"
             disabled={isExecutingWorkflow}
             onClick={handleTriggerFullRun}
-            className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold bg-accent text-accent-fg hover:bg-hover shadow-md transition-all active:scale-95 disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-1.5 rounded-lg text-xs font-semibold bg-accent-fill text-accent-fg hover:opacity-90 shadow-none transition-all active:scale-95 disabled:opacity-50"
           >
             {isExecutingWorkflow ? (
               <span className="w-3.5 h-3.5 border-2 border-line border-t-transparent rounded-full animate-spin" />
@@ -2401,7 +2401,7 @@ export function WorkflowCanvas({
         }}
       >
         {/* Left Section Pill Badge (Benchmark style) */}
-        <div className="absolute top-4 left-4 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs font-semibold text-muted shadow-xl">
+        <div className="absolute top-4 left-4 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface border border-line text-xs font-semibold text-muted shadow-none">
           <GitBranch size={13} className="text-muted" />
           <span>{t("Workflows")}</span>
         </div>
@@ -2549,7 +2549,7 @@ export function WorkflowCanvas({
                           fill="var(--danger)"
                           stroke="var(--danger)"
                           strokeWidth={1.5}
-                          className="group-hover/btn:scale-125 transition-transform duration-150 drop-shadow-md"
+                          className="group-hover/btn:scale-125 transition-transform duration-150 drop-shadow-none"
                         />
                         <line x1={-4} y1={-4} x2={4} y2={4} stroke="var(--ink)" strokeWidth={2.5} strokeLinecap="round" />
                         <line x1={4} y1={-4} x2={-4} y2={4} stroke="var(--ink)" strokeWidth={2.5} strokeLinecap="round" />
@@ -2689,7 +2689,7 @@ export function WorkflowCanvas({
                     left: `${midX}px`,
                     top: `${midY}px`,
                   }}
-                  className="absolute pointer-events-none -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-full bg-surface border border-danger shadow-xl shadow-black/80 text-danger text-xs font-medium whitespace-nowrap z-50 select-none animate-in fade-in zoom-in-95 duration-100 flex items-center justify-center"
+                  className="absolute pointer-events-none -translate-x-1/2 -translate-y-1/2 px-3 py-1 rounded-full bg-surface border border-danger shadow-none shadow-black/80 text-danger text-xs font-medium whitespace-nowrap z-50 select-none animate-in fade-in zoom-in-95 duration-100 flex items-center justify-center"
                 >
                   {draggingWire.validationResult.error}
                 </div>
@@ -2735,7 +2735,7 @@ export function WorkflowCanvas({
                 backgroundColor: NOTE_TONE_CONFIG[activeNoteTone]?.paper || "color-mix(in srgb, var(--identity-2) 12%, var(--bg-surface))",
                 borderColor: NOTE_TONE_CONFIG[activeNoteTone]?.edge || "var(--identity-7)",
               }}
-              className="rounded-2xl border-2 border-dashed shadow-xl p-4 flex items-center justify-center text-sm font-medium"
+              className="rounded-2xl border-2 border-dashed shadow-none p-4 flex items-center justify-center text-sm font-medium"
             >
               <span style={{ color: NOTE_TONE_CONFIG[activeNoteTone]?.ink || "var(--ink)" }}>
                 {t("Click to place note")}</span>
@@ -2750,7 +2750,7 @@ export function WorkflowCanvas({
                 pointerEvents: "none",
                 zIndex: 35,
               }}
-              className="-translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full border-2 border-dashed border-danger bg-danger"
+              className="-translate-x-1/2 -translate-y-1/2 w-8 h-8 rounded-full border-2 border-dashed border-danger bg-danger-fill"
             />
           )}
 
@@ -2780,22 +2780,22 @@ export function WorkflowCanvas({
                 className={cn(
                   "workflow-node transition-shadow",
                   step.type === "note"
-                    ? "rounded-2xl border-2 shadow-2xl p-0 flex flex-col select-none"
+                    ? "rounded-2xl border-2 shadow-none p-0 flex flex-col select-none"
                     : step.type === "shape"
                     ? "rounded-none border-0 shadow-none p-0 bg-transparent flex items-center justify-center select-none"
                     : step.type === "section"
                     ? (step.color === "amber"
-                        ? "rounded-2xl border shadow-2xl p-4 flex flex-col gap-3 bg-accent border-accent border-dashed text-accent z-0"
+                        ? "rounded-2xl border shadow-none p-4 flex flex-col gap-3 bg-raised border-accent border-dashed text-accent z-0"
                         : step.color === "emerald"
-                        ? "rounded-2xl border shadow-2xl p-4 flex flex-col gap-3 bg-success border-success border-dashed text-success z-0"
+                        ? "rounded-2xl border shadow-none p-4 flex flex-col gap-3 bg-raised border-success border-dashed text-success z-0"
                         : step.color === "blue"
-                        ? "rounded-2xl border shadow-2xl p-4 flex flex-col gap-3 bg-accent border-accent border-dashed text-accent z-0"
+                        ? "rounded-2xl border shadow-none p-4 flex flex-col gap-3 bg-raised border-accent border-dashed text-accent z-0"
                         : step.color === "purple"
-                        ? "rounded-2xl border shadow-2xl p-4 flex flex-col gap-3 bg-accent border-accent border-dashed text-accent z-0"
-                        : "rounded-2xl border shadow-2xl p-4 flex flex-col gap-3 bg-inset border-line border-dashed text-ink z-0")
+                        ? "rounded-2xl border shadow-none p-4 flex flex-col gap-3 bg-raised border-accent border-dashed text-accent z-0"
+                        : "rounded-2xl border shadow-none p-4 flex flex-col gap-3 bg-inset border-line border-dashed text-ink z-0")
                     : step.type === "text"
                     ? "rounded-2xl border border-transparent hover:border-line p-2 shadow-none z-10 flex flex-col gap-3"
-                    : "rounded-2xl border shadow-2xl p-4 flex flex-col gap-3 bg-surface z-10",
+                    : "rounded-2xl border shadow-none p-4 flex flex-col gap-3 bg-surface z-10",
                   isSelected
                     ? step.type === "note"
                       ? "ring-2 ring-black/30"
@@ -2807,7 +2807,7 @@ export function WorkflowCanvas({
                     : step.type === "note" || step.type === "shape" || step.type === "section" || step.type === "text"
                     ? ""
                     : "border-line hover:border-line",
-                  pulsingNodeId === step.id && "ring-4 ring-accent shadow-xl shadow-purple-500/50 scale-[1.03]"
+                  pulsingNodeId === step.id && "ring-4 ring-accent shadow-none shadow-purple-500/50 scale-[1.03]"
                 )}
                 style={{
                   transform: `translate(${pos.x}px, ${pos.y}px)`,
@@ -2887,7 +2887,7 @@ export function WorkflowCanvas({
                 {/* Floating Action Bar above selected Note Node (Matching benchmark Note toolbar) */}
                 {isSelected && step.type === "note" && (
                   <div
-                    className="absolute -top-12 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-2xl px-2.5 py-1.5 rounded-2xl z-50 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none"
+                    className="absolute -top-12 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-none px-2.5 py-1.5 rounded-2xl z-50 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none"
                     onPointerDown={(e) => e.stopPropagation()}
                   >
                     {/* Tone Dropdown */}
@@ -2915,7 +2915,7 @@ export function WorkflowCanvas({
                         <ChevronDown size={11} className="text-muted" />
                       </button>
                       {openNoteMenu?.id === step.id && openNoteMenu.type === "tone" && (
-                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-2xl z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
+                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-none z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
                           {Object.entries(NOTE_TONE_CONFIG).map(([toneKey, cfg]) => (
                             <button
                               key={toneKey}
@@ -2967,7 +2967,7 @@ export function WorkflowCanvas({
                         <ChevronDown size={11} className="text-muted" />
                       </button>
                       {openNoteMenu?.id === step.id && openNoteMenu.type === "ink" && (
-                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-2xl z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
+                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-none z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
                           {INK_COLOR_LIST.map((c) => (
                             <button
                               key={c.name}
@@ -3013,7 +3013,7 @@ export function WorkflowCanvas({
                         <ChevronDown size={11} className="text-muted" />
                       </button>
                       {openNoteMenu?.id === step.id && openNoteMenu.type === "font" && (
-                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1 rounded-xl bg-surface border border-line shadow-2xl z-50 flex flex-col gap-0.5 min-w-[90px] animate-in fade-in duration-100">
+                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1 rounded-xl bg-surface border border-line shadow-none z-50 flex flex-col gap-0.5 min-w-[90px] animate-in fade-in duration-100">
                           <button
                             type="button"
                             onClick={() => {
@@ -3073,7 +3073,7 @@ export function WorkflowCanvas({
                         <ChevronDown size={11} className="text-muted" />
                       </button>
                       {openNoteMenu?.id === step.id && openNoteMenu.type === "size" && (
-                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1 rounded-xl bg-surface border border-line shadow-2xl z-50 flex flex-col gap-0.5 min-w-[80px] animate-in fade-in duration-100">
+                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1 rounded-xl bg-surface border border-line shadow-none z-50 flex flex-col gap-0.5 min-w-[80px] animate-in fade-in duration-100">
                           {[14, 18, 24, 32].map((sz) => (
                             <button
                               key={sz}
@@ -3120,7 +3120,7 @@ export function WorkflowCanvas({
                         <ChevronDown size={11} className="text-muted" />
                       </button>
                       {openNoteMenu?.id === step.id && openNoteMenu.type === "align" && (
-                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1 rounded-xl bg-surface border border-line shadow-2xl z-50 flex items-center gap-1 animate-in fade-in duration-100">
+                        <div className="popover-dropdown absolute top-full mt-2 left-0 p-1 rounded-xl bg-surface border border-line shadow-none z-50 flex items-center gap-1 animate-in fade-in duration-100">
                           <button
                             type="button"
                             onClick={() => {
@@ -3215,7 +3215,7 @@ export function WorkflowCanvas({
                       className={cn(
                         "p-1.5 rounded-lg transition-colors",
                         isLocked
-                          ? "text-accent bg-accent hover:bg-accent"
+                          ? "text-accent bg-raised hover:bg-hover"
                           : "text-muted hover:text-ink hover:bg-hover"
                       )}
                       title={isLocked ? "Unlock note" : "Lock note"}
@@ -3238,7 +3238,7 @@ export function WorkflowCanvas({
                 {/* Floating Action Bar above selected Shape Node */}
                 {isSelected && step.type === "shape" && (
                   <div
-                    className="absolute -top-12 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-2xl px-2.5 py-1.5 rounded-2xl z-50 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none"
+                    className="absolute -top-12 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-none px-2.5 py-1.5 rounded-2xl z-50 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none"
                     onPointerDown={(e) => e.stopPropagation()}
                   >
                     {/* Shape Kind Dropdown */}
@@ -3259,7 +3259,7 @@ export function WorkflowCanvas({
                         <ChevronDown size={11} className="text-muted" />
                       </button>
                       {openShapeMenu?.id === step.id && openShapeMenu.type === "kind" && (
-                        <div className="absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-2xl z-50 flex items-center gap-1 animate-in fade-in duration-100">
+                        <div className="absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-none z-50 flex items-center gap-1 animate-in fade-in duration-100">
                           {(
                             [
                               "rectangle",
@@ -3332,7 +3332,7 @@ export function WorkflowCanvas({
                         <ChevronDown size={11} className="text-muted" />
                       </button>
                       {openShapeMenu?.id === step.id && openShapeMenu.type === "color" && (
-                        <div className="absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-2xl z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
+                        <div className="absolute top-full mt-2 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-none z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
                           {CANVAS_COLOR_PALETTE.map((c) => (
                             <button
                               key={c.name}
@@ -3375,7 +3375,7 @@ export function WorkflowCanvas({
                       className={cn(
                         "p-1.5 rounded-lg transition-colors",
                         isLocked
-                          ? "text-accent bg-accent hover:bg-accent"
+                          ? "text-accent bg-raised hover:bg-hover"
                           : "text-muted hover:text-ink hover:bg-hover"
                       )}
                       title={isLocked ? "Unlock shape" : "Lock shape"}
@@ -3398,7 +3398,7 @@ export function WorkflowCanvas({
                 {/* Floating Action Bar above selected standard flow node */}
                 {isSelected && step.type !== "note" && step.type !== "shape" && (
                   <div
-                    className="absolute -top-11 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-surface border border-line rounded-xl px-2 py-1 shadow-2xl z-30 select-none animate-in fade-in slide-in-from-bottom-2 duration-150"
+                    className="absolute -top-11 left-1/2 -translate-x-1/2 flex items-center gap-1 bg-surface border border-line rounded-xl px-2 py-1 shadow-none z-30 select-none animate-in fade-in slide-in-from-bottom-2 duration-150"
                     onPointerDown={(e) => e.stopPropagation()}
                   >
                     <button
@@ -3417,7 +3417,7 @@ export function WorkflowCanvas({
                       className={cn(
                         "p-1.5 rounded-lg transition-colors",
                         isLocked
-                          ? "text-accent bg-accent hover:bg-accent"
+                          ? "text-accent bg-raised hover:bg-hover"
                           : "text-muted hover:text-ink hover:bg-hover"
                       )}
                       title={isLocked ? "Unlock node" : "Lock node"}
@@ -3509,11 +3509,11 @@ export function WorkflowCanvas({
                                 }
                               }}
                               className={cn(
-                                "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 text-[10px] font-mono font-bold select-none shadow-md",
+                                "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 text-[10px] font-mono font-bold select-none shadow-none",
                                 isInvalid
-                                  ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                                  ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                                   : isValid
-                                  ? "border-success bg-success text-success scale-125 ring-4 ring-success shadow-lg"
+                                  ? "border-success bg-raised text-success scale-125 ring-4 ring-success shadow-none"
                                   : isReverseDraggingThis
                                   ? "border-line bg-hover text-ink scale-115"
                                   : incoming
@@ -3527,7 +3527,7 @@ export function WorkflowCanvas({
                               }
                             >
                               {t("T")}{" "}{isReverseDraggingThis && (
-                                <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30">
+                                <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30">
                                   {t("Text")}</div>
                               )}
                             </div>
@@ -3575,11 +3575,11 @@ export function WorkflowCanvas({
                                 }
                               }}
                               className={cn(
-                                "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 select-none shadow-md",
+                                "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 select-none shadow-none",
                                 isInvalid
-                                  ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                                  ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                                   : isValid
-                                  ? "border-success bg-success text-success scale-125 ring-4 ring-success shadow-lg"
+                                  ? "border-success bg-raised text-success scale-125 ring-4 ring-success shadow-none"
                                   : isReverseDraggingThis
                                   ? "border-line bg-hover text-ink scale-115"
                                   : incoming
@@ -3594,7 +3594,7 @@ export function WorkflowCanvas({
                             >
                               <ImageIcon size={11} strokeWidth={2} />
                               {isReverseDraggingThis && (
-                                <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30">
+                                <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30">
                                   {t("Image")}</div>
                               )}
                             </div>
@@ -3642,11 +3642,11 @@ export function WorkflowCanvas({
                                 }
                               }}
                               className={cn(
-                                "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 select-none shadow-md",
+                                "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 select-none shadow-none",
                                 isInvalid
-                                  ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                                  ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                                   : isValid
-                                  ? "border-success bg-success text-success scale-125 ring-4 ring-success shadow-lg"
+                                  ? "border-success bg-raised text-success scale-125 ring-4 ring-success shadow-none"
                                   : isReverseDraggingThis
                                   ? "border-line bg-hover text-ink scale-115"
                                   : incoming
@@ -3661,7 +3661,7 @@ export function WorkflowCanvas({
                             >
                               <FileText size={11} strokeWidth={2} />
                               {isReverseDraggingThis && (
-                                <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30">
+                                <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30">
                                   {t("File")}</div>
                               )}
                             </div>
@@ -3708,11 +3708,11 @@ export function WorkflowCanvas({
                               }
                             }}
                             className={cn(
-                              "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 text-[10px] font-mono font-bold select-none shadow-md",
+                              "absolute -left-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 text-[10px] font-mono font-bold select-none shadow-none",
                               isInvalid
-                                ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                                ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                                 : isValid
-                                ? "border-success bg-success text-success scale-125 ring-4 ring-success shadow-lg"
+                                ? "border-success bg-raised text-success scale-125 ring-4 ring-success shadow-none"
                                 : isReverseDraggingThis
                                 ? "border-line bg-hover text-ink scale-115"
                                 : incoming
@@ -3733,7 +3733,7 @@ export function WorkflowCanvas({
                               t("T")
                             )}
                             {isReverseDraggingThis && (
-                              <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30">
+                              <div className="absolute right-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border border-line text-ink text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30">
                                 {t("Text")}</div>
                             )}
                           </div>
@@ -3776,7 +3776,7 @@ export function WorkflowCanvas({
                             e.stopPropagation();
                             handleToggleLock(step.id);
                           }}
-                          className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-accent text-accent border border-accent text-[10px] font-medium hover:bg-accent transition-colors"
+                          className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-raised text-accent border border-accent text-[10px] font-medium hover:bg-hover transition-colors"
                           title={t("Click to unlock")}
                         >
                           <Lock size={10} />
@@ -3788,7 +3788,7 @@ export function WorkflowCanvas({
                       )}
                       {isRunningThis ? (
                         <span className="flex items-center gap-1 text-[11px] text-accent font-medium">
-                          <span className="w-2 h-2 rounded-full bg-accent animate-ping" />
+                          <span className="w-2 h-2 rounded-full bg-accent-fill animate-ping" />
                           {t("Running...")}</span>
                       ) : isCompleted ? (
                         <span className="flex items-center gap-1 text-[11px] text-success font-medium">
@@ -3816,19 +3816,19 @@ export function WorkflowCanvas({
                         >
                           <div className="flex items-center gap-2">
                             {step.trigger_type === "manual" ? (
-                              <div className="w-5 h-5 rounded-md bg-accent text-accent flex items-center justify-center">
+                              <div className="w-5 h-5 rounded-md bg-raised text-accent flex items-center justify-center">
                                 <MousePointerClick size={13} />
                               </div>
                             ) : step.trigger_type === "webhook" ? (
-                              <div className="w-5 h-5 rounded-md bg-success text-success flex items-center justify-center">
+                              <div className="w-5 h-5 rounded-md bg-raised text-success flex items-center justify-center">
                                 <Webhook size={13} />
                               </div>
                             ) : step.trigger_type === "message" ? (
-                              <div className="w-5 h-5 rounded-md bg-accent text-accent flex items-center justify-center">
+                              <div className="w-5 h-5 rounded-md bg-raised text-accent flex items-center justify-center">
                                 <MessageSquare size={13} />
                               </div>
                             ) : (
-                              <div className="w-5 h-5 rounded-md bg-accent text-accent flex items-center justify-center">
+                              <div className="w-5 h-5 rounded-md bg-raised text-accent flex items-center justify-center">
                                 <CalendarClock size={13} />
                               </div>
                             )}
@@ -3839,7 +3839,7 @@ export function WorkflowCanvas({
 
                         {/* Dropdown Menu for Trigger Type */}
                         {activeTriggerMenuStepId === step.id && !isLocked && (
-                          <div className="popover-dropdown absolute top-full left-0 mt-1 w-full rounded-xl border border-line bg-inset shadow-2xl p-1.5 z-50 flex flex-col gap-0.5">
+                          <div className="popover-dropdown absolute top-full left-0 mt-1 w-full rounded-xl border border-line bg-inset shadow-none p-1.5 z-50 flex flex-col gap-0.5">
                             {[
                               { id: "schedule", label: "Schedule", icon: CalendarClock, color: "text-accent" },
                               { id: "manual", label: "Manual", icon: MousePointerClick, color: "text-accent" },
@@ -3884,7 +3884,7 @@ export function WorkflowCanvas({
                               e.stopPropagation();
                               handleToggleLock(step.id);
                             }}
-                            className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-accent text-accent border border-accent text-[10px] font-medium hover:bg-accent transition-colors"
+                            className="flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-raised text-accent border border-accent text-[10px] font-medium hover:bg-hover transition-colors"
                             title={t("Click to unlock")}
                           >
                             <Lock size={10} />
@@ -3893,7 +3893,7 @@ export function WorkflowCanvas({
                         )}
                         {isRunningThis ? (
                           <span className="flex items-center gap-1 text-[11px] text-accent font-medium">
-                            <span className="w-2 h-2 rounded-full bg-accent animate-ping" />
+                            <span className="w-2 h-2 rounded-full bg-accent-fill animate-ping" />
                             {t("Running...")}</span>
                         ) : isCompleted ? (
                           <span className="flex items-center gap-1 text-[11px] text-success font-medium">
@@ -3926,7 +3926,7 @@ export function WorkflowCanvas({
                               <ChevronDown size={11} className="text-muted" />
                             </button>
                             {activeChipMenu?.stepId === step.id && activeChipMenu?.type === "kind" && !isLocked && (
-                              <div className="popover-dropdown absolute top-full left-0 mt-1 w-28 rounded-xl border border-line bg-inset shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+                              <div className="popover-dropdown absolute top-full left-0 mt-1 w-28 rounded-xl border border-line bg-inset shadow-none p-1 z-50 flex flex-col gap-0.5">
                                 {["daily", "hourly", "weekly", "monthly", "cron"].map((k) => (
                                   <button
                                     key={k}
@@ -3972,7 +3972,7 @@ export function WorkflowCanvas({
                                   <ChevronDown size={11} className="text-muted" />
                                 </button>
                                 {activeChipMenu?.stepId === step.id && activeChipMenu?.type === "days" && !isLocked && (
-                                  <div className="popover-dropdown absolute top-full left-0 mt-1 w-32 rounded-xl border border-line bg-inset shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+                                  <div className="popover-dropdown absolute top-full left-0 mt-1 w-32 rounded-xl border border-line bg-inset shadow-none p-1 z-50 flex flex-col gap-0.5">
                                     {[
                                       { id: "every_day", label: "Every day" },
                                       { id: "weekdays", label: "Weekdays" },
@@ -4016,7 +4016,7 @@ export function WorkflowCanvas({
                                   <ChevronDown size={11} className="text-muted" />
                                 </button>
                                 {activeChipMenu?.stepId === step.id && activeChipMenu?.type === "time" && !isLocked && (
-                                  <div className="absolute top-full left-0 mt-1 w-28 max-h-48 overflow-y-auto rounded-xl border border-line bg-inset shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+                                  <div className="absolute top-full left-0 mt-1 w-28 max-h-48 overflow-y-auto rounded-xl border border-line bg-inset shadow-none p-1 z-50 flex flex-col gap-0.5">
                                     {[
                                       "06:00", "07:00", "08:00", "09:00", "10:00", "11:00",
                                       "12:00", "13:00", "14:00", "15:00", "16:00", "17:00",
@@ -4068,7 +4068,7 @@ export function WorkflowCanvas({
                                   <ChevronDown size={11} className="text-muted" />
                                 </button>
                                 {activeChipMenu?.stepId === step.id && activeChipMenu?.type === "hours" && !isLocked && (
-                                  <div className="absolute top-full left-0 mt-1 w-28 rounded-xl border border-line bg-inset shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+                                  <div className="absolute top-full left-0 mt-1 w-28 rounded-xl border border-line bg-inset shadow-none p-1 z-50 flex flex-col gap-0.5">
                                     {[1, 2, 4, 6, 12].map((hr) => (
                                       <button
                                         key={hr}
@@ -4110,7 +4110,7 @@ export function WorkflowCanvas({
                                   <ChevronDown size={11} className="text-muted" />
                                 </button>
                                 {activeChipMenu?.stepId === step.id && activeChipMenu?.type === "days" && !isLocked && (
-                                  <div className="popover-dropdown absolute top-full left-0 mt-1 w-32 rounded-xl border border-line bg-inset shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+                                  <div className="popover-dropdown absolute top-full left-0 mt-1 w-32 rounded-xl border border-line bg-inset shadow-none p-1 z-50 flex flex-col gap-0.5">
                                     {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((wDay) => (
                                       <button
                                         key={wDay}
@@ -4171,7 +4171,7 @@ export function WorkflowCanvas({
                                   <ChevronDown size={11} className="text-muted" />
                                 </button>
                                 {activeChipMenu?.stepId === step.id && activeChipMenu?.type === "days" && !isLocked && (
-                                  <div className="absolute top-full left-0 mt-1 w-28 rounded-xl border border-line bg-inset shadow-2xl p-1 z-50 flex flex-col gap-0.5">
+                                  <div className="absolute top-full left-0 mt-1 w-28 rounded-xl border border-line bg-inset shadow-none p-1 z-50 flex flex-col gap-0.5">
                                     {[
                                       { id: "1st", label: "1st" },
                                       { id: "15th", label: "15th" },
@@ -4319,7 +4319,7 @@ export function WorkflowCanvas({
                       type="button"
                       disabled={isLocked || isExecutingWorkflow}
                       onClick={() => handleTriggerFullRun()}
-                      className="w-full py-1.5 px-3 rounded-xl bg-accent text-accent-fg font-semibold text-xs flex items-center justify-center gap-1.5 hover:bg-hover transition-colors shadow-sm disabled:opacity-50 active:scale-98"
+                      className="w-full py-1.5 px-3 rounded-xl bg-accent-fill text-accent-fg font-semibold text-xs flex items-center justify-center gap-1.5 hover:opacity-90 transition-colors shadow-sm disabled:opacity-50 active:scale-98"
                     >
                       {isExecutingWorkflow ? (
                         <span className="w-3 h-3 border-2 border-line border-t-transparent rounded-full animate-spin" />
@@ -4472,7 +4472,7 @@ export function WorkflowCanvas({
 
                       {/* Benchmark-matching Result Box */}
                       {outputText && (
-                        <div className="rounded-xl bg-inset border border-line p-2.5 flex flex-col gap-1.5 shrink-0 shadow-inner">
+                        <div className="rounded-xl bg-inset border border-line p-2.5 flex flex-col gap-1.5 shrink-0 shadow-none">
                           <div className="flex items-center justify-between text-[11px] font-medium text-muted">
                             <span className="flex items-center gap-1.5 font-semibold text-ink">
                               <CheckCircle2 size={12} className="text-success" />
@@ -4585,7 +4585,7 @@ export function WorkflowCanvas({
                     />
 
                     {liveRun?.status === "waiting_approval" && (
-                      <div className="rounded-xl bg-accent border border-accent p-2.5 flex flex-col gap-2">
+                      <div className="rounded-xl bg-raised border border-accent p-2.5 flex flex-col gap-2">
                         <span className="text-[11px] font-semibold text-accent">
                           {t("Waiting for your approval:")}</span>
                         <div className="flex gap-2">
@@ -4593,14 +4593,14 @@ export function WorkflowCanvas({
                             type="button"
                             disabled={actionBusy}
                             onClick={() => handleResolveApproval("approve")}
-                            className="flex-1 py-1 rounded-lg bg-success hover:bg-success text-ink font-semibold text-xs"
+                            className="flex-1 py-1 rounded-lg bg-accent-fill hover:opacity-90 text-accent-fg font-semibold text-xs"
                           >
                             {t("Approve")}</button>
                           <button
                             type="button"
                             disabled={actionBusy}
                             onClick={() => handleResolveApproval("reject")}
-                            className="flex-1 py-1 rounded-lg bg-danger hover:bg-danger text-ink font-semibold text-xs"
+                            className="flex-1 py-1 rounded-lg bg-danger-fill hover:bg-danger-fill text-accent-fg font-semibold text-xs"
                           >
                             {t("Reject")}</button>
                         </div>
@@ -4682,7 +4682,7 @@ export function WorkflowCanvas({
                           <span
                             className={cn(
                               "w-2 h-2 rounded-full",
-                              step.status === "failed" ? "bg-danger" : "bg-success"
+                              step.status === "failed" ? "bg-danger-fill" : "bg-success"
                             )}
                           />
                         }
@@ -4700,7 +4700,7 @@ export function WorkflowCanvas({
                             value: "failed",
                             label: (
                               <div className="flex items-center gap-2">
-                                <span className="w-1.5 h-1.5 rounded-full bg-danger" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-danger-fill" />
                                 <span>{t("Failed")}</span>
                               </div>
                             ),
@@ -4741,10 +4741,10 @@ export function WorkflowCanvas({
                             className={cn(
                               "w-3 h-3 rounded-full transition-transform hover:scale-125",
                               c === "zinc" && "bg-hover",
-                              c === "amber" && "bg-accent",
+                              c === "amber" && "bg-accent-fill",
                               c === "emerald" && "bg-success",
-                              c === "blue" && "bg-accent",
-                              c === "purple" && "bg-accent",
+                              c === "blue" && "bg-accent-fill",
+                              c === "purple" && "bg-accent-fill",
                               (step.color || "zinc") === c ? "ring-2 ring-focus scale-110" : "opacity-40"
                             )}
                             title={`Color ${c}`}
@@ -4813,10 +4813,10 @@ export function WorkflowCanvas({
                               className={cn(
                                 "w-2.5 h-2.5 rounded-full transition-transform hover:scale-125",
                                 c === "zinc" && "bg-hover",
-                                c === "amber" && "bg-accent",
+                                c === "amber" && "bg-accent-fill",
                                 c === "emerald" && "bg-success",
-                                c === "blue" && "bg-accent",
-                                c === "rose" && "bg-danger",
+                                c === "blue" && "bg-accent-fill",
+                                c === "rose" && "bg-danger-fill",
                                 (step.color || "zinc") === c ? "ring-1 ring-focus scale-125" : "opacity-40"
                               )}
                               title={`Color ${c}`}
@@ -4877,11 +4877,11 @@ export function WorkflowCanvas({
                           }
                           style={{ top: "46px" }}
                           className={cn(
-                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-success border border-success text-success hover:bg-success hover:scale-115 hover:border-success cursor-crosshair flex items-center justify-center z-20 shadow-md transition-all select-none",
+                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-raised border border-success text-success hover:bg-hover hover:scale-115 hover:border-success cursor-crosshair flex items-center justify-center z-20 shadow-none transition-all select-none",
                             isTrueInvalid
-                              ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                              ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                               : isTrueValid
-                              ? "scale-125 ring-4 ring-success shadow-lg border-success"
+                              ? "scale-125 ring-4 ring-success shadow-none border-success"
                               : isTrueActive
                               ? "border-line bg-success text-ink scale-115"
                               : ""
@@ -4892,7 +4892,7 @@ export function WorkflowCanvas({
                           {isTrueActive && (
                             <div
                               className={cn(
-                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30 transition-all",
+                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30 transition-all",
                                 isTrueInvalid ? "border-danger text-danger" : "border-line text-ink"
                               )}
                             >
@@ -4926,13 +4926,13 @@ export function WorkflowCanvas({
                           }
                           style={{ top: "74px" }}
                           className={cn(
-                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-accent border border-accent text-accent hover:bg-accent hover:scale-115 hover:border-accent cursor-crosshair flex items-center justify-center z-20 shadow-md transition-all select-none",
+                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-raised border border-accent text-accent hover:bg-hover hover:scale-115 hover:border-accent cursor-crosshair flex items-center justify-center z-20 shadow-none transition-all select-none",
                             isFalseInvalid
-                              ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                              ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                               : isFalseValid
-                              ? "scale-125 ring-4 ring-accent shadow-lg border-accent"
+                              ? "scale-125 ring-4 ring-accent shadow-none border-accent"
                               : isFalseActive
-                              ? "border-line bg-accent text-accent-fg scale-115"
+                              ? "border-line bg-accent-fill text-accent-fg scale-115"
                               : ""
                           )}
                           title={t("False branch port")}
@@ -4941,7 +4941,7 @@ export function WorkflowCanvas({
                           {isFalseActive && (
                             <div
                               className={cn(
-                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30 transition-all",
+                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30 transition-all",
                                 isFalseInvalid ? "border-danger text-danger" : "border-line text-ink"
                               )}
                             >
@@ -4978,11 +4978,11 @@ export function WorkflowCanvas({
                           }
                           style={{ top: "46px" }}
                           className={cn(
-                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-success border border-success text-success hover:bg-success hover:scale-115 hover:border-success cursor-crosshair flex items-center justify-center z-20 shadow-md transition-all select-none",
+                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-raised border border-success text-success hover:bg-hover hover:scale-115 hover:border-success cursor-crosshair flex items-center justify-center z-20 shadow-none transition-all select-none",
                             isApproveInvalid
-                              ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                              ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                               : isApproveValid
-                              ? "scale-125 ring-4 ring-success shadow-lg border-success"
+                              ? "scale-125 ring-4 ring-success shadow-none border-success"
                               : isApproveActive
                               ? "border-line bg-success text-ink scale-115"
                               : ""
@@ -4993,7 +4993,7 @@ export function WorkflowCanvas({
                           {isApproveActive && (
                             <div
                               className={cn(
-                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30 transition-all",
+                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30 transition-all",
                                 isApproveInvalid ? "border-danger text-danger" : "border-line text-ink"
                               )}
                             >
@@ -5027,13 +5027,13 @@ export function WorkflowCanvas({
                           }
                           style={{ top: "74px" }}
                           className={cn(
-                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-danger border border-danger text-danger hover:bg-danger hover:scale-115 hover:border-danger cursor-crosshair flex items-center justify-center z-20 shadow-md transition-all select-none",
+                            "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-danger-fill border border-danger text-danger hover:bg-danger-fill hover:scale-115 hover:border-danger cursor-crosshair flex items-center justify-center z-20 shadow-none transition-all select-none",
                             isRejectInvalid
-                              ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                              ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                               : isRejectValid
-                              ? "scale-125 ring-4 ring-danger shadow-lg border-danger"
+                              ? "scale-125 ring-4 ring-danger shadow-none border-danger"
                               : isRejectActive
-                              ? "border-line bg-danger text-ink scale-115"
+                              ? "border-line bg-danger-fill text-accent-fg scale-115"
                               : ""
                           )}
                           title={t("Reject branch port")}
@@ -5042,7 +5042,7 @@ export function WorkflowCanvas({
                           {isRejectActive && (
                             <div
                               className={cn(
-                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30 transition-all",
+                                "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30 transition-all",
                                 isRejectInvalid ? "border-danger text-danger" : "border-line text-ink"
                               )}
                             >
@@ -5086,11 +5086,11 @@ export function WorkflowCanvas({
                           top: `${step.type === "trigger" ? getTriggerPortOffsetY(step) : 48}px`,
                         }}
                         className={cn(
-                          "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 text-[10px] font-mono font-bold select-none shadow-md",
+                          "absolute -right-[11px] -translate-y-1/2 w-[22px] h-[22px] rounded-full bg-surface border transition-all cursor-crosshair flex items-center justify-center z-20 text-[10px] font-mono font-bold select-none shadow-none",
                           isOutInvalid
-                            ? "border-danger bg-danger text-ink scale-125 ring-4 ring-danger shadow-lg"
+                            ? "border-danger bg-danger-fill text-accent-fg scale-125 ring-4 ring-danger shadow-none"
                             : isOutValid
-                            ? "border-success bg-success text-success scale-125 ring-4 ring-success shadow-lg"
+                            ? "border-success bg-raised text-success scale-125 ring-4 ring-success shadow-none"
                             : isOutActive
                             ? "border-line bg-hover text-ink scale-115"
                             : "border-line text-muted hover:border-line hover:text-ink hover:scale-115 hover:bg-hover"
@@ -5100,7 +5100,7 @@ export function WorkflowCanvas({
                         {t("T")}{" "}{isOutActive && (
                           <div
                             className={cn(
-                              "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-md pointer-events-none select-none z-30 transition-all",
+                              "absolute left-[calc(100%+8px)] top-1/2 -translate-y-1/2 px-2 py-0.5 rounded-md bg-surface border text-[11px] font-medium whitespace-nowrap shadow-none pointer-events-none select-none z-30 transition-all",
                               isOutInvalid ? "border-danger text-danger" : "border-line text-ink"
                             )}
                           >
@@ -5118,7 +5118,7 @@ export function WorkflowCanvas({
         {/* Interactive Canvas Minimap Panel */}
         {showMinimap && (
           <div
-            className="fixed bottom-20 left-6 w-64 bg-surface border border-line rounded-2xl shadow-2xl p-3 z-40 flex flex-col gap-2 select-none animate-in fade-in zoom-in-95 duration-150"
+            className="fixed bottom-20 left-6 w-64 bg-surface border border-line rounded-2xl shadow-none p-3 z-40 flex flex-col gap-2 select-none animate-in fade-in zoom-in-95 duration-150"
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between text-xs font-semibold text-muted">
@@ -5251,7 +5251,7 @@ export function WorkflowCanvas({
         {/* Search & Navigation Command Palette */}
         {showSearchPalette && (
           <div
-            className="fixed top-20 left-1/2 -translate-x-1/2 w-[460px] max-w-[92vw] bg-surface border border-line rounded-2xl shadow-2xl p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150 select-none"
+            className="fixed top-20 left-1/2 -translate-x-1/2 w-[460px] max-w-[92vw] bg-surface border border-line rounded-2xl shadow-none p-3 z-50 flex flex-col gap-2.5 animate-in fade-in zoom-in-95 duration-150 select-none"
             onPointerDown={(e) => e.stopPropagation()}
           >
             <div className="flex items-center gap-2 px-2.5 py-1.5 bg-inset border border-line rounded-xl">
@@ -5341,7 +5341,7 @@ export function WorkflowCanvas({
 
 
         {/* Left Floating Dock: Zoom Controls, Fit Screen, Minimap */}
-        <div className="ui-dock-left fixed bottom-6 left-6 flex items-center gap-1.5 bg-surface border border-line shadow-2xl px-2.5 py-1.5 rounded-2xl z-40 text-xs">
+        <div className="ui-dock-left fixed bottom-6 left-6 flex items-center gap-1.5 bg-surface border border-line shadow-none px-2.5 py-1.5 rounded-2xl z-40 text-xs">
           <button
             type="button"
             onClick={() => handleZoom(-0.1)}
@@ -5392,7 +5392,7 @@ export function WorkflowCanvas({
 
         {/* Draw Tool Sub-Bar (Matching benchmark pencil toolbar) */}
         {tool === "draw" && (
-          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-2xl px-2.5 py-1.5 rounded-2xl z-40 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none">
+          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-none px-2.5 py-1.5 rounded-2xl z-40 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none">
             <button
               type="button"
               onClick={() => setDrawMode("pen")}
@@ -5457,7 +5457,7 @@ export function WorkflowCanvas({
 
         {/* Shape Tool Sub-Bar (Matching benchmark shape toolbar) */}
         {tool === "shape" && (
-          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-2xl px-2.5 py-1.5 rounded-2xl z-40 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none">
+          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-none px-2.5 py-1.5 rounded-2xl z-40 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none">
             {/* Color picker dropdown */}
             <div className="relative">
               <button
@@ -5473,7 +5473,7 @@ export function WorkflowCanvas({
                 <ChevronDown size={11} className="text-muted" />
               </button>
               {showShapeColorMenu && (
-                <div className="absolute bottom-full mb-2.5 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-2xl z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
+                <div className="absolute bottom-full mb-2.5 left-0 p-1.5 rounded-xl bg-surface border border-line shadow-none z-50 flex items-center gap-1.5 animate-in fade-in duration-100">
                   {CANVAS_COLOR_PALETTE.map((c) => (
                     <button
                       key={c.name}
@@ -5550,7 +5550,7 @@ export function WorkflowCanvas({
 
         {/* Note Tool Sub-Bar (Matching benchmark note tones toolbar) */}
         {tool === "note" && (
-          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-2xl px-2.5 py-1.5 rounded-2xl z-40 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none">
+          <div className="fixed bottom-20 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-none px-2.5 py-1.5 rounded-2xl z-40 text-xs animate-in fade-in slide-in-from-bottom-2 duration-150 select-none">
             <span className="text-[11px] text-muted font-medium px-1">{t("Note tone:")}</span>
             {Object.entries(NOTE_TONE_CONFIG).map(([toneKey, cfg]) => (
               <button
@@ -5571,7 +5571,7 @@ export function WorkflowCanvas({
         )}
 
         {/* Main Floating Dock: Tools, Shapes, Search, Add Node */}
-        <div className="ui-dock-main fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-2xl px-2.5 py-1.5 rounded-2xl z-40">
+        <div className="ui-dock-main fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-1.5 bg-surface border border-line shadow-none px-2.5 py-1.5 rounded-2xl z-40">
           <div className="flex items-center gap-1 pr-1.5 border-r border-line">
             <button
               type="button"
@@ -5617,7 +5617,7 @@ export function WorkflowCanvas({
                 <DrawArt color={drawColor} eraser={drawMode === "eraser"} />
               </button>
               {/* Tooltip matching benchmark "Draw P" */}
-              <div className="absolute -top-9 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-surface border border-line text-[11px] text-ink font-medium shadow-xl pointer-events-none whitespace-nowrap opacity-0 group-hover/drawtip:opacity-100 transition-opacity flex items-center gap-1.5 z-50">
+              <div className="absolute -top-9 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-lg bg-surface border border-line text-[11px] text-ink font-medium shadow-none pointer-events-none whitespace-nowrap opacity-0 group-hover/drawtip:opacity-100 transition-opacity flex items-center gap-1.5 z-50">
                 <span>{t("Draw")}</span>
                 <span className="text-[10px] text-muted font-mono">{t("P")}</span>
               </div>
@@ -5689,14 +5689,14 @@ export function WorkflowCanvas({
                   setShowAddMenu(!showAddMenu);
                   setNodeSearch("");
                 }}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-accent text-accent-fg font-semibold text-xs hover:bg-hover shadow-md transition-all active:scale-95"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-accent-fill text-accent-fg font-semibold text-xs hover:bg-hover shadow-none transition-all active:scale-95"
               >
                 <Plus size={15} />
                 <span>{t("Add node")}</span>
               </button>
 
               {showAddMenu && (
-                <div className="absolute bottom-full mb-3 right-0 w-64 rounded-2xl border border-line bg-surface shadow-2xl p-2 z-50 flex flex-col gap-1">
+                <div className="absolute bottom-full mb-3 right-0 w-64 rounded-2xl border border-line bg-surface shadow-none p-2 z-50 flex flex-col gap-1">
                   <div className="px-2 py-1 border-b border-line flex items-center gap-1.5 mb-1">
                     <Search size={13} className="text-muted" />
                     <input
@@ -5765,7 +5765,7 @@ export function WorkflowCanvas({
                       onClick={() => { handleAddNode("note", "amber"); setShowAddMenu(false); }}
                       className="w-full px-2.5 py-1.5 rounded-xl text-xs font-medium text-ink hover:bg-hover flex items-center gap-2.5 text-left"
                     >
-                      <div className="w-3.5 h-3.5 rounded bg-accent" />
+                      <div className="w-3.5 h-3.5 rounded bg-accent-fill" />
                       <span>{t("Orange Sticky Note")}</span>
                     </button>
                   )}
@@ -5818,7 +5818,7 @@ export function WorkflowCanvas({
 
       {/* Slide-over Run History Drawer */}
       {historyDrawerOpen && (
-        <aside className="fixed top-14 right-0 bottom-0 w-[420px] max-w-full bg-surface border-l border-line shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-200">
+        <aside className="fixed top-14 right-0 bottom-0 w-[420px] max-w-full bg-surface border-l border-line shadow-none z-50 flex flex-col animate-in slide-in-from-right duration-200">
           <div className="h-13 border-b border-line px-4 flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2 font-semibold text-sm text-ink">
               <History size={16} className="text-muted" />
@@ -5847,7 +5847,7 @@ export function WorkflowCanvas({
                     className={cn(
                       "rounded-xl border p-3.5 cursor-pointer transition-all flex flex-col gap-2",
                       isSelected
-                        ? "border-accent bg-inset shadow-md ring-1 ring-accent/30"
+                        ? "border-accent bg-inset shadow-none ring-1 ring-accent/30"
                         : "border-line bg-inset hover:bg-inset hover:border-line"
                     )}
                   >
@@ -5871,12 +5871,12 @@ export function WorkflowCanvas({
                         className={cn(
                           "px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider",
                           r.status === "completed"
-                            ? "bg-success text-success border border-success"
+                            ? "bg-raised text-success border border-success"
                             : r.status === "running"
-                            ? "bg-accent text-accent border border-accent"
+                            ? "bg-raised text-accent border border-accent"
                             : r.status === "waiting_approval"
-                            ? "bg-accent text-accent border border-accent"
-                            : "bg-danger text-danger border border-danger"
+                            ? "bg-raised text-accent border border-accent"
+                            : "bg-danger-fill text-danger border border-danger"
                         )}
                       >
                         {r.status}

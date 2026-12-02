@@ -12,8 +12,9 @@ export function identityIndex(id: number | string): number {
   return hash % IDENTITY_COUNT;
 }
 
-export function identityVar(id: number | string): string {
-  return `var(--identity-${identityIndex(id) + 1})`;
+export function identityVar(id: number | string, name?: string | null): string {
+  const named = ["chief", "inbox", "builder", "local"].indexOf((name ?? "").trim().toLowerCase());
+  return `var(--identity-${named >= 0 ? named + 1 : identityIndex(id) + 1})`;
 }
 
 // The first letter or digit of a name, upper-cased; "?" when there is none.
