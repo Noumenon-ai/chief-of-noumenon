@@ -145,6 +145,14 @@ The website is the main app; [phone setup](PHONE.md) provides private HTTPS and
 home-screen installation. [Telegram](TELEGRAM.md) provides optional alerts and
 approval buttons. Browser voice recording uses the shared local transcription.
 
+- **Voice chat with one bot.** Talk to a bot and hear its answer, hands-free,
+  until you hang up; the conversation keeps the transcript and a card with the
+  call's length. Speech to text is the local transcription service; the answer is
+  read by a voice of your own device and by no other. Voice never approves,
+  denies or answers anything: the call waits while you answer on screen. No
+  phone calls are made and no audio is kept. See
+  [Voice chat with one bot](EVERYDAY.md#voice-chat-with-one-bot).
+
 - **Jobs.** Hand a bot a goal, approve its read-only plan, review a complete workspace change manifest and bounded text diffs, then Accept or Undo with per-file conflict protection. Start from chat or Tasks; formatted plans live in the job card, with expandable planning replies and goal-only message bubbles in chat. See [Jobs](JOBS.md).
 
 - **While you were away:** per-session, deterministic summaries of jobs, routines,

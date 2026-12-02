@@ -58,6 +58,11 @@ before recording is kept; if final transcription fails, nothing is sent and
 that text stays in the box. Telegram voice notes keep Auto. The language picker
 is shown only when at least two languages are configured.
 
+The website also offers a hands-free **voice chat** with one bot (the waveform
+button beside Send): see [Voice chat with one bot](EVERYDAY.md#voice-chat-with-one-bot).
+It always uses local transcription and a voice of the phone itself, and it is
+not in the native app.
+
 Local transcription requires the backend's optional `voice` extra.
 `VOICE_MODEL` defaults to `small`; a more capable model such as `large-v3` can
 improve accuracy on a sufficiently provisioned GPU. `VOICE_DEVICE` accepts

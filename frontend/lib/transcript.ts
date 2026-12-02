@@ -8,6 +8,7 @@ import type { ThreadEvent } from "./api";
 import type { RecalledNote, RecalledPassage } from "./memory";
 import type { NeedsYouRow } from "./needs-you";
 import { validCallPayload } from "./call-card.ts";
+import { parseVoiceChatEnded, type CallEndReason } from "./voice-chat.ts";
 
 export type ApprovalStatus = "pending" | "allowed" | "denied" | "expired" | "cancelled";
 
@@ -32,7 +33,10 @@ export type TranscriptItem =
   | { kind: "team_setup"; key: string; turnId: number | null; requestId: string; undoAvailable: boolean; rows: { action: string; agentId: number; name: string; changes?: { field: string; before: unknown; after: unknown }[] }[] }
   | { kind: "routine_change"; key: string; turnId: number | null; requestId: string; routineId: number; name: string; action: string; paused: boolean; note: string }
   | { kind: "agent_created"; key: string; turnId: number | null; agentId: number; name: string; title: string }
-  | { kind: "user"; key: string; turnId: number | null; text: string; attachments: AttachmentRef[]; skills?: string[]; ts?: string; workspaceJob?: WorkspaceJobTurn }
+  // `spoken`: the owner said it aloud in a voice chat. A label only.
+  | { kind: "user"; key: string; turnId: number | null; text: string; attachments: AttachmentRef[]; skills?: string[]; ts?: string; workspaceJob?: WorkspaceJobTurn; spoken?: boolean }
+  // A voice chat that ended (docs/EVERYDAY.md): its length and why it ended. Its spoken turns are ordinary messages above it.
+  | { kind: "voice_chat"; key: string; seconds: number; spokenMessages: number; reason: CallEndReason; ts?: string }
   | {
       kind: "assistant";
       key: string;
@@ -219,7 +223,7 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
         typing: null,
         items: [
           ...state.items,
-          { kind: "user", key, turnId: id, text: workspaceJob?.goal ?? text(data.prompt_text), attachments: attachmentRefs(data.attachments), ts: event.ts, ...(workspaceJob ? { workspaceJob } : {}) },
+          { kind: "user", key, turnId: id, text: workspaceJob?.goal ?? text(data.prompt_text), attachments: attachmentRefs(data.attachments), ts: event.ts, ...(workspaceJob ? { workspaceJob } : {}), ...(data.spoken === true ? { spoken: true } : {}) },
         ],
       };
     }
@@ -363,6 +367,12 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
           },
         ],
       };
+    }
+
+    case "voice.chat.ended": {
+      const card = parseVoiceChatEnded(data);
+      if (card === null) return base;
+      return { ...base, items: [...state.items, { kind: "voice_chat", key, ...card, ts: event.ts }] };
     }
 
     case "session.reset":

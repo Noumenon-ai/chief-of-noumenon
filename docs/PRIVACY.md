@@ -57,6 +57,18 @@ sending them follows the conversation/provider rules above. Setting
 the existing local transcription endpoint. This does not change separately
 configured optional cloud audio transcription.
 
+Voice chat with one bot never uses browser speech recognition, whatever
+`VOICE_BROWSER_SPEECH` says: each spoken sentence goes to the local
+transcription endpoint on your computer, which removes its temporary file after
+transcribing, and only the text is stored, as an ordinary message. A recording
+that is not a finished sentence never leaves the page. Replies are read aloud
+only by a voice the browser reports as being on the device, so reply text is not
+sent to a speech service; where no such voice exists for the language, nothing
+is spoken. The voice and speed you choose are kept in localStorage on that
+browser. The call's length and a fixed reason for its end are stored with the
+conversation. No audio is retained and no telephony or cloud speech service is
+contacted.
+
 See the [data map](DATA_MAP.md) for locations, contents and retention defaults.
 The operator, people with admin credentials, and anyone who controls the host
 may access data. Encryption of saved provider keys is not encryption of all

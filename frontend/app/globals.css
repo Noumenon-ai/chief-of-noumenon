@@ -457,3 +457,39 @@ button { transition: background-color 120ms ease; }
 [dir=rtl] .fixed.right-0 { right: auto; left: 0; }
 .shadow-xs, .shadow-2xs, .shadow-sm, .shadow-card { box-shadow: none; }
 @media (max-width: 720px) { .chat-heading { flex-wrap: wrap; } .chat-heading-identity { flex-basis: 100px; } }
+
+/* Voice chat with one bot (docs/EVERYDAY.md). Extends Messenger: the composer surface, pill
+   controls, the 2 px focus ring and the existing tokens; nothing else is restyled. */
+.voice-chat-start { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 999px; color: var(--ink-muted); cursor: pointer; }
+.voice-chat-start:hover { background: var(--bg-hover); color: var(--ink); }
+.voice-call { border-radius: 14px; }
+.voice-call-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.voice-call-status { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding-inline: 6px; }
+.voice-call-state { min-width: 0; overflow-wrap: anywhere; color: var(--ink); font-size: 15px; font-weight: 600; }
+.voice-call-time { flex: none; color: var(--ink-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.voice-call-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-inline-start: auto; }
+.voice-call-action { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-surface); color: var(--ink); font-size: 13px; font-weight: 500; cursor: pointer; }
+.voice-call-action:hover { background: var(--bg-hover); }
+.voice-call-action[aria-pressed=true], .voice-call-action[aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
+.voice-call-hangup, .voice-call-hangup:hover { border-color: var(--danger-fill); background: var(--danger-fill); color: var(--accent-fg); }
+.voice-call-hangup:hover { opacity: .9; }
+.voice-call-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; padding: 8px 6px 2px; border-top: 1px solid var(--line); }
+.voice-call-options label { display: flex; flex: 1 1 140px; flex-direction: column; gap: 4px; min-width: 0; color: var(--ink-muted); font-size: 12px; }
+.voice-call-options select { width: 100%; min-width: 0; min-height: 44px; padding-inline: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg-surface); color: var(--ink); font-size: 14px; }
+.voice-call-note { margin: 8px 6px 2px; overflow-wrap: anywhere; color: var(--ink-muted); font-size: 13px; }
+.voice-meter { --voice-level: 0; display: inline-flex; flex: none; align-items: center; gap: 3px; height: 24px; }
+.voice-meter i { --bar: 1; display: block; width: 4px; height: calc(4px + 20px * var(--voice-level) * var(--bar)); border-radius: 2px; background: var(--accent); transition: height 80ms linear; }
+.voice-meter i:nth-child(1), .voice-meter i:nth-child(5) { --bar: .45; }
+.voice-meter i:nth-child(2), .voice-meter i:nth-child(4) { --bar: .75; }
+.voice-meter[data-off] i { background: var(--ink-faint); }
+.spoken-mark { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 6px; }
+.voice-chat-card { display: flex; align-items: center; gap: 10px; align-self: center; max-width: 100%; padding: 10px 14px; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 20px; background: var(--bg-surface); color: var(--ink-muted); font-size: 14px; }
+@media (max-width: 720px) {
+  .voice-call-action { width: 44px; padding: 0; }
+  .voice-call-action > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Reduced motion: the meter does not move. It shows two fixed states, quiet and hearing you. */
+@media (prefers-reduced-motion: reduce) {
+  .voice-meter i { height: 6px; }
+  .voice-meter[data-hearing] i { height: 16px; }
+}

@@ -49,7 +49,10 @@ use connected apps, delegate work, run routines and request approval for
 changes. Ask first, Accept edits and Plan only govern workspace tools; connected
 app writes require approval. With the [browser extension](docs/EXTENSION.md) you
 can hand one tab of your own Chrome to a bot: it reads that tab, and every click
-and keystroke waits for your approval. Shell and internet access can still disclose any
+and keystroke waits for your approval. In the website you can hold a
+[voice chat](docs/EVERYDAY.md#voice-chat-with-one-bot) with one bot: speech is
+transcribed on your computer, the answer is read by a voice of your own device,
+and approvals stay on screen. Shell and internet access can still disclose any
 workspace data the bot can read. See [security](docs/SECURITY.md).
 
 On 2026-11-04, live Linux checks showed that Claude Code and Codex could not

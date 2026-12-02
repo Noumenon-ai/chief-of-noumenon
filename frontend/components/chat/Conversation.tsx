@@ -15,6 +15,7 @@ import { useT } from "@/lib/use-i18n";
 import { chatStarters, type StarterBot, greetingKey } from "@/lib/control-room";
 import { request } from "@/lib/api";
 import { workingPhase } from "@/lib/working-status";
+import type { CallEndReason } from "@/lib/voice-chat";
 import { WorkingStatus } from "./WorkingStatus";
 import {
   ApprovalCard,
@@ -28,6 +29,7 @@ import {
   type Remembered,
   TurnEnd,
   UserMessage,
+  VoiceChatCard,
 } from "./items";
 
 import { JobPlanningReply } from "./Jobs";
@@ -102,6 +104,7 @@ export function Conversation({
   onStarter,
   agent = null,
   loading = false,
+  endedVoiceChat = null,
 }: {
   workspace?: string | null;
   computerId?: number | null;
@@ -118,6 +121,8 @@ export function Conversation({
   agent?: { id: number; name: string } | null;
   // The conversation is still being fetched: show placeholders instead of the empty state.
   loading?: boolean;
+  // A voice chat that just ended here and is not in the stored conversation (yet, or at all).
+  endedVoiceChat?: { seconds: number; spokenMessages: number; reason: CallEndReason; unsaved: boolean } | null;
   transcript: Transcript;
   answering: string | null;
   approvalErrors: Record<string, string>;
@@ -216,7 +221,7 @@ export function Conversation({
     <div className="conversation-frame relative flex min-h-0 flex-1 flex-col">
       <Announcer items={transcript.items} />
       <div ref={scroller} onScroll={onScroll} className="conversation-scroller min-h-0 flex-1 overflow-y-auto">
-        <div role="log" aria-live="off" aria-label={t("chat.conversation")} className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
+        <div id="conversation-log" tabIndex={-1} role="log" aria-live="off" aria-label={t("chat.conversation")} className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
           {showSkeleton && (
             <div role="status" aria-busy="true" className="flex flex-col gap-5 py-2">
               <span className="sr-only">{t("chat.loading")}</span>
@@ -318,6 +323,8 @@ export function Conversation({
                 node = <CompactedMarker key={item.key} item={item} />; break;
               case "engine_switched":
                 node = <EngineSwitched key={item.key} item={item} />; break;
+              case "voice_chat":
+                node = <VoiceChatCard key={item.key} seconds={item.seconds} spokenMessages={item.spokenMessages} reason={item.reason} />; break;
             }
             return <Fragment key={item.key}>{dividerKeys.has(item.key) && ts && <DateDivider ts={ts} />}{node}</Fragment>;
           })}
@@ -327,6 +334,8 @@ export function Conversation({
           {transcript.typing !== null && transcript.typing !== "" && (typingJob?.phase === "planning"
             ? <JobPlanningReply key={`planning:${transcript.runningTurnId}`} jobId={typingJob.id} text={transcript.typing} live threadId={threadId} workspacePath={workspacePath} />
             : <AssistantMessage speaker={agent?.name} text={transcript.typing} live />)}
+
+          {endedVoiceChat && <VoiceChatCard {...endedVoiceChat} />}
 
           {transcript.runningTurnId !== null && (working || waitingOnYou) && (
             <WorkingStatus key={`working:${transcript.runningTurnId}`} phase={workingPhase(transcript.items)} turnId={transcript.runningTurnId} />

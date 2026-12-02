@@ -74,6 +74,8 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         ({"POST"}, f"/threads/{_ID}/turns"),
         ({"POST"}, f"/threads/{_ID}/cards/[0-9a-f]{{32}}"),
         ({"POST"}, f"/threads/{_ID}/stop"),
+        # The length of a voice chat that ended (numbers only); the route also checks voice.can_record.
+        ({"POST"}, f"/threads/{_ID}/voice-chat"),
         ({"GET"}, f"/threads/{_ID}/events"),
         ({"GET"}, f"/threads/{_ID}/events/stream"),
         ({"GET"}, f"/threads/{_ID}/approvals"),

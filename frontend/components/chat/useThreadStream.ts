@@ -10,6 +10,9 @@ export type ThreadStream = {
   threadId: number | null;
   transcript: Transcript;
   connection: Connection;
+  // How many times the stream has opened. A stream that closes and reopens at once can look
+  // like one long "reconnecting"; this tells a reader that the server did answer in between.
+  opens: number;
   // Set only when the connection failed for good (the thread does not exist, access refused).
   error: string | null;
 };
@@ -19,6 +22,7 @@ function initial(threadId: number | null): ThreadStream {
     threadId,
     transcript: emptyTranscript(),
     connection: threadId === null ? "idle" : "connecting",
+    opens: 0,
     error: null,
   };
 }
@@ -51,6 +55,7 @@ export function useThreadStream(threadId: number | null): ThreadStream {
     if (threadId === null) return;
     const controller = new AbortController();
     let transcript = emptyTranscript();
+    let opens = 0;
 
     const publish = (patch: Partial<ThreadStream>) =>
       setState((prev) => ({
@@ -103,7 +108,7 @@ export function useThreadStream(threadId: number | null): ThreadStream {
             attempt.signal,
             () => {
               delay = 500;
-              publish({ connection: "live", error: null });
+              publish({ connection: "live", opens: ++opens, error: null });
             },
             armStall
           );

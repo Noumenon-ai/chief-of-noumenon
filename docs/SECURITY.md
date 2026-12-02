@@ -131,6 +131,13 @@ removes it from history before redeeming. Pairing responses are not cached.
 Phone codes grant Chat, including chat/attachments/approval answers; only
 browser voice transcription was added to that scope. It still requires CSRF,
 bounds audio size and rejects hosted tenants and autonomous assistant sessions.
+Voice chat adds one more Chat route, `POST /threads/{id}/voice-chat`, which
+stores the length of a call that ended: three bounded values and nothing else
+(unknown fields are refused), for the same people who may transcribe, on their
+own conversation only. A message may carry `spoken: true`; it is a label, is
+ignored from an assistant credential, and changes nothing about approvals. A
+spoken message is refused like any other while an approval waits, and unlike a
+typed one it never answers an outstanding question card.
 Phones do not gain administration or live computer control through pairing.
 
 The service worker caches only the public offline explanation. It never caches

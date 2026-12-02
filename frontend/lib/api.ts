@@ -1450,15 +1450,22 @@ export const api = {
   // conversation's engine cannot read images.
   // `skills`: names of the agent's enabled skills the person picked for this message
   // (at most 3); 422 skill_unavailable when one is missing or off.
-  sendTurn: (threadId: number, promptText: string, attachmentIds: string[] = [], skills: string[] = []) =>
+  // `spoken`: the owner said it aloud in a voice chat. It is sent exactly like a typed message.
+  sendTurn: (threadId: number, promptText: string, attachmentIds: string[] = [], skills: string[] = [], spoken = false) =>
     request<ThreadTurn>(`/threads/${threadId}/turns`, {
       method: "POST",
       body: JSON.stringify({
         prompt_text: promptText,
         ...(attachmentIds.length ? { attachment_ids: attachmentIds } : {}),
         ...(skills.length ? { skills } : {}),
+        ...(spoken ? { spoken: true } : {}),
       }),
     }),
+
+  // A voice chat ended: stores its length (numbers and a fixed reason, never audio or text) so
+  // the conversation shows a card.
+  recordVoiceChat: (threadId: number, summary: { duration_seconds: number; spoken_messages: number; reason: string }) =>
+    request<{ status: "recorded"; seq: number }>(`/threads/${threadId}/voice-chat`, { method: "POST", body: JSON.stringify(summary) }),
 
   // Send text into the active turn for engines that support live steering.
   steerThread: (threadId: number, text: string) =>

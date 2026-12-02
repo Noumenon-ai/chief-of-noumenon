@@ -31,6 +31,8 @@ import { ApprovalsPanel } from "@/components/approvals/ApprovalsPanel";
 import type { Remembered } from "./items";
 import { JobStartDialog, JobsPanel } from "./Jobs";
 import { Composer } from "./Composer";
+import { VoiceChat, type VoiceChatSummary } from "./VoiceChat";
+import { waitingForOwner, type CallEndReason } from "@/lib/voice-chat";
 import { ApprovalCard } from "./items";
 import { Conversation } from "./Conversation";
 import { NeedsYouCard } from "./NeedsYouCard";
@@ -909,6 +911,72 @@ export function ChatApp() {
     }
   };
 
+  // --- Voice chat with this conversation's bot (docs/EVERYDAY.md) ---------------------------
+  // The call belongs to one conversation: when another bot, team or page is opened the call
+  // bar unmounts, which hangs up. `next` is the id a new conversation gets with its first
+  // spoken message, so that the call survives becoming a stored conversation.
+  const conversationKey = threadId === null ? `new-${startingAgentId ?? "plain"}` : String(threadId);
+  const [voiceCall, setVoiceCall] = useState<{ key: string; next: string | null; language: string } | null>(null);
+  const [voiceEnded, setVoiceEnded] = useState<{ threadId: number | null; key: string; seconds: number; spokenMessages: number; reason: CallEndReason; seq: number | null; unsaved: boolean } | null>(null);
+  const [voiceNotice, setVoiceNotice] = useState<{ key: string; text: string } | null>(null);
+  const voiceThread = useRef<number | null>(null);
+  const voiceActive = voiceCall !== null && roomId === null && (voiceCall.key === conversationKey || voiceCall.next === conversationKey);
+  const voiceWaiting = waitingForOwner(transcript.items);
+  const canVoiceChat = activeBot !== null && (threadId === null || thread === null || thread.kind === undefined || thread.kind === "chat");
+
+  const startVoiceChat = (language: string) => {
+    voiceThread.current = threadId;
+    setVoiceEnded(null);
+    setVoiceNotice(null);
+    setSendError(null);
+    setVoiceCall({ key: conversationKey, next: null, language });
+  };
+
+  // One spoken sentence, sent exactly as a typed message is: POST /threads/{id}/turns. Voice
+  // calls nothing else, and never while an approval or a card is waiting for an answer on screen.
+  const sendSpoken = async (text: string) => {
+    if (!ready || voiceWaiting) throw new ApiError(409, t("voiceChat.pausedHelp"), "waiting_for_owner");
+    let id = voiceThread.current;
+    if (id === null) {
+      id = (await api.createThread(startingAgentId, { provider: selectedProvider, model: newModel, effort: newEffort })).id;
+      voiceThread.current = id;
+      const next = String(id);
+      setVoiceCall((call) => (call ? { ...call, next } : call));
+      router.replace(`/chat?thread=${id}`);
+    }
+    liveTurnStarted.current = true;
+    try {
+      await api.sendTurn(id, text, [], [], true);
+    } finally {
+      setListTick((n) => n + 1);
+    }
+  };
+
+  // The call is over: the composer returns, and the conversation keeps a card with its length.
+  // The spoken turns are already ordinary messages. No audio was kept anywhere.
+  const endVoiceChat = (summary: VoiceChatSummary) => {
+    const id = voiceThread.current;
+    const key = id === null ? voiceCall?.key ?? conversationKey : String(id);
+    setVoiceCall(null);
+    setFocusComposer(true);
+    if (!summary.started) {
+      if (summary.message) setVoiceNotice({ key, text: summary.message });
+      return;
+    }
+    const card = { threadId: id, key, seconds: summary.seconds, spokenMessages: summary.spokenMessages, reason: summary.reason };
+    setVoiceEnded({ ...card, seq: null, unsaved: false });
+    if (id === null) return;
+    api.recordVoiceChat(id, { duration_seconds: summary.seconds, spoken_messages: summary.spokenMessages, reason: summary.reason }).then(
+      (saved) => setVoiceEnded((current) => (current && current.threadId === id && current.seq === null ? { ...current, seq: saved.seq } : current)),
+      () => setVoiceEnded((current) => (current && current.threadId === id && current.seq === null ? { ...current, unsaved: true } : current)),
+    );
+  };
+  // Shown from this page until the stored card arrives in the conversation's own events.
+  const endedVoiceChat = voiceEnded !== null && voiceEnded.key === conversationKey
+    && !(voiceEnded.seq !== null && transcript.items.some((item) => item.kind === "voice_chat" && item.key === `e${voiceEnded.seq}`))
+    ? { seconds: voiceEnded.seconds, spokenMessages: voiceEnded.spokenMessages, reason: voiceEnded.reason, unsaved: voiceEnded.unsaved }
+    : null;
+
   const saveModel = async () => {
     if (!modelDraft) return;
     const target = modelDraftRef.current ?? modelDraft;
@@ -1436,6 +1504,7 @@ export function ChatApp() {
               remembered={remembered}
               undoneRules={undoneRules}
               onUndo={admin ? undoRule : undefined}
+              endedVoiceChat={endedVoiceChat}
             />
           )}
 
@@ -1514,10 +1583,24 @@ export function ChatApp() {
               remembered={remembered[item.approvalId]} undoneRules={undoneRules} onUndo={admin ? undoRule : undefined}
             /> : item.kind === "needs_you" && item.rows.length > 0 ? <NeedsYouCard key={item.key} item={item} /> : null)}
           </section>}
+          {voiceActive && voiceCall ? (
+            <VoiceChat
+              botName={activeBot?.name ?? t("chat.blocked.yourBot")}
+              language={voiceCall.language}
+              transcript={transcript}
+              busy={transcript.runningTurnId !== null}
+              waiting={voiceWaiting}
+              connection={stream.connection}
+              opens={stream.opens}
+              send={sendSpoken}
+              onEnd={endVoiceChat}
+            />
+          ) : (
           <Composer
+            onVoiceChat={canVoiceChat ? startVoiceChat : undefined}
             onJob={() => setJobStartOpen(true)}
             onAudioLink={admin ? () => setAudioOpen(true) : undefined}
-            draftKey={threadId === null ? `new-${startingAgentId ?? "plain"}` : String(threadId)}
+            draftKey={conversationKey}
             focusRequested={focusComposer}
             onFocused={() => setFocusComposer(false)}
             value={draft}
@@ -1537,12 +1620,13 @@ export function ChatApp() {
               setAttached((previous) => previous.filter((_, i) => i !== index));
               setAttachNotice(null);
             }}
-            attachNotice={attachNotice}
+            attachNotice={attachNotice ?? (voiceNotice?.key === conversationKey ? voiceNotice.text : null)}
             skills={skillAgentId !== null ? agentSkills : undefined}
             chosenSkills={chosenSkills}
             onToggleSkill={skillAgentId !== null ? (name) => setChosenSkills((names) => toggleSkill(names, name)) : undefined}
             onSaveAsSkill={canSaveSkill ? () => { setSkillSeed({ source: { thread_id: threadId!, turn_id: skillTurnId! }, nonce: Date.now() }); setPanel("skills"); } : undefined}
           />
+          )}
           </>}
         </main>
       </div>

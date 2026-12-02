@@ -173,6 +173,77 @@ failed with its reason.
 - Budgets, alerts or price tables for engines that do not report cost.
 
 
+## Voice chat with one bot
+
+A spoken conversation with one bot, in the website on a computer or a phone. It
+is not a phone call: nobody is dialled, and no telephony or cloud speech service
+is involved. The native phone app does not have it.
+
+**Starting.** In a bot's conversation, with the message box empty, press **Start
+voice chat** (the waveform button beside Send). The button is offered only when
+a message could be sent. If this browser or sign-in cannot hold a voice chat, a
+sentence says why instead of starting: the page is not on a secure address, the
+browser cannot record, the server does not transcribe for this sign-in, or the
+browser has no speech output. A refused microphone permission is also said in a
+sentence.
+
+**During the call** a call bar replaces the message box. It shows the state
+(Listening, Thinking, Speaking, Reconnecting, Waiting for you on screen, Muted),
+a level meter, the elapsed time, and Mute, Show transcript, Voice options and
+Hang up. Escape hangs up. The conversation stays visible and keeps updating.
+The call belongs to that one conversation: opening another bot, team or page
+hangs up.
+
+**Turn taking.** The browser measures the microphone level and decides when a
+sentence has ended (`frontend/lib/voice-chat.ts`): speech must last 150 ms to
+count, 0.9 s of silence ends it, less than 0.3 s of voice is dropped as noise,
+and a sentence is cut at 60 s. The finished sentence is transcribed by the same
+local service as the microphone button (`POST /api/v1/voice/transcribe`) and
+sent as an ordinary message through `POST /api/v1/threads/{id}/turns`, marked
+**Spoken** in the conversation. Empty and noise-only transcripts are dropped.
+Words said while the bot is still answering are held and sent as one message
+when it has finished.
+
+**Speaking.** The reply is read aloud sentence by sentence as it is written, by
+the browser's built-in speech synthesis. Only a voice the browser reports as
+on this device (`localService`) is ever used, so the reply text is not sent to a
+speech service. The voice follows the language of the reply (a Hebrew reply
+uses a Hebrew voice). If the device has no such voice for that language nothing
+is spoken: the call bar says so and the call goes on as hands-free dictation
+with the reply shown as text. The chosen voice and speed are remembered in this
+browser. Code, addresses, tables, tool output, receipts and cards are never
+read aloud.
+
+**Interrupting.** Speaking over the bot stops its voice at once. So that the bot
+cannot answer itself, the microphone is ignored while its voice is playing
+unless the level is at least 0.12 and at least three times the echo measured
+from the speaker, for 0.25 s; nothing can interrupt during the first 0.3 s of
+speech or for 0.4 s after it. An interruption whose transcript is the bot's own
+words coming back is dropped. The browser's echo cancellation is also asked for.
+
+**Approvals and cards.** Voice never approves, denies or answers anything.
+While an approval, a question card or a connect card waits for you, the call
+stops listening, says "I need your approval on screen" once, and goes on after
+you answer with the controls on screen. Nothing said during the wait is
+recorded, transcribed or sent, and a spoken message never answers a question
+card on the server either.
+
+**Ending.** When the call ends (Hang up, Escape, leaving, a lost microphone or a
+lost connection) a **Voice chat** card with its length stays in the
+conversation; the spoken turns are the ordinary messages above it. A dropped
+connection is given 15 seconds to return before the call ends with that reason.
+The card is stored by `POST /api/v1/threads/{id}/voice-chat` as three values
+(`duration_seconds`, `spoken_messages`, a fixed `reason`), never audio or text.
+
+**Audio is not kept.** A recording that is not a finished sentence never leaves
+the page. A finished sentence is posted for transcription exactly like the
+microphone button: the server writes it to a temporary file, transcribes it,
+and removes the file on success and on failure. Only the resulting text is
+stored, as the message.
+
+Not verified by the automated tests: a real microphone, a real speaker, real
+echo in a room, and Safari on iPhone (which may require a tap before it speaks).
+
 ## Audio and direct podcast media
 
 Attach supported WAV, MP3, M4A, OGG, FLAC or WebM audio, or choose Audio URL for a

@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, field_validator, model_validator
 
 from app.schemas.computer import ComputerSummary
 
@@ -113,6 +113,9 @@ class TurnCreateRequest(BaseModel):
     # Names of the agent's saved skills the person chose for this message
     # (docs/SKILLS.md), at most 3. Never applied unless named here.
     skills: list[str] = Field(default_factory=list, max_length=3)
+    # The owner said this aloud in a voice chat (docs/EVERYDAY.md). A label for the
+    # transcript only: the turn runs, and asks for approval, exactly as a typed one.
+    spoken: StrictBool = False
 
     @field_validator("prompt_text")
     @classmethod
@@ -120,6 +123,24 @@ class TurnCreateRequest(BaseModel):
         if not value.strip():
             raise ValueError("prompt_text must not be blank")
         return value
+
+
+class VoiceChatEndedRequest(BaseModel):
+    """What the owner's browser reports when a voice chat ends: numbers and a fixed
+    reason, never audio or text. Anything else is refused."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    # How long the call lasted, at most a day.
+    duration_seconds: int = Field(ge=0, le=86_400)
+    # How many spoken messages were sent during it.
+    spoken_messages: int = Field(default=0, ge=0, le=10_000)
+    reason: Literal["hang_up", "connection", "microphone", "left", "error"] = "hang_up"
+
+
+class VoiceChatEndedResponse(BaseModel):
+    status: Literal["recorded"] = "recorded"
+    seq: int
 
 
 class TurnSteerRequest(BaseModel):

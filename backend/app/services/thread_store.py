@@ -13,7 +13,7 @@ UPDATE; the caller learns whether it won from the return value.
 
 Event payloads, so adapters and readers agree:
 
-    turn.started        {"prompt_text", "attachments"?: [{"id", "name", "mime", "bytes", "kind"}]}
+    turn.started        {"prompt_text", "attachments"?: [{"id", "name", "mime", "bytes", "kind"}], "spoken"?: true}
     turn.steered        {"text"}
     assistant.message   {"text", "incomplete"?}
     tool.started        {"call_id", "name", "input"}
@@ -22,6 +22,7 @@ Event payloads, so adapters and readers agree:
     approval.resolved   {"approval_id", "status"}
     turn.completed / turn.failed / turn.cancelled / turn.interrupted
     session.reset
+    voice.chat.ended    {"duration_seconds", "spoken_messages", "reason"}
 
 `type` is free text: a new type needs no migration.
 """
@@ -533,6 +534,7 @@ async def start_turn(
     workspace_job_id: int | None = None,
     agent_test_id: int | None = None,
     agent_test_change_id: int | None = None,
+    spoken: bool = False,
 ) -> Turn:
     """Start the thread's next turn and store its `turn.started` event.
 
@@ -582,8 +584,9 @@ async def start_turn(
     from app.services import chat_cards
     if card_answer is not None:
         await chat_cards.answer_event(db, thread_id, *card_answer, turn_id=turn.id)
-    else:
+    elif spoken is not True:
         # A typed reply also resolves outstanding questions. It never resolves approvals.
+        # A spoken message resolves nothing: voice never answers a card (docs/EVERYDAY.md).
         events = await list_all_events(db, thread_id)
         answered = {e.data.get('id') for e in events if e.type == 'chat.card.answered'}
         for event in events:
@@ -598,6 +601,9 @@ async def start_turn(
         }
     if attachments:
         started["attachments"] = attachments
+    if spoken is True:
+        # Said aloud in a voice chat. Shown beside the message; nothing reads it as authority.
+        started["spoken"] = True
     await _add_event(db, thread_id, "turn.started", started, turn.id)
     await db.commit()
     return turn

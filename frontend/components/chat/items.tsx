@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, Copy, Loader2, Square, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { AudioLines, Check, ChevronRight, Copy, Loader2, Square, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import type { ReactionKind } from "@/lib/reactions";
 import { useSession } from "@/components/AuthGate";
 import { useState } from "react";
@@ -16,6 +16,7 @@ import { compactedLabel, recalledLabel } from "@/lib/memory";
 import type { TranscriptItem } from "@/lib/transcript";
 import { useT } from "@/lib/use-i18n";
 import { toolRunSummary } from "@/lib/transcript-view";
+import { formatCallLength, type CallEndReason } from "@/lib/voice-chat";
 import { Button } from "@/components/ui/Button";
 import { Markdown } from "./Markdown";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -105,7 +106,10 @@ export function UserMessage({ item, threadId = null }: { item: Item<"user">; thr
   const timeStr = formatMessageTime(item.ts, t);
   return (
     <div className="group/msg flex flex-col items-end gap-1">
-      <span className="speaker">{t("messenger.owner")}</span>
+      <span className="speaker">
+        {t("messenger.owner")}
+        {item.spoken && <span className="spoken-mark" data-testid="spoken-mark"><AudioLines size={11} aria-hidden="true" />{t("voiceChat.spoken")}</span>}
+      </span>
       <MessageAttachments threadId={threadId} items={item.attachments ?? []} />
       <div className="flex max-w-[88%] items-end gap-1.5 sm:max-w-[80%]">
         {item.text && <CopyButton text={item.text} />}
@@ -437,6 +441,27 @@ export function TurnEnd({ item }: { item: Item<"turn_end"> }) {
       )}
 
     </>
+  );
+}
+
+// What a voice chat leaves in the conversation when it ends: its length and, when it did not
+// end by hanging up, why. `unsaved`: shown from this page only, because the server could not be told.
+export function VoiceChatCard({ seconds, spokenMessages, reason, unsaved = false }: { seconds: number; spokenMessages: number; reason: CallEndReason; unsaved?: boolean }) {
+  const t = useT();
+  return (
+    <div className="voice-chat-card" data-testid="voice-chat-card">
+      <AudioLines size={16} aria-hidden="true" className="shrink-0" />
+      <div className="min-w-0">
+        <p>
+          <span className="font-semibold text-ink">{t("voiceChat.card.title")}</span>
+          <span aria-hidden="true"> · </span>
+          <span data-testid="voice-chat-length">{t("voiceChat.card.length", { length: formatCallLength(seconds) })}</span>
+          {spokenMessages > 0 && <><span aria-hidden="true"> · </span><span>{spokenMessages === 1 ? t("voiceChat.card.spokenOne") : t("voiceChat.card.spokenMany", { count: spokenMessages })}</span></>}
+        </p>
+        {reason !== "hang_up" && <p className="text-xs">{t(`voiceChat.card.reason.${reason}`)}</p>}
+        {unsaved && <p className="text-xs">{t("voiceChat.card.unsaved")}</p>}
+      </div>
+    </div>
   );
 }
 

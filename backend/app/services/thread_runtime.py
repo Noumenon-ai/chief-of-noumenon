@@ -876,6 +876,7 @@ class ThreadRuntime:
         agent_test_id: int | None = None,
         agent_test_change_id: int | None = None,
         agent_setup_allowed: bool = False,
+        spoken: bool = False,
     ) -> store.Turn:
         """Start a turn and run it in the background. Raises ThreadNotFound,
         UnknownProvider, SessionBroken, ProviderUnavailable, ThreadBusy (a
@@ -976,6 +977,7 @@ class ThreadRuntime:
                 workspace_job_id=workspace_job_id,
                 agent_test_id=agent_test_id,
                 agent_test_change_id=agent_test_change_id,
+                spoken=spoken,
             )
         if chosen_skills:
             async with self.session() as db:

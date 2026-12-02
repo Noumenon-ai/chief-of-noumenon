@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUp, Paperclip, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, AudioLines, Paperclip, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { focusIdea, shouldFocusMessage } from "@/lib/first-ten-minutes";
 import { cn } from "@/lib/cn";
@@ -14,6 +14,8 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { PendingAttachments } from "./Attachments";
 import { VoiceRecorder, type VoiceRecorderHandle } from "./VoiceRecorder";
 import type { VoicePhase } from "@/lib/voice-session";
+import { voiceChatProblem } from "@/lib/voice-chat";
+import { loadVoiceLanguage, type VoiceSettings } from "@/lib/voice-language";
 import { AppPicker } from "./AppPicker";
 
 const MAX_HEIGHT_PX = 200;
@@ -45,6 +47,7 @@ export function Composer({
   onSaveAsSkill,
   onAudioLink,
   onJob,
+  onVoiceChat,
   draftKey = null,
 }: {
   value: string;
@@ -83,6 +86,10 @@ export function Composer({
   onSaveAsSkill?: () => void;
   onAudioLink?: () => void;
   onJob?: () => void;
+  // Starts a voice chat with this conversation's bot (docs/EVERYDAY.md), given the transcription
+  // language. Without it the composer offers none. Offered only while the box is empty and a
+  // message could be sent.
+  onVoiceChat?: (language: string) => void;
   // Identifies the conversation (its id, or "new"). With it the unsent text is kept per
   // conversation and put back when you return. Without it nothing is stored.
   draftKey?: string | null;
@@ -93,6 +100,20 @@ export function Composer({
   const [voiceState, setVoiceState] = useState<{ key: string | null; phase: VoicePhase }>({ key: draftKey, phase: "idle" });
   const voicePhase = voiceState.key === draftKey ? voiceState.phase : "idle";
   const pendingVoiceSend = useRef<{ key: string | null; text: string } | null>(null);
+  // What the server allows for recording: undefined until it has answered, null when it refuses.
+  const [voiceSettings, setVoiceSettings] = useState<VoiceSettings | null | undefined>(undefined);
+  const [voiceChatNotice, setVoiceChatNotice] = useState<{ key: string | null; problem: string } | null>(null);
+  const startVoiceChat = () => {
+    // Said in a sentence, like the microphone, when this browser or sign-in cannot hold one.
+    const problem = voiceChatProblem({
+      secureContext: window.isSecureContext,
+      capture: !!navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== "undefined" && (typeof AudioContext !== "undefined" || "webkitAudioContext" in window),
+      transcription: voiceSettings !== null,
+      speech: "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined",
+    });
+    setVoiceChatNotice(problem ? { key: draftKey, problem } : null);
+    if (!problem) onVoiceChat?.(voiceSettings ? loadVoiceLanguage(voiceSettings) : "auto");
+  };
   // Wait for the parent to render the final draft before invoking its send
   // callback, which reads that draft. Consume first, including in Strict Mode.
   useEffect(() => {
@@ -190,6 +211,8 @@ export function Composer({
     else onSend();
   };
   const carriesFiles = (types: readonly string[]) => types.includes("Files");
+  const offerVoiceChat = !!onVoiceChat && value.trim() === "" && files.length === 0 && chosenSkills.length === 0
+    && voicePhase === "idle" && !sending && !running && blockedReason === null;
 
   return (
     <div
@@ -210,6 +233,7 @@ export function Composer({
       <div className="mx-auto max-w-3xl">
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
         {attachNotice && <p role="status" className="mb-2 text-sm text-warning">{attachNotice}</p>}
+        {offerVoiceChat && voiceChatNotice?.key === draftKey && <p role="status" data-testid="voice-chat-problem" className="mb-2 text-sm text-warning">{t(voiceChatNotice.problem)}</p>}
           <AppPicker value={value} onChange={onChange} expanded={appPickerOpen} onClose={() => setAppPickerOpen(false)} />
         <div
           className={cn(
@@ -218,7 +242,7 @@ export function Composer({
           )}
         >
           <VoiceRecorder key={draftKey} ref={voice} draft={value} disabled={sending}
-            onDraft={onChange} onPhase={phase => setVoiceState({ key: draftKey, phase })}
+            onDraft={onChange} onPhase={phase => setVoiceState({ key: draftKey, phase })} onSettings={setVoiceSettings}
             onFinal={(text, send) => {
               if (send) pendingVoiceSend.current = { key: draftKey, text };
               onChange(text);
@@ -457,6 +481,14 @@ export function Composer({
                   </Tooltip>
                 </>
               ) : (
+                <>
+                {offerVoiceChat && (
+                  <Tooltip content={t("voiceChat.start")}>
+                    <button type="button" onClick={startVoiceChat} aria-label={t("voiceChat.start")} data-testid="voice-chat-start" className="voice-chat-start">
+                      <AudioLines size={18} aria-hidden="true" />
+                    </button>
+                  </Tooltip>
+                )}
                 <Tooltip content={sending ? t("composer.sending") : canSend ? t("composer.sendHint") : (blockedReason ?? t("composer.enterMessageHint"))}>
                   <span>
                     <button
@@ -470,6 +502,7 @@ export function Composer({
                     </button>
                   </span>
                 </Tooltip>
+                </>
               )}
             </div>
           </div>

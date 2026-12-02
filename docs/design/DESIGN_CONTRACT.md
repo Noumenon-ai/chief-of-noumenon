@@ -32,6 +32,16 @@ From 721 to 1100 px the panel collapses to a 72 px strip of avatars with tooltip
 
 Both rows and the panel are tablists with one tab stop each: arrow keys move and open (left and right mirror in Hebrew; the panel uses up and down beside the conversation), with Home and End. Focus is the 2 px ring. Hebrew mirrors the panel to the other side. No horizontal page scroll at 320, 390, 900 and 1440 px. `frontend/tests/teams.browser.mjs` checks these rules.
 
+## Voice chat (extension, owner's decision of 2026-12-01)
+
+Mode: extend. The owner approved a spoken conversation with one bot on 2026-12-01. Every Messenger token, type and component style is kept; nothing else is restyled.
+
+The start control is a round 44 px ghost button with a waveform icon beside Send, shown only while the message box is empty and a message could be sent. During a call a call bar takes the composer's place on the same raised composer surface with 14 px corners: a five-bar level meter in the accent color, the state in 15 px 600 text, the elapsed time in tabular figures, then pill controls at least 44 px high (Mute, Show transcript, Voice options, and Hang up filled with the danger fill and white text). Up to 720 px the pills are round 44 px icon buttons that keep their accessible names. Voice options opens in place: two labelled selects with 14 px corners. Notes (waiting for an answer on screen, no voice on this device, a failed transcription) are plain 13 px muted sentences under the controls.
+
+A spoken message carries a small waveform and the word Spoken beside the speaker label. An ended call is a quiet centred card with 20 px corners: waveform, Voice chat, its length, and the reason when it did not end by hanging up.
+
+Focus is the 2 px ring; Escape hangs up; focus moves to Hang up when the call starts and back to the message box when it ends. Hebrew mirrors the bar. With reduced motion the meter does not move: it shows two fixed heights, quiet and hearing you. No horizontal page scroll at 320, 390 and 1440 px. `frontend/tests/voice-chat.browser.mjs` checks these rules.
+
 ## Tokens and typography
 
 Light is default: app/inset #f4f2ff, surface #ffffff, raised #ebe7ff, hover #e4dfff, line #d9d4f2, ink #1b1740, muted #4b4670, faint #5f5a85, accent/focus/owner bubble #4338ca, white accent and owner text, signal #92400e on #fef3c7.

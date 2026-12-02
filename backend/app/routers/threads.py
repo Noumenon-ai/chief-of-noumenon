@@ -29,6 +29,8 @@ from app.schemas.thread import (
     TurnSteerRequest,
     TurnSteerResponse,
     TurnResponse,
+    VoiceChatEndedRequest,
+    VoiceChatEndedResponse,
 )
 from app.services import approval_allowlist, attachments
 from app.services.agent_skills import SkillError
@@ -224,6 +226,8 @@ async def send_turn(
             thread_id, payload.prompt_text, attachment_ids=payload.attachment_ids, skills=payload.skills,
             configuration_allowed=principal is None or principal.is_admin,
             agent_setup_allowed=principal is not None and 'manage' in principal.scopes and 'assistant' not in principal.scopes,
+            # Only a person's browser holds a voice chat; an assistant's message is never labelled spoken.
+            spoken=payload.spoken and (principal is None or 'assistant' not in principal.scopes),
         )
     except SkillError as error:
         raise _error(error.status, error.code, error.message)
@@ -249,6 +253,34 @@ async def send_turn(
         raise _error(503, "provider_unavailable", str(exc))
     except UnknownProvider as exc:
         raise _error(409, "unknown_provider", f"No provider is registered for {exc}.")
+
+
+@router.post("/{thread_id}/voice-chat", response_model=VoiceChatEndedResponse, status_code=201)
+async def record_voice_chat(
+    thread_id: int, payload: VoiceChatEndedRequest, request: Request, rt: ThreadRuntime = Depends(get_runtime)
+):
+    """Record that a voice chat in this conversation ended, so the transcript shows a
+    card with its length. The spoken turns are ordinary messages already stored by
+    `POST /turns`; this stores numbers and a fixed reason only, never audio or text,
+    and starts nothing."""
+    from app.auth.middleware import principal_of
+    from app.services import voice
+    principal = principal_of(request.scope)
+    # The same people who may record for transcription. Without the sign-in layer
+    # (principal is None) the router's own local access check has already applied.
+    if principal is not None and not voice.can_record(principal):
+        raise HTTPException(403, "Only the owner can hold a voice chat.")
+    thread = await _thread_or_404(rt, thread_id)
+    if thread.kind in ("room", "room_member"):
+        raise _error(409, thread.kind + "_thread", "Voice chat belongs to a conversation with one bot.")
+    async with rt.session() as db:
+        event = await store.append_event(db, thread_id, "voice.chat.ended", {
+            "duration_seconds": payload.duration_seconds,
+            "spoken_messages": payload.spoken_messages,
+            "reason": payload.reason,
+        })
+    rt.hub.notify(thread_id)
+    return VoiceChatEndedResponse(seq=event.seq)
 
 
 @router.post("/{thread_id}/stop", response_model=StopResponse, status_code=202)

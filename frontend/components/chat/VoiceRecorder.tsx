@@ -14,12 +14,14 @@ export type VoiceRecorderHandle = { stopAndSend: () => void };
 const LIMIT = 20 * 1024 * 1024;
 
 // Unmounting (including changing chats) stops capture and discards its result.
-export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, disabled }: {
+export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, onSettings, disabled }: {
   ref: Ref<VoiceRecorderHandle>;
   draft: string;
   onDraft: (text: string) => void;
   onFinal: (text: string, send: boolean) => void;
   onPhase: (phase: VoicePhase) => void;
+  // Told once what the server allows: its voice settings, or null when this sign-in may not record.
+  onSettings?: (settings: VoiceSettings | null) => void;
   disabled: boolean;
 }) {
   const t = useT();
@@ -37,8 +39,8 @@ export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, disabled 
   const clearTimers = useRef<() => void>(() => {});
   const busy = useRef(false);
   const mounted = useRef(true);
-  const callbacks = useRef({ draft, onDraft, onFinal, onPhase });
-  useEffect(() => { callbacks.current = { draft, onDraft, onFinal, onPhase }; }, [draft, onDraft, onFinal, onPhase]);
+  const callbacks = useRef({ draft, onDraft, onFinal, onPhase, onSettings });
+  useEffect(() => { callbacks.current = { draft, onDraft, onFinal, onPhase, onSettings }; }, [draft, onDraft, onFinal, onPhase, onSettings]);
   const changePhase = (next: VoicePhase) => {
     setPhase(next);
     callbacks.current.onPhase(next);
@@ -47,7 +49,9 @@ export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, disabled 
   useEffect(() => {
     const controller = new AbortController();
     void request<{ voice?: VoiceSettings | null }>("/local/status", { signal: controller.signal }).then(result => {
-      if (controller.signal.aborted || !result.voice) return;
+      if (controller.signal.aborted) return;
+      callbacks.current.onSettings?.(result.voice ?? null);
+      if (!result.voice) return;
       setVoiceSettings(result.voice);
       setLanguage(loadVoiceLanguage(result.voice));
     }).catch(() => { /* Auto remains available if settings cannot be read. */ });
