@@ -4,7 +4,7 @@ from tests.db.sqlite_helpers import run_alembic
 
 def test_roles_migration_sqlite_roundtrip(tmp_path):
     path = tmp_path / "roles.db"
-    for arguments in [("upgrade", "head"), ("downgrade", "-1"), ("upgrade", "head")]:
+    for arguments in [("upgrade", "head"), ("downgrade", "f7c3b5d9e012"), ("upgrade", "head")]:
         result = run_alembic(path, *arguments)
         assert result.returncode == 0, result.stderr
     with sqlite3.connect(path) as db:
@@ -42,7 +42,7 @@ async def test_populated_role_downgrade_preserves_task_notes(tmp_path, monkeypat
             await db.commit()
     finally:
         await engine.dispose()
-    result = run_alembic(path, "downgrade", "-1")
+    result = run_alembic(path, "downgrade", "f7c3b5d9e012")
     assert result.returncode == 0, result.stderr
     with sqlite3.connect(path) as db:
         assert db.execute("PRAGMA foreign_key_check").fetchall() == []

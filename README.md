@@ -72,7 +72,8 @@ result. Real-account proof cannot be replaced by fake-server tests.
 ## Guides
 
 - [Engines](docs/ENGINES.md), [connected apps](docs/CONNECTED_APPS.md),
-  [Telegram](docs/TELEGRAM.md), [teams](docs/TEAMS.md)
+  [Telegram](docs/TELEGRAM.md), [teams](docs/TEAMS.md) (several teams, each
+  with its own chief)
 - [Browser tools](docs/BROWSER.md), [browser extension: hand over one tab](docs/EXTENSION.md)
 - [Memory](docs/MEMORY.md), [skills](docs/SKILLS.md), [routines](docs/ROUTINES.md)
 - [Data map](docs/DATA_MAP.md), [privacy template](docs/PRIVACY.md),

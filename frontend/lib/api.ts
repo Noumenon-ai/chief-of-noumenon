@@ -486,6 +486,8 @@ export type ComputerSettings = {
 export type Agent = {
   id: number;
   name: string;
+  // The team this bot is in, when the server says (a bot is in at most one).
+  team_id?: number | null;
   // A short role line and a longer description; neither is sent to Claude.
   title?: string | null;
   description?: string | null;

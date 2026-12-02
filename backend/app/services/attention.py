@@ -44,7 +44,12 @@ async def events(db, owner, since, until, *, admin):
     prompts/results are deliberately never read into an event or a push payload.
     """
     threads = {t.id: t for t in await db.scalars(select(Thread).where(Thread.owner_id == owner))}
-    bots = {a.id: a.name for a in await db.scalars(select(Agent).where(Agent.owner_id == owner))}
+    agents = list(await db.scalars(select(Agent).where(Agent.owner_id == owner)))
+    bots = {a.id: a.name for a in agents}
+    # Every event names the team of its bot, so one list covers all teams.
+    from app.team.service import team_names
+    names = await team_names(db, owner)
+    bot_team = {a.id: a.team_id for a in agents if a.team_id in names}
     items = []
 
     def add(key, kind, at, thread_id=None, agent_id=None, status=None, url=None, title=None):
@@ -56,8 +61,10 @@ async def events(db, owner, since, until, *, admin):
             return
         if thread_id and thread is None:
             thread_id = None
+        actor = agent_id or (thread.agent_id if thread else None)
+        team_id = bot_team.get(actor)
         items.append(dict(key=key, kind=kind, at=at.isoformat(), thread_id=thread_id,
-                          bot=bots.get(agent_id or (thread.agent_id if thread else None), ''),
+                          bot=bots.get(actor, ''), team_id=team_id, team=names.get(team_id),
                           status=status or kind, needs_owner=kind in NEEDS_OWNER,
                           title=title, url=(url or f'/chat?thread={thread_id}') if thread_id else '/notifications/'))
 

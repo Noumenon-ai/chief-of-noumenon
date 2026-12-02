@@ -4,3 +4,6 @@
 .vscode/
 
 .internal/
+# Python bytecode, wherever a script is run from
+__pycache__/
+*.pyc

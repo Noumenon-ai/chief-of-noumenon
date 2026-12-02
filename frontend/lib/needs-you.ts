@@ -4,6 +4,8 @@ export type NeedsYouRow = {
   title: string;
   detail: string | null;
   thread_id: number | null;
+  // The team the item belongs to, when it comes from a bot or room of a team.
+  team?: string | null;
   at?: string | null;
   source?: string;
   source_id?: string | null;

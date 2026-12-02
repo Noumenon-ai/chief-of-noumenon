@@ -57,6 +57,14 @@ platform and release qualification limits.
   Claude or Codex. Room settings can add or remove members, change the shared
   instructions and the default responder, and rename the room; a phone paired
   with *Chat, files and agents* can do the same. See [teams](TEAMS.md).
+- **Several teams, each with its own chief.** Up to twelve independent teams,
+  each with a name, one chief, its own specialists, work, rooms and activity.
+  You talk to a team's chief directly; a chief sees and manages only its own
+  team. The top row shows the chiefs (an amber dot marks a team with something
+  waiting for you), the selected team's bots sit beside the conversation, and
+  bots in no team are under Solo. The Today card and away summary cover every
+  team and name the team on each row. See
+  [several teams](TEAMS.md#several-teams-each-with-its-own-chief).
 - **Skills.** Save or import reviewed Markdown instructions for an agent and
   choose them explicitly for a message. Skills do not execute scripts or grant
   permissions. See [skills](SKILLS.md).

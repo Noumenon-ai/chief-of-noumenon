@@ -33,7 +33,7 @@ GRACE_SECONDS = 30
 
 
 def public(job):
-    return {name: getattr(job, name) for name in ('id', 'root_id', 'parent_id', 'depth', 'kind', 'reply', 'requester_agent_id', 'requester_thread_id', 'assignee_agent_id', 'assignee_thread_id', 'assignee_turn_id', 'mode', 'brief', 'status', 'outcome', 'outcome_detail', 'question', 'result', 'approval_mode', 'created_at', 'started_at', 'finished_at')}
+    return {name: getattr(job, name) for name in ('id', 'team_id', 'root_id', 'parent_id', 'depth', 'kind', 'reply', 'requester_agent_id', 'requester_thread_id', 'assignee_agent_id', 'assignee_thread_id', 'assignee_turn_id', 'mode', 'brief', 'status', 'outcome', 'outcome_detail', 'question', 'result', 'approval_mode', 'created_at', 'started_at', 'finished_at')}
 
 
 def _failure_outcome(turn):
@@ -66,8 +66,9 @@ class Jobs:
             raise service.TeamError('invalid_input', 'Success criteria must be at most 2000 characters.')
         async with self.rt.session() as db:
             await begin_write(db)
-            team = await service.team_for(db, self.rt.owner_id, lock=True)
-            if team is None or run.ctx.team is None or team.id != run.ctx.team.team_id:
+            # The team comes from the turn the server started for this bot, never from the arguments.
+            team = await service.team_by_id(db, self.rt.owner_id, run.ctx.team.team_id, lock=True) if run.ctx.team is not None else None
+            if team is None:
                 raise service.TeamError('no_team', 'This turn has no team.')
             caller = await service.member(db, self.rt.owner_id, run.agent_id, team_id=team.id)
             child = await service.member(db, self.rt.owner_id, target, team_id=team.id)
@@ -116,7 +117,7 @@ class Jobs:
             own_mode = child.approval_mode
             from app.services.routine_service import effective_approval_mode  # routine_service imports the runtime, which imports this module
             approval_mode = 'plan' if mode == 'consult' else effective_approval_mode(own_mode, run.ctx.approval_mode or 'ask')
-            job = AgentJob(owner_id=self.rt.owner_id, root_id=root.id if root else None,
+            job = AgentJob(owner_id=self.rt.owner_id, team_id=team.id, root_id=root.id if root else None,
                 parent_id=parent.id if parent else None, depth=depth, origin_kind=parent.origin_kind if parent else run.ctx.team.origin,
                 origin_ref=parent.origin_ref if parent else None, origin_quote=parent.origin_quote if parent else turn.prompt_text[:400],
                 requester_agent_id=caller.id, requester_thread_id=run.thread_id, requester_turn_id=run.turn_id,
@@ -136,7 +137,8 @@ class Jobs:
     async def admit(self, job_id, run):
         async with self.rt.session() as db:
             await begin_write(db)
-            await service.team_for(db, self.rt.owner_id, lock=True)
+            # Worker slots are shared by all of the owner's teams: serialize on every team row.
+            await service.teams_of(db, self.rt.owner_id, lock=True)
             job = await db.get(AgentJob, job_id, with_for_update=True)
             if job.status != 'queued':
                 return 'already_claimed'
@@ -364,7 +366,7 @@ class Jobs:
             if current is None or current.reply == 'wait':
                 raise service.TeamError('use_ask', 'This job was started by a blocking ask; use ask_agent from it.')
             raise service.TeamError('parent_gone', 'This job is no longer running.')
-        holder = AgentJob(owner_id=self.rt.owner_id, kind='root', reply='none', status='running', depth=0,
+        holder = AgentJob(owner_id=self.rt.owner_id, team_id=caller.team_id, kind='root', reply='none', status='running', depth=0,
             origin_kind=run.ctx.team.origin, origin_quote=(turn.prompt_text or '')[:400],
             requester_agent_id=caller.id, requester_thread_id=run.thread_id, requester_turn_id=run.turn_id,
             assignee_agent_id=caller.id, assignee_thread_id=run.thread_id, assignee_turn_id=run.turn_id, current_turn_id=run.turn_id,
@@ -400,7 +402,9 @@ class Jobs:
         polling them is what ending the turn replaces."""
         identifier = args.get('job_id')
         async with self.rt.session() as db:
-            query = select(AgentJob).where(AgentJob.owner_id == self.rt.owner_id, AgentJob.requester_agent_id == run.agent_id, AgentJob.kind == 'job')
+            caller = await service.member(db, self.rt.owner_id, run.agent_id, team_id=run.ctx.team.team_id)
+            query = select(AgentJob).where(AgentJob.owner_id == self.rt.owner_id, service.job_in_team(caller.team_id),
+                                           AgentJob.requester_agent_id == run.agent_id, AgentJob.kind == 'job')
             if identifier is not None:
                 if type(identifier) is not int:
                     raise service.TeamError('invalid_input', 'job_id must be a number.')

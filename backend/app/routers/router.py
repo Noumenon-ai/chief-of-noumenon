@@ -71,11 +71,12 @@ router.include_router(profile_router)
 from app.routers.templates import router as templates_router
 router.include_router(templates_router)
 
-from app.routers.team import router as team_router
+from app.routers.team import router as team_router, teams_router
 from app.routers.rooms import router as rooms_router
 from app.routers.memory import router as memory_router
 router.include_router(memory_router)
 router.include_router(team_router)
+router.include_router(teams_router)
 router.include_router(rooms_router)
 
 from app.routers.needs_you import router as needs_you_router

@@ -10,7 +10,7 @@ The app should feel like chatting with people you know, phone first. Behavior, d
 
 ## Layout
 
-A 66 px brand bar (61 px plus safe area on phones) has the product name and one round navigation menu. The team scrolls horizontally above a centered conversation, maximum 760 px. There is no left bot rail. Round 56 px identity avatars have white initials, names, Waiting/Working/Idle state, engine and last message. The selected avatar has a 3 px ring; arrow keys, Home and End navigate the tablist, with reversed arrow direction in Hebrew. Add is a dashed round button. Bot editing and deletion stay in the selected conversation's header menu; all existing tools and conversations remain available through All tools.
+A 66 px brand bar (61 px plus safe area on phones) has the product name and one round navigation menu. The team scrolls horizontally above a centered conversation, maximum 760 px (since 2026-12-01 the row shows the chiefs and a team panel sits beside the conversation: see Teams layout below). There is no left bot rail. Round 56 px identity avatars have white initials, names, Waiting/Working/Idle state, engine and last message. The selected avatar has a 3 px ring; arrow keys, Home and End navigate the tablist, with reversed arrow direction in Hebrew. Add is a dashed round button. Bot editing and deletion stay in the selected conversation's header menu; all existing tools and conversations remain available through All tools.
 
 The header uses a 12 percent identity tint. Jobs are closed by default, opening the existing job cards in a desktop popover or phone sheet. Computer opens a floating 300 px card at the desktop end edge, 260 px between 721 and 1100 px, without moving the conversation. On phones it opens the existing full-screen inspector. Computer control, hand-off and expansion retain their existing actions.
 
@@ -19,6 +19,18 @@ Owner messages align to the end with indigo fill and white text; bot messages al
 Pending approvals and nonempty needs-you cards stack oldest first in a raised sheet immediately above the composer, with a count, amber Waiting for you eyebrow, 26 px title, labelled details and equal-width Deny and Allow controls at least 48 px high. Answers return to the existing receipt rendering. The composer stays at the bottom with safe-area padding. Long sheets and message lists scroll independently.
 
 All other pages keep their structure and use the shared brand bar, tokens, type and controls. Existing chat cards, questions, connections, jobs, files, memory, planner, routines, skills, usage, rooms, templates, folder picker, dialogs, switches, tabs, toasts, notifications, voice, starter skills, ideas and safety states remain available.
+
+## Teams layout (extension, owner's decision of 2026-12-01)
+
+Mode: extend. The owner asked for several teams, each with its own chief, and decided this change to the Messenger layout on 2026-12-01. Every Messenger token, type and component style is kept; nothing else is restyled.
+
+Over 1100 px the top row of round 56 px avatars shows the chiefs, one per team, with the team name under the chief's name. A chief shows a small amber dot (the signal token) when anything in its team is waiting for the owner. Bots in no team are reached through one extra circle at the end of the row labelled Solo, shown only when such bots exist. The add control at the end of the row is New team (a dashed round button with its label) followed by the existing dashed add-bot button.
+
+Selecting a chief shows that team's bots in a side panel on the start side of the conversation: 220 px wide, round 40 px avatars, name, one-word state and last line, the chief first. Clicking a bot opens its chat; the chief's own chat is the default. Selecting Solo lists the bots in no team in the same panel. The conversation stays centred in the remaining space and keeps its 760 px maximum; the page column is 220 + 24 + 760 px.
+
+From 721 to 1100 px the panel collapses to a 72 px strip of avatars with tooltips. Up to 720 px there is no side panel: the team's bots are a second, smaller avatar row (40 px avatars, targets at least 44 px) under the chiefs row, and both rows scroll sideways. An owner with one team and no other bots sees the same structure: one chief on top, its bots in the panel.
+
+Both rows and the panel are tablists with one tab stop each: arrow keys move and open (left and right mirror in Hebrew; the panel uses up and down beside the conversation), with Home and End. Focus is the 2 px ring. Hebrew mirrors the panel to the other side. No horizontal page scroll at 320, 390, 900 and 1440 px. `frontend/tests/teams.browser.mjs` checks these rules.
 
 ## Tokens and typography
 

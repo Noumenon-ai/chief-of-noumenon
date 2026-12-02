@@ -58,16 +58,33 @@ class Rooms:
                 agent = await db.get(Agent, member.agent_id)
                 output.append({'agent_id': member.agent_id, 'name': agent.name if agent else 'Deleted agent', 'held': member.held_at is not None, 'member_thread_id': member.member_thread_id})
             dispatches = list((await db.execute(select(RoomDispatch).where(RoomDispatch.room_id == room.id).order_by(RoomDispatch.id.desc()).limit(100))).scalars())
-            return {'id': room.id, 'name': room.name, 'bulletin': room.bulletin,
+            return {'id': room.id, 'name': room.name, 'bulletin': room.bulletin, 'team_id': room.team_id,
                     'default_responder_kind': room.default_responder_kind, 'default_responder_agent_id': room.default_responder_agent_id,
                     'thread_id': room.thread_id, 'last_read_seq': room.last_read_seq,
                     'last_seq': thread.last_seq if thread else 0, 'unread': bool(thread and thread.last_seq > room.last_read_seq),
                     'members': output, 'dispatches': [dispatch_public(d) for d in reversed(dispatches)]}
 
-    async def list(self):
+    async def list(self, *, team_id=None, solo=False):
+        """The owner's rooms; with `team_id` only that team's, with `solo` only
+        the rooms that belong to no team."""
         async with self.rt.session() as db:
-            ids = list((await db.execute(select(Room.id).where(Room.owner_id == self.rt.owner_id, Room.deleting_at.is_(None), Room.archived_at.is_(None)).order_by(Room.updated_at.desc(), Room.id))).scalars())
+            query = select(Room.id).where(Room.owner_id == self.rt.owner_id, Room.deleting_at.is_(None), Room.archived_at.is_(None))
+            if team_id is not None:
+                query = query.where(Room.team_id == team_id)
+            elif solo:
+                query = query.where(Room.team_id.is_(None))
+            ids = list((await db.execute(query.order_by(Room.updated_at.desc(), Room.id))).scalars())
         return [await self.detail(identifier) for identifier in ids]
+
+    @staticmethod
+    def _one_team(agents, room_team=None):
+        """The single team a roster may come from. Bots of two teams never share a room."""
+        found = {agent.team_id for agent in agents if agent.team_id is not None}
+        if room_team is not None:
+            found.add(room_team)
+        if len(found) > 1:
+            raise teams.TeamError('unreachable_agent', 'That agent is outside this team.')
+        return next(iter(found), None)
 
     async def create(self, data, *, creator='person', caller_id=None, turn_id=None):
         name = teams.clean_line(data.get('name'), 80, 'Room name')
@@ -83,11 +100,13 @@ class Rooms:
             raise teams.TeamError('invalid_responder', 'Choose a member, everyone or mentions only.')
         async with self.rt.session() as db:
             await begin_write(db)
-            for identifier in member_ids:
-                await teams.member(db, self.rt.owner_id, identifier)
+            chosen = [await teams.member(db, self.rt.owner_id, identifier) for identifier in member_ids]
+            room_team = self._one_team(chosen)
             if caller_id:
                 caller = await teams.member(db, self.rt.owner_id, caller_id)
-                team = await teams.team_for(db, self.rt.owner_id, lock=True)
+                # A chief's room belongs to its own team, read from the chief's row.
+                team = await teams.team_by_id(db, self.rt.owner_id, caller.team_id, lock=True)
+                room_team = team.id if team else None
                 if not team or team.lead_agent_id != caller_id:
                     raise teams.TeamError('lead_only', 'Only the team lead can create rooms.')
                 for identifier in member_ids:
@@ -102,7 +121,8 @@ class Rooms:
             db.add(thread)
             await db.flush()
             room = Room(owner_id=self.rt.owner_id, name=name, bulletin=bulletin, default_responder_kind=kind,
-                        default_responder_agent_id=default if kind == 'member' else None, thread_id=thread.id, created_by=creator)
+                        default_responder_agent_id=default if kind == 'member' else None, thread_id=thread.id, created_by=creator,
+                        team_id=room_team)
             db.add(room)
             await db.flush()
             thread.room_id = room.id
@@ -146,13 +166,11 @@ class Rooms:
                 active_turn = await db.scalar(select(Turn.id).where(Turn.thread_id.in_(thread_ids), Turn.status == 'running').limit(1))
                 if busy or active_turn:
                     raise teams.TeamError('member_busy', 'Stop the member and wait for their work to finish before removing them.')
-                team = await teams.team_for(db, self.rt.owner_id)
                 # Match person-created rooms: standalone owner agents are valid;
-                # agents assigned to a team must belong to this owner's team.
-                for identifier in added:
-                    agent = await teams.member(db, self.rt.owner_id, identifier)
-                    if agent.team_id is not None and (team is None or agent.team_id != team.id):
-                        raise teams.TeamError('unreachable_agent', 'That agent is outside this team.')
+                # agents assigned to a team must all belong to the room's one team.
+                joining = [await teams.member(db, self.rt.owner_id, identifier) for identifier in added]
+                staying = [agent for agent in [await db.get(Agent, identifier) for identifier in selected - added] if agent is not None]
+                room.team_id = self._one_team(joining + ([] if room.team_id is not None else staying), room.team_id)
                 all_members = {m.agent_id: m for m in await self.members(db, room_id, include_removed=True)}
                 timestamp = teams.now()
                 thread = await db.get(Thread, room.thread_id)
@@ -199,7 +217,7 @@ class Rooms:
         if len(bots) >= 2:
             raise teams.TeamError('room_waiting_for_person', 'The room is waiting for a person before more agent posts.')
 
-    async def post(self, room_id, text, *, author=None, source=None, dispatch=True, chain_depth=0, caller_id=None):
+    async def post(self, room_id, text, *, author=None, source=None, dispatch=True, chain_depth=0, caller_id=None, caller_team=None):
         if not isinstance(text, str) or not text.strip() or len(text) > 8000:
             raise teams.TeamError('invalid_message', 'Write a message of at most 8000 characters.')
         author = author or {'kind': 'person', 'label': 'You'}
@@ -207,6 +225,9 @@ class Rooms:
             await begin_write(db)
             room = await self.get(db, room_id, lock=True)
             members = await self.members(db, room_id)
+            if caller_team is not None and room.team_id != caller_team:
+                # Answered exactly like a missing room: another team's rooms are not confirmed to exist.
+                raise teams.TeamError('room_not_found', 'Room not found.')
             if caller_id and caller_id not in {m.agent_id for m in members}:
                 raise teams.TeamError('not_room_member', 'This agent is not a room member.')
             if author['kind'] == 'agent' and source and source.get('kind') == 'agent_tool':
@@ -508,7 +529,9 @@ class Rooms:
 
     async def tool(self, run, name, args):
         if name == 'list_rooms':
-            rooms = await self.list()
+            async with self.rt.session() as db:
+                caller = await teams.member(db, self.rt.owner_id, run.agent_id, team_id=run.ctx.team.team_id)
+            rooms = await self.list(team_id=caller.team_id)
             return {'rooms': [{'id': r['id'], 'name': r['name']} for r in rooms if run.agent_id in {m['agent_id'] for m in r['members']}]}
         if name == 'create_room':
             if run.ctx.approval_mode == 'plan' or run.ctx.team.origin in policy.UNATTENDED:
@@ -516,8 +539,11 @@ class Rooms:
             return await self.create(args, caller_id=run.agent_id, turn_id=run.turn_id)
         if name == 'say_in_room':
             async with self.rt.session() as db:
-                caller = await teams.member(db, self.rt.owner_id, run.agent_id)
+                caller = await teams.member(db, self.rt.owner_id, run.agent_id, team_id=run.ctx.team.team_id)
+            if type(args.get('room_id')) is not int:
+                raise teams.TeamError('room_not_found', 'Room not found.')
             seq = await self.post(args.get('room_id'), args.get('text'), author={'kind': 'agent', 'agent_id': caller.id, 'label': caller.name},
-                                  source={'kind': 'agent_tool', 'turn_id': run.turn_id, 'thread_id': run.thread_id, 'origin': run.ctx.team.origin}, caller_id=caller.id)
+                                  source={'kind': 'agent_tool', 'turn_id': run.turn_id, 'thread_id': run.thread_id, 'origin': run.ctx.team.origin},
+                                  caller_id=caller.id, caller_team=caller.team_id)
             return {'room_event_seq': seq}
         raise teams.TeamError('unknown_tool', 'Unknown room tool.')

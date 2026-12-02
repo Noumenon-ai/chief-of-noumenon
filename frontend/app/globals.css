@@ -266,7 +266,8 @@ h1, h2, h3 { font-weight: 600; }
 .min-h-screen, .min-h-dvh { min-height: calc(100dvh - var(--brand-height)); }
 html:has(.control-room), body:has(.control-room) { height: var(--app-height, 100dvh); min-height: 0; overflow: hidden; }
 body:has(.control-room) { position: fixed; inset-inline: 0; top: var(--viewport-top, 0px); }
-.control-room { display: flex; flex-direction: column; width: min(760px, calc(100% - 48px)); margin-inline: auto; height: calc(var(--app-height, 100dvh) - var(--brand-height) - 22px); min-height: 0; position: relative; }
+/* 220 px team panel, a 24 px gap and the 760 px conversation (owner's layout decision, 2026-12-01). */
+.control-room { display: flex; flex-direction: column; width: min(1004px, calc(100% - 48px)); margin-inline: auto; height: calc(var(--app-height, 100dvh) - var(--brand-height) - 22px); min-height: 0; position: relative; }
 .team-row { width: 100%; display: flex; flex: none; align-items: flex-start; gap: 14px; padding: 5px 4px 16px; overflow-x: auto; max-width: 100%; min-height: 154px; }
 .bot-channels { display: flex; flex: 1 0 auto; justify-content: center; gap: 14px; min-width: 0; }
 .bot-channel { flex: 1 0 113px; width: 113px; max-width: 170px; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 5px; text-align: center; border-radius: 20px; }
@@ -284,6 +285,44 @@ body:has(.control-room) { position: fixed; inset-inline: 0; top: var(--viewport-
 .channel-preview { margin-top: 3px; font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .rail-add { flex: 0 0 56px; width: 56px; height: 56px; display: grid; place-items: center; border: 1px dashed var(--line); color: var(--accent); margin: 5px 5px 0; }
 .team-row > .starter-team { flex: 0 0 150px; font-size: 12px; }
+/* Several teams: the top row shows the chiefs; the selected team's bots sit beside the conversation. */
+.channel-team { display: block; color: var(--ink-muted); font-size: 11px; line-height: 1.4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.solo-avatar { display: grid; place-items: center; background: var(--bg-raised); color: var(--ink-muted); font-weight: 600; }
+.channel-avatar > span.team-dot, .team-bot-avatar > span.team-dot { position: absolute; inset-block-start: -2px; inset-inline-end: -2px; width: 14px; height: 14px; border-radius: 50%; background: var(--signal); border: 2px solid var(--bg-app); }
+/* Positioned, so the hidden label of a control stays inside the scrolling row instead of widening the page. */
+.rail-add, .team-bot, .team-panel-head { position: relative; }
+.rail-add-team { overflow: visible; }
+.rail-add-label { position: absolute; inset-block-start: 62px; inset-inline-start: 50%; transform: translateX(-50%); font-size: 11px; line-height: 1.4; color: var(--ink-muted); white-space: nowrap; }
+[dir=rtl] .rail-add-label { transform: translateX(50%); }
+.team-body { display: flex; flex: 1 1 auto; gap: 24px; min-width: 0; min-height: 0; }
+.team-body > .control-chat { max-width: 760px; margin-inline: auto; }
+.team-panel { flex: 0 0 220px; width: 220px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+.team-panel-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; padding-inline: 8px 2px; }
+.team-panel-head strong { min-width: 0; font-size: 14px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.team-options { flex: none; width: 36px; height: 36px; display: grid; place-items: center; color: var(--ink-muted); }
+.team-options:hover { background: var(--bg-hover); }
+.team-panel-empty { padding: 4px 8px; font-size: 12px; color: var(--ink-muted); }
+.team-bots { display: flex; flex-direction: column; gap: 4px; min-height: 0; padding: 5px; overflow-y: auto; overflow-x: hidden; }
+.team-bot { display: flex; flex: none; align-items: center; gap: 12px; min-width: 0; padding: 8px; border-radius: 20px; text-align: start; }
+.team-bot:hover { background: var(--bg-hover); }
+.team-bot[aria-selected=true] { background: var(--bg-raised); }
+.team-bot-avatar { position: relative; flex: none; }
+.team-bot .team-bot-avatar, .team-bot .team-bot-avatar > span:first-child { width: 40px; height: 40px; border-radius: 50%; }
+.team-bot .team-bot-avatar > span:first-child { font-size: 17px; }
+.team-bot[aria-selected=true] .team-bot-avatar { outline: 3px solid var(--bot-color); outline-offset: 2px; }
+.team-bot-copy { flex: 1; min-width: 0; }
+.team-bot-copy strong { display: block; font-size: 14px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.team-bot-copy .channel-state { margin-top: 0; font-size: 11px; }
+.team-bot-preview { display: block; color: var(--ink-muted); font-size: 11px; line-height: 1.4; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (min-width: 721px) and (max-width: 1100px) {
+  /* The panel collapses to a 72 px strip of avatars; names come as tooltips. */
+  .control-room { width: min(856px, calc(100% - 48px)); }
+  .team-panel { flex-basis: 72px; width: 72px; }
+  .team-panel-head { justify-content: center; padding-inline: 0; }
+  .team-panel-head strong, .team-bot-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .team-bots { align-items: center; padding-inline: 0; }
+  .team-bot { justify-content: center; width: 60px; padding: 8px 0; }
+}
 .control-chat { width: 100%; min-height: 0; border: 0; }
 .control-chat > header.chat-heading { display: flex; flex: none; align-items: center; gap: 8px; min-height: 66px; padding: 12px 20px; border-radius: 20px 20px 0 0; background: color-mix(in srgb, var(--bot-color) 12%, var(--bg-surface)); }
 .chat-heading-identity { min-width: 0; flex: 1; }
@@ -294,6 +333,9 @@ body:has(.control-room) { position: fixed; inset-inline: 0; top: var(--viewport-
 .jobs-popover { position: fixed; inset-inline-end: max(20px, calc((100vw - 760px)/2)); top: 230px; z-index: 50; width: min(360px, calc(100vw - 24px)); max-height: calc(100dvh - 250px); overflow-y: auto; padding: 18px; border: 1px solid var(--line); border-radius: 20px; background: var(--bg-surface); box-shadow: var(--shadow-pop); }
 .jobs-popover > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 .jobs-popover > header button { min-width: 44px; min-height: 44px; }
+/* The popover keeps to the end edge of the conversation, which now sits beside the team panel. */
+@media (min-width: 1101px) { .jobs-popover { inset-inline-end: max(20px, calc((100vw - 1004px) / 2)); } }
+@media (min-width: 721px) and (max-width: 1100px) { .jobs-popover { inset-inline-end: max(20px, calc((100vw - 856px) / 2)); } }
 .jobs-overlay { position: fixed; inset: 0; z-index: 40; }
 .control-room > aside { position: fixed; inset-inline-end: 20px; bottom: 36px; width: 300px; max-height: min(65dvh, 600px); z-index: 25; border: 1px solid var(--line); border-radius: 20px; background: var(--bg-surface); box-shadow: var(--shadow-pop); }
 .control-room > aside > header { min-height: 52px; }
@@ -359,6 +401,19 @@ button { transition: background-color 120ms ease; }
   .brand-bar > a { font-size: 18px; }
   .brand-menu { width: 44px; height: 44px; }
   .control-room { width: 100%; height: calc(var(--app-height, 100dvh) - var(--brand-height)); }
+  /* No side panel on a phone: the team's bots are a second, smaller avatar row. */
+  .team-body { flex-direction: column; gap: 0; }
+  .team-body > .control-chat { flex: 1 1 auto; max-width: none; margin-inline: 0; }
+  .team-panel { flex: none; flex-direction: row; align-items: center; width: 100%; gap: 0; }
+  .team-panel-head { order: 2; min-height: 0; padding-inline: 0 10px; }
+  .team-panel-head strong { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .team-options { width: 44px; height: 44px; }
+  .team-panel-empty { flex: 1; padding-inline: 18px; }
+  .team-bots { flex: 1 1 auto; flex-direction: row; gap: 6px; min-width: 0; padding: 6px 18px 8px; overflow-x: auto; overflow-y: hidden; }
+  .team-bot { flex: 0 0 64px; flex-direction: column; gap: 4px; width: 64px; min-height: 60px; padding: 6px 2px 4px; border-radius: 16px; text-align: center; }
+  .team-bot-copy { flex: none; width: 100%; }
+  .team-bot-copy strong { font-size: 11px; font-weight: 500; }
+  .team-bot-copy .channel-state, .team-bot-preview { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .team-row { min-height: 150px; padding: 7px 18px 12px; gap: 18px; }
   .bot-channels { justify-content: flex-start; gap: 18px; }
   .bot-channel { flex: 0 0 113px; }

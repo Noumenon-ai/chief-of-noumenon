@@ -83,7 +83,7 @@ async def test_deleting_or_archiving_the_lead_clears_the_team_pointer(harness, s
     rt, engine, lead, worker = harness
     async with sessions() as db:
         await agent_store.update_agent(db, lead.id, archived=True)
-        team = await service.team_for(db, owner)
+        team = await service.first_team(db, owner)
         assert team.lead_agent_id is None
         assert (await db.get(Agent, lead.id)).team_id is None
         assert (await db.get(Agent, worker.id)).team_id == team.id
@@ -91,7 +91,7 @@ async def test_deleting_or_archiving_the_lead_clears_the_team_pointer(harness, s
         await agent_store.update_agent(db, lead.id, archived=False)
         await service.set_lead(db, owner, worker.id)
         await agent_store.delete_agent(db, worker.id)
-        assert (await service.team_for(db, owner)).lead_agent_id is None
+        assert (await service.first_team(db, owner)).lead_agent_id is None
 
 
 async def test_editing_instructions_marks_them_reviewed(harness, sessions):

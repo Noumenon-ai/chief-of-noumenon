@@ -4,7 +4,7 @@ from app.db.models import Agent, AppSetting
 from app.db.transactions import begin_write
 from app.services import chief_preferences as prefs, first_run
 from app.services.chat_card_schema import QUESTION_RULE
-from app.team.service import set_lead, team_for
+from app.team.service import first_team, set_lead, team_by_id
 
 ORIGINAL_CHIEF_INSTRUCTIONS = (
     'You are the chief of staff. Answer directly when you can. When an existing specialist is better suited, '
@@ -70,13 +70,16 @@ async def add(rt):
         await begin_write(db)
         await db.scalar(select(Agent).where(Agent.owner_id == rt.owner_id, Agent.name == 'Chief', Agent.archived_at.is_(None)).with_for_update())
         # Lock the existing lead/team to serialize concurrent creation on PostgreSQL.
-        team = await team_for(db, rt.owner_id, lock=True)
+        await first_team(db, rt.owner_id, lock=True)
         receipt = await db.get(AppSetting, prefs.key(rt.owner_id, 'starter'))
         if receipt:
             return receipt.value_json
         chief = await db.scalar(select(Agent).where(Agent.owner_id == rt.owner_id, Agent.name == 'Chief', Agent.archived_at.is_(None)))
         if chief is None:
             raise ValueError('Open first run to create Chief before adding the starter team.')
+        # The starter team is Chief's own team, else the first team.
+        team = (await team_by_id(db, rt.owner_id, chief.team_id, lock=True) if chief.team_id is not None
+                else await first_team(db, rt.owner_id, lock=True))
         if team is None or team.lead_agent_id is None:
             team = await set_lead(db, rt.owner_id, chief.id, commit=False)
         elif team.lead_agent_id != chief.id:

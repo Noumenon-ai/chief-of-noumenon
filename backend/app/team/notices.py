@@ -317,11 +317,20 @@ class Notices:
 
     async def _drain_family(self, family, title):
         async with self.rt.session() as db:
-            rows = list((await db.execute(select(TeamNotice).where(TeamNotice.owner_id == self.rt.owner_id, TeamNotice.family == family,
-                                                                   TeamNotice.status == 'pending').order_by(TeamNotice.id))).scalars())
-            if not rows:
-                return
+            pending = list((await db.execute(select(TeamNotice).where(TeamNotice.owner_id == self.rt.owner_id, TeamNotice.family == family,
+                                                                      TeamNotice.status == 'pending').order_by(TeamNotice.id))).scalars())
+        # Each team's reports go to that team's own lead and to no other.
+        for team_id in dict.fromkeys(row.team_id for row in pending):
+            try:
+                await self._drain_team(family, title, [row for row in pending if row.team_id == team_id])
+            except Exception:  # noqa: BLE001
+                logger.exception('could not deliver team notices', family=family, team_id=team_id)
+
+    async def _drain_team(self, family, title, rows):
+        async with self.rt.session() as db:
             team = await db.get(Team, rows[0].team_id)
+            if team is not None and team.owner_id != self.rt.owner_id:
+                team = None
             lead = await db.get(Agent, team.lead_agent_id) if team and team.lead_agent_id else None
         if lead is None or lead.archived_at is not None:
             await self._to_person(rows, 'The team has no lead to take this.')

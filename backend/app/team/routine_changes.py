@@ -40,9 +40,9 @@ async def status(db, receipt, *, lock=False):
         return {'available': False, 'reason': 'Undo is unavailable for settings containing secret-looking text.'}
     if entry.get('had_active_run'):
         return {'available': False, 'reason': 'A run was already queued or active when this change was made.'}
-    team = await service.team_for(db, receipt.owner_id)
+    team = await service.team_by_id(db, receipt.owner_id, receipt.team_id)
     agent = await db.get(Agent, entry['agent_id'], with_for_update=lock, populate_existing=True)
-    if (team is None or team.id != receipt.team_id or agent is None or
+    if (team is None or agent is None or
             agent.owner_id != receipt.owner_id or agent.team_id != team.id or agent.archived_at is not None):
         return {'available': False, 'reason': 'The agent or team changed.'}
     routine = await db.get(Routine, entry['routine_id'], with_for_update=lock, populate_existing=True)

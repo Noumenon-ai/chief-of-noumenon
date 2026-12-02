@@ -12,15 +12,21 @@ import { useT } from "@/lib/use-i18n";
 
 export function RoomList({
   selected,
+  group,
   onTeam,
   onNavigate,
 }: {
+  // With several teams: the team in view (or "solo"), so only its rooms are listed.
+  group?: number | "solo" | null;
   selected: number | "new" | null;
   onTeam: () => void;
   onNavigate?: () => void;
 }) {
   const t = useT();
-  const [rooms, setRooms] = useState<Room[] | null>(null);
+  const [allRooms, setRooms] = useState<Room[] | null>(null);
+  // A room belongs to one team, or to none when its bots are in no team.
+  const rooms = allRooms === null || group === undefined ? allRooms
+    : allRooms.filter(room => (room.team_id ?? null) === (group === "solo" ? null : group) || room.id === selected);
   const [teamReady, setTeamReady] = useState(false);
   const [collapsed, setCollapsed] = useState(() => selected === null);
   const { session } = useSession();

@@ -13,7 +13,7 @@ export function AttentionItems({ summary }: { summary: Summary }) {
       {(index === 0 || summary.items[index - 1].kind !== item.kind) && <h3 className="text-xs font-semibold text-muted">{t(kindKey(item.kind))} {summary.counts?.[item.kind] !== undefined && `(${summary.counts[item.kind]})`}</h3>}
       <Link href={item.url} className="flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 rounded-field text-sm hover:bg-hover focus-visible:outline-2 focus-visible:outline-focus">
         {item.needs_owner && <strong className="text-warning">{t('away.need')}</strong>}
-        <span className="min-w-0 break-words">{item.bot || t('away.bot')} · {item.title || (t(`away.status.${item.status}`) === `away.status.${item.status}` ? t(kindKey(item.kind)) : t(`away.status.${item.status}`))}</span>
+        <span className="min-w-0 break-words">{item.team && <span className="away-team" dir="auto">{item.team} · </span>}{item.bot || t('away.bot')} · {item.title || (t(`away.status.${item.status}`) === `away.status.${item.status}` ? t(kindKey(item.kind)) : t(`away.status.${item.status}`))}</span>
         <time className="text-xs text-muted" dateTime={item.at}>{new Date(item.at).toLocaleString()}</time>
       </Link>
     </li>)}

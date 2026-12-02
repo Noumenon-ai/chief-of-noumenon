@@ -87,7 +87,7 @@ try {
       // (GET /browser-tab/handoffs in backend/app/auth/policy.py CHAT_ROUTES).
       const pairedFeature = method === "GET" && /^\/(browser-tab\/handoffs|attention\/(away|events|settings|push\/key|push\/subscriptions)|jobs(?:\/\d+(?:\/files)?)?|agent-tests\/(?:agent\/)?\d+|roles(?:\/(?:presets|\d+(?:\/items)?))?|notifications\/preferences)$/.test(path)
         || method === "POST" && path === "/attention/activity";
-      if (!scope.includes("admin") && !pairedFeature && !(/^\/(auth\/(status|session)|local\/(status|sandbox)|version|engines|providers|agents(?:\/\d+)?|team(?:\/jobs(?:\/\d+)?)?|rooms(?:\/\d+(?:\/(messages|read|stop|approvals|export))?)?|threads(?:\/\d+(?:\/(events(?:\/stream)?|approvals))?)?)$/.test(path))) {
+      if (!scope.includes("admin") && !pairedFeature && !(/^\/(auth\/(status|session)|local\/(status|sandbox)|version|engines|providers|agents(?:\/\d+)?|team(?:\/jobs(?:\/\d+)?)?|teams(?:\/\d+)?|rooms(?:\/\d+(?:\/(messages|read|stop|approvals|export))?)?|threads(?:\/\d+(?:\/(events(?:\/stream)?|approvals))?)?)$/.test(path))) {
         pairedDenied.push(path);
         return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ detail: "Do this from your computer" }) });
       }
@@ -281,16 +281,16 @@ try {
       await page.reload();
       await page.locator(".approval-waiting").waitFor();
       const rail = await page.locator(".team-row").boundingBox();
-      await page.locator(".bot-channel").filter({ hasText: "Builder" }).click();
+      await page.locator(".team-bot").filter({ hasText: "Builder" }).click();
       await page.locator(".chat-heading h1").filter({ hasText: "Builder" }).waitFor();
       assert.equal(await sidePanel.count(), 0);
       await computerButton.click();
       await sidePanel.waitFor();
-      await page.locator(".bot-channel").filter({ hasText: "Review bot" }).click();
+      await page.locator(".team-bot").filter({ hasText: "Review bot" }).click();
       await page.locator(".approval-waiting").waitFor();
       assert.equal(await sidePanel.count(), 0);
       assert.deepEqual(await page.locator(".team-row").boundingBox(), rail);
-      await page.locator(".bot-channel").filter({ hasText: "Builder" }).click();
+      await page.locator(".team-bot").filter({ hasText: "Builder" }).click();
       await sidePanel.waitFor();
       await page.reload();
       await sidePanel.waitFor();
@@ -819,7 +819,7 @@ try {
       await permanent.click();
       await page.waitForURL(/agent=2/);
       await page.locator(".chat-heading h1").filter({ hasText: "Builder" }).waitFor();
-      assert.equal(await page.locator(".bot-channel").filter({ hasText: "Review bot" }).count(), 0);
+      assert.equal(await page.locator(".team-bot").filter({ hasText: "Review bot" }).count(), 0);
       assert.equal(writes.filter(path => path === "/agents/1").length, 1);
       assert.equal(await page.getByText("No bot", { exact: true }).count(), 0);
       count++; console.log(`PASS ${width}px visible Add/Edit/Delete, existing confirmation, deletion selects another bot`);
@@ -828,7 +828,7 @@ try {
       await page.getByRole("dialog").getByLabel("Name", { exact: true }).fill("New helper");
       await page.getByRole("button", { name: "Save", exact: true }).click();
       await page.locator(".chat-heading h1").filter({ hasText: "New helper" }).waitFor();
-      await page.locator(".bot-channel").filter({ hasText: "New helper" }).waitFor();
+      await page.locator(".team-bot").filter({ hasText: "New helper" }).waitFor();
       assert.equal(await page.getByRole("dialog").count(), 0);
       const beforeTurns = writes.filter(path => /\/turns$/.test(path)).length;
       for (const text of ["Remind me in an hour to...", "Read this PDF and sign it...", "Ask Builder to look into..."]) {
@@ -843,7 +843,7 @@ try {
       await page.locator(".approval-waiting").waitFor();
       assert.equal(await page.getByRole("button", { name: "Add the starter team", exact: true }).count(), 0);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-      const noMotion = await page.evaluate(() => [...document.querySelectorAll(".bot-channel, .channel-avatar, .channel-light, .message-bubble, .approval-waiting, button")].every(el => [null, "::before", "::after"].every(pseudo => { const style = getComputedStyle(el, pseudo); return style.animationName === "none" && style.transitionDuration.split(", ").every(value => parseFloat(value) === 0); })));
+      const noMotion = await page.evaluate(() => [...document.querySelectorAll(".bot-channel, .team-bot, .channel-avatar, .channel-light, .message-bubble, .approval-waiting, button")].every(el => [null, "::before", "::after"].every(pseudo => { const style = getComputedStyle(el, pseudo); return style.animationName === "none" && style.transitionDuration.split(", ").every(value => parseFloat(value) === 0); })));
       assert.ok(noMotion, "reduced motion stops animations and transitions including pseudo-elements");
       await page.emulateMedia({ reducedMotion: "no-preference" });
       assert.equal(await page.locator(".channel-state.waiting").first().evaluate(el => getComputedStyle(el).animationName), "none");
@@ -975,8 +975,8 @@ try {
       events = [event(1, "turn.started", {prompt_text: "Long content"}), event(2, "assistant.message", {text: "x".repeat(1000) + "\n\n```text\n" + "wide ".repeat(100) + "\n```\n\n|" + Array(12).fill("Column").join("|") + "|\n|" + Array(12).fill("---").join("|") + "|\n|" + Array(12).fill("Long cell content").join("|") + "|"})];
       await page.goto(`${origin}/chat?thread=1`);
       await page.locator(".bot-bubble table").waitFor();
-      await page.waitForFunction(() => document.querySelectorAll(".bot-channel").length === 100);
-      assert.equal(await page.locator(".bot-channel").count(), 100);
+      await page.waitForFunction(() => document.querySelectorAll(".team-bot").length === 100);
+      assert.equal(await page.locator(".team-bot").count(), 100);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "100 bots, 500 chats, unbroken text, code and wide table stay inside the page");
       assert.ok(await page.locator(".chat-composer").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1));
       const beforePicker = await page.locator(".chat-composer textarea").inputValue();

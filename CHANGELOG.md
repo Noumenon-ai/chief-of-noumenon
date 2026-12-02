@@ -4,6 +4,7 @@
 
 ### Added
 
+- Add several teams, each with its own chief. An owner can have up to twelve independent teams; a chief sees and manages only its own team's bots, work and rooms. The top row shows the chiefs with an amber dot when something waits for you, the selected team's bots sit beside the conversation, and bots in no team are under Solo. The Today card and away summary cover every team and name the team on each row. The existing team becomes the first team unchanged (migration `b9e5d7f1a234`). See [teams](docs/TEAMS.md#several-teams-each-with-its-own-chief).
 - Add a Chrome extension (`extension/`, loaded unpacked) that hands one tab of your own Chrome to a Claude or Codex bot. The bot reads the handed tab freely; every click and keystroke waits for its own approval, which no saved rule, mode or grant can give. Password, one-time-code and card fields are never read or filled, and input stops while a page shows a password field. The hand-off ends on **Take it back**, when the tab closes, or when it goes to another site. Pair it under Settings > Devices with the new **Browser extension** access, which reaches the tab hand-off and nothing else. Covered by backend tests, extension unit tests and a real-Chromium test against the real backend with the fake engine; not tried with a real Claude or Codex turn or in an ordinary Chrome window.
 
 ## 0.8.4 - 2026-11-07

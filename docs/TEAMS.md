@@ -2,6 +2,30 @@
 
 A team has a lead and specialists. Existing agents keep their settings until you choose a lead or add them to the team. A team can contain an agent on any engine; team tools are available through Claude and Codex. Choose the lead and coordinated agents in the new-agent form or existing agent settings. See [chat management](CHAT_MANAGEMENT.md) for conversational setup, supported controls and verification limits.
 
+## Several teams, each with its own chief
+
+Approved by the owner on 2026-12-01. You can have up to twelve teams. Each team has a name, exactly one lead (its chief), its own specialists, its own work board (delegated jobs), its own rooms and its own activity. A bot is in at most one team. You talk to a team's chief directly: the Instagram chief does not go through the main chief.
+
+**What a chief can reach.** A chief creates, configures, delegates to and sees only its own team's bots, jobs and rooms. It cannot read, message, change or list another team's bots, jobs or rooms, and it cannot reach a bot that is in no team. The team is never taken from a tool's arguments: the server reads it from the acting bot's own row when the turn starts (`thread_runtime` builds `TurnTeam` from `agent.team_id`) and again when the tool runs (`service.member(..., team_id=run.ctx.team.team_id)`, then `service.team_by_id` with the bot's own team). A team id inside the arguments is ignored or refused as an unknown field. Another team's room or job answers exactly like one that does not exist. The lead's `refresh_today` snapshot leaves out every other team's items and uses that chief's own Gmail and calendar grants.
+
+**Creating a team.** In the top row choose **New team**, name it, then choose its chief: a bot that is in no team, or a new bot made through the usual bot form (the team is created when that bot is saved). A lead needs an engine with team tools (Claude or Codex). Names are one line of at most 80 characters, checked again on the server, and two teams cannot share a name. A name is data everywhere it is shown, including in a chief's tool results.
+
+**Renaming and deleting.** The team panel's options (the three dots beside the team name; on a phone the button at the end of the bots row) rename a team or delete it. Only an empty team can be deleted: one with bots, running work or rooms is refused with the reason. Remove the specialists first; the last bot of a team (its chief) may then leave in Team coordination, which leaves the team empty. A deleted team's finished jobs, events and setup receipts stay in the database as history.
+
+**The first team.** The team you already had is the first team, unchanged: its members, jobs, rooms, events and setup requests keep working. The Today card stays in the first chief's conversation.
+
+**One place for what waits for you.** The Today card (`GET /needs-you`, the Today button in any chat header), the away summary (`GET /attention/away`) and `GET /teams/attention` cover every team and label each row with its team name; an item of a bot in no team has no label. In the top row a chief shows a small amber dot when anything in its team is waiting for you.
+
+**Layout (owner's decision, 2026-12-01).** Over 1100 px the top row of round avatars shows the chiefs, one per team, with the team name under the chief's name; bots in no team are reached through one **Solo** circle at the end of the row, shown only when such bots exist. Selecting a chief shows that team's bots, chief first, in a 220 px panel on the start side of the conversation; the chief's own chat is the default. From 721 to 1100 px the panel is a 72 px strip of avatars with tooltips. Up to 720 px there is no panel: the team's bots are a second, smaller avatar row under the chiefs row, and both rows scroll sideways. Both rows and the panel are tablists: arrow keys (mirrored in Hebrew, up and down in the panel), Home and End.
+
+**Rooms.** A room belongs to one team (or to none when all of its bots are in no team). Bots of two different teams cannot share a room; a bot in no team may sit in any room. A chief lists, creates and posts in its own team's rooms only.
+
+**API.** `GET /teams` lists every team with its bots (chief first), how much is waiting in each, and the bots in no team. `POST /teams` (`name`, `lead_agent_id`), `PATCH /teams/{id}` (`name`) and `DELETE /teams/{id}` and `GET /teams/attention` are owner-only; `GET /teams` and `GET /teams/{id}` are also open to a paired chat device, like `GET /team`. The older `/team` routes keep working and mean the first team unless the request adds `?team_id=` (or `team_id` in the body of `POST /team/lead`), which is checked against ownership every time; `/team/jobs`, `/team/activity`, `/team/setup` and `/rooms` take the same filter. The phone app keeps calling `GET /team` and is unchanged.
+
+**Data.** Migration `b9e5d7f1a234` drops the one-team-per-owner index, adds `team.position` (display order), `agent_job.team_id` and `room.team_id`, and fills them for the existing team. Its downgrade refuses, without changing anything, while any owner has more than one team.
+
+Verification: SQLite tests cover two teams end to end (tools, routes, wrong owner, no session, the limit, names, the migration both ways); browser tests cover the layout at 1440, 900, 390 and 320 px in English and Hebrew. Not verified: a real Claude or Codex chief on a second team, and the native phone app (it shows the first team only).
+
 As of Chief of Noumenon `a2e6404` (2026-11-03), Team coordination opens a full-screen
 workspace with **Agents**, **Work** and **Rooms** views. Agents shows the lead
 and specialists, their configured engine and current idle, working or waiting

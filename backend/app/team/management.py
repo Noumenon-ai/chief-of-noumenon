@@ -24,7 +24,10 @@ def strict(args, allowed):
 
 async def target(db, rt, run, agent_id=None):
     caller = await service.member(db, rt.owner_id, run.agent_id, team_id=run.ctx.team.team_id)
-    team = await service.team_for(db, rt.owner_id, lock=True)
+    # The caller's own team, from its row: an agent_id argument can only name a bot inside it.
+    team = await service.team_by_id(db, rt.owner_id, caller.team_id, lock=True)
+    if team is None:
+        raise service.TeamError('no_team', 'This turn has no team.')
     agent_id = run.agent_id if agent_id is None else agent_id
     if type(agent_id) is not int:
         raise service.TeamError('invalid_input', 'Use an agent_id from list_team_setup.')

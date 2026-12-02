@@ -483,9 +483,9 @@ async def update_agent(
             )
     elif "model" in changes and changes["model"] != agent.model and "effort" not in changes:
         changes["effort"] = None  # a saved effort belongs to the previous model
-    from app.team.service import team_for
+    from app.team.service import team_by_id
     async with rt.session() as db:
-        current_team = await team_for(db, rt.owner_id)
+        current_team = await team_by_id(db, rt.owner_id, agent.team_id) if agent.team_id is not None else None
     keeps_lead = payload.make_lead is True or (payload.make_lead is not False and current_team is not None and current_team.lead_agent_id == agent_id)
     if keeps_lead and not rt.engines.capabilities(provider).mcp:
         raise _error(409, 'lead_engine', 'A lead needs an engine with team tools (Claude or Codex). Remove the lead role to change to this engine.')

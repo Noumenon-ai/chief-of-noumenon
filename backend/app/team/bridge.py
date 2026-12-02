@@ -134,7 +134,7 @@ class TeamBridge:
                 if type(target) is not int:
                     raise service.TeamError("invalid_agent", "Choose a bot.")
                 if target != run.agent_id:
-                    team = await service.team_for(db, rt.owner_id)
+                    team = await service.team_of_agent(db, rt.owner_id, run.agent_id)
                     if not team or team.lead_agent_id != run.agent_id:
                         raise service.TeamError("self_only", "Only the lead can assign another bot's tasks.")
                     await service.member(db, rt.owner_id, target, team_id=team.id)
@@ -152,11 +152,12 @@ class TeamBridge:
         if name == 'refresh_today':
             async with rt.session() as db:
                 caller = await service.member(db, rt.owner_id, run.agent_id, team_id=run.ctx.team.team_id)
-                team = await service.team_for(db, rt.owner_id)
-                if team is None or team.id != run.ctx.team.team_id or team.lead_agent_id != caller.id:
+                team = await service.team_by_id(db, rt.owner_id, caller.team_id)
+                if team is None or team.lead_agent_id != caller.id:
                     raise service.TeamError('lead_only', 'Only the current team lead can read this snapshot.')
             from app.routers.needs_you import service_for
-            return await service_for(rt).read(refresh=True)
+            # A chief reads its own team's part of the snapshot, never another team's.
+            return await service_for(rt).read(refresh=True, team_id=team.id, lead_id=caller.id)
         async with rt.session() as db:
             caller = await service.member(db, rt.owner_id, run.agent_id, team_id=run.ctx.team.team_id)
             if name == 'list_agents':

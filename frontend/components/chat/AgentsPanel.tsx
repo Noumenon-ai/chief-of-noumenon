@@ -221,8 +221,11 @@ export function AgentsPanel({
   onDeleted,
   onSetupChat,
   initialEditAgent = null,
+  teamId = null,
 }: {
   agents: Agent[];
+  // The team in view; a bot that is in a team is always handled within its own.
+  teamId?: number | null;
   onSetupChat?: (id: number) => void;
   initialEditAgent?: Agent | null;
   onClose: () => void;
@@ -269,6 +272,11 @@ export function AgentsPanel({
   const [team, setTeam] = useState<TeamState | null>(null);
   const [roleChoice, setRoleChoice] = useState<{ id: number | null; value: boolean } | null>(null);
   const [memberChoices, setMemberChoices] = useState<Record<number, boolean>>({});
+  // With several teams in view, a bot's team is its own, else the team being looked at.
+  const ownTeam = draft?.id != null ? agents.find(agent => agent.id === draft.id)?.team_id ?? null : null;
+  const scopeTeam = ownTeam ?? teamId;
+  // A bot in no team is made lead of the team in view by name, never of whichever team comes first.
+  const leadByTeam = teamId !== null && ownTeam === null;
   const isLead = draft !== null && (roleChoice?.id === draft.id ? roleChoice.value : draft.id !== null && team?.team?.lead_agent_id === draft.id);
   const roleSupported = engines.some(engine => engine.id === draft?.provider && engine.capabilities.mcp);
   const [detailsError, setDetailsError] = useState<string | null>(null);
@@ -277,14 +285,14 @@ export function AgentsPanel({
     let live = true;
     Promise.all([
       api.getComposioStatus().then(value => value.configured ? api.listComposioAccounts() : []),
-      collaboration.team(),
+      collaboration.team(scopeTeam),
     ]).then(([accounts, value]) => {
       if (live) { setAppAccounts(accounts); setTeam(value); setDetailsError(null); }
     }).catch(error => {
       if (live) setDetailsError(error instanceof Error ? error.message : "Could not reach the backend.");
     });
     return () => { live = false; };
-  }, [detailsRetry]);
+  }, [detailsRetry, scopeTeam]);
   const fileInput = useRef<HTMLInputElement>(null);
   const migrationFileInput = useRef<HTMLInputElement>(null);
   const openBotDatabaseInput = useRef<HTMLInputElement>(null);
@@ -340,20 +348,21 @@ export function AgentsPanel({
     if (draft.id === null && fromTemplate) return createFromTemplate(input, fromTemplate);
     run(
       async () => {
-        const agent = draft.id === null ? await api.createAgent({ ...input, ...(admin ? { make_lead: isLead } : {}) }) : await api.updateAgent(draft.id, { ...input, ...(admin && roleChoice?.id === draft.id ? { make_lead: isLead } : {}) });
+        const agent = draft.id === null ? await api.createAgent({ ...input, ...(admin ? { make_lead: isLead && !leadByTeam } : {}) }) : await api.updateAgent(draft.id, { ...input, ...(admin && roleChoice?.id === draft.id && !(isLead && leadByTeam) ? { make_lead: isLead } : {}) });
+        if (admin && isLead && leadByTeam && (draft.id === null || roleChoice?.id === draft.id)) await collaboration.lead(agent.id, teamId);
         if (draft.id === null) created = agent;
         // Creation is already saved; subsequent coordination errors must not create another agent on retry.
         const savedDraft = toDraft(agent);
         setDraft(savedDraft);
         setOriginalDraft(savedDraft);
         setRoleChoice({ id: agent.id, value: isLead });
-        setTeam(await collaboration.team());
+        setTeam(await collaboration.team(scopeTeam));
         if (isLead) for (const [id, included] of Object.entries(memberChoices)) {
           if (Number(id) === agent.id) continue;
-          if (included) await collaboration.addMember(Number(id));
-          else if (team?.agents.some(member => member.id === Number(id))) await collaboration.removeMember(Number(id));
+          if (included) await collaboration.addMember(Number(id), team?.team?.id ?? scopeTeam);
+          else if (team?.agents.some(member => member.id === Number(id))) await collaboration.removeMember(Number(id), team?.team?.id ?? scopeTeam);
         }
-        setTeam(await collaboration.team());
+        setTeam(await collaboration.team(scopeTeam));
       },
       () => {
         toast("Bot saved.");
@@ -372,17 +381,18 @@ export function AgentsPanel({
     setBusy(true);
     setError(null);
     try {
-      const agent = await api.createAgent({ ...input, ...(admin ? { make_lead: isLead } : {}) });
+      const agent = await api.createAgent({ ...input, ...(admin ? { make_lead: isLead && !leadByTeam } : {}) });
+      if (admin && isLead && leadByTeam) await collaboration.lead(agent.id, teamId);
       const savedDraft = toDraft(agent);
       setDraft(savedDraft);
       setOriginalDraft(savedDraft);
       setFromTemplate(null);
       setRoleChoice({ id: agent.id, value: isLead });
       if (isLead) for (const [id, included] of Object.entries(memberChoices)) {
-        if (included) await collaboration.addMember(Number(id));
-        else if (team?.agents.some(member => member.id === Number(id))) await collaboration.removeMember(Number(id));
+        if (included) await collaboration.addMember(Number(id), team?.team?.id ?? scopeTeam);
+        else if (team?.agents.some(member => member.id === Number(id))) await collaboration.removeMember(Number(id), team?.team?.id ?? scopeTeam);
       }
-      setTeam(await collaboration.team());
+      setTeam(await collaboration.team(scopeTeam));
       const chosen = admin ? source.template.skills.filter((skill) => source.skills.includes(skill.name)) : [];
       const notice = skillInstallNotice(await installTemplateSkills(agent.id, source.template.id, chosen, api.installTemplateSkill));
       setDraft(null);
@@ -863,7 +873,7 @@ export function AgentsPanel({
                       {!team && <p className="text-xs text-warning">{t("agentTeam.teamPermissionsRetry")}</p>}
                       {!roleSupported && <p className="text-xs text-warning">{t("agentTeam.teamEngineChoice")}</p>}
                       {team?.enabled === false && <p className="text-xs text-warning">{t("agentTeam.teamsDisabled")}</p>}
-                      {isLead && <div className="space-y-2"><p className="text-xs font-medium">{t("agentTeam.leadCoordinates")}</p>{agents.filter(agent => !agent.archived_at && agent.id !== draft.id).map(agent => <label key={agent.id} className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={busy} checked={memberChoices[agent.id] ?? team?.agents.some(member => member.id === agent.id) ?? false} onChange={event => setMemberChoices({ ...memberChoices, [agent.id]: event.target.checked })} />{agent.name}</label>)}<p className="text-xs text-muted">{t("agentTeam.memberSelectionSaved")}</p></div>}
+                      {isLead && <div className="space-y-2"><p className="text-xs font-medium">{t("agentTeam.leadCoordinates")}</p>{agents.filter(agent => !agent.archived_at && agent.id !== draft.id && (agent.team_id == null || agent.team_id === team?.team?.id)).map(agent => <label key={agent.id} className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={busy} checked={memberChoices[agent.id] ?? team?.agents.some(member => member.id === agent.id) ?? false} onChange={event => setMemberChoices({ ...memberChoices, [agent.id]: event.target.checked })} />{agent.name}</label>)}<p className="text-xs text-muted">{t("agentTeam.memberSelectionSaved")}</p></div>}
                     </fieldset>}
 
                     <label className="block text-xs text-muted">

@@ -8,13 +8,16 @@ from app.db.types import BigIntPK, UTCDateTime, JSONValue
 class Team(Base):
     __tablename__ = "team"
     __table_args__ = (
-        Index("uq_team_owner", 'owner_id', unique=True),
+        # An owner may have several teams (at most service.MAX_TEAMS), shown in
+        # `position` order; the oldest team is the first one.
+        Index("ix_team_owner", 'owner_id', 'position', unique=False),
         {"sqlite_autoincrement": True},
     )
     id: Mapped[int] = mapped_column(BigIntPK, Identity(always=True), primary_key=True)
     owner_id: Mapped[str] = mapped_column(String, nullable=False)
     name: Mapped[str] = mapped_column(String, nullable=False)
     lead_agent_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    position: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default='0')
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, server_default=func.now())
 
@@ -41,6 +44,7 @@ class AgentJob(Base):
         Index("ix_agent_job_requester_turn", 'requester_turn_id', unique=False),
         Index("ix_agent_job_status", 'owner_id', 'status', unique=False),
         Index("ix_agent_job_parent", 'parent_id', unique=False),
+        Index("ix_agent_job_team", 'owner_id', 'team_id', unique=False),
         {"sqlite_autoincrement": True},
     )
     id: Mapped[int] = mapped_column(BigIntPK, Identity(always=True), primary_key=True)
@@ -86,6 +90,8 @@ class AgentJob(Base):
     current_turn_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     rework: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=false())
     budget_wakes: Mapped[int] = mapped_column(Integer, nullable=False, default=48, server_default='48')
+    # The team this work belongs to: the requester's team when it was handed out.
+    team_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
 
 
 class AgentJobEvent(Base):
@@ -117,6 +123,8 @@ class Room(Base):
     archived_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     deleting_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_by: Mapped[str] = mapped_column(String, nullable=False, default='person', server_default='person')
+    # The team this room belongs to; None for a room of bots that are in no team.
+    team_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(UTCDateTime, nullable=False, server_default=func.now())
 

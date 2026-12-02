@@ -26,8 +26,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import exists, func, or_, select
 
-from app.db.models import (Agent, AgentJob, Approval, NeedsYouState, Routine, RoutineRun,
-                           Team, Thread, Turn, WorkColumn, WorkItem, WorkItemRun)
+from app.db.models import (Agent, AgentJob, Approval, NeedsYouState, Room, Routine, RoutineRun,
+                           Thread, Turn, WorkColumn, WorkItem, WorkItemRun)
 from app.db.transactions import begin_write
 from app.services import notification_feed, sentinel
 from app.services import thread_store as store
@@ -75,12 +75,17 @@ class Item:
     source_url: str | None = None
     source_timestamp: str | None = None
     source_record: dict | None = None
+    # The team the item belongs to, when it comes from a bot or room of a team.
+    team_id: int | None = None
+    team: str | None = None
+    agent_id: int | None = None
 
     def public(self) -> dict:
         at = _provider_time(self.source_timestamp) if self.kind in {"gmail_message", "calendar_event"} else self.at
         dated = self.kind not in {"signed_out", "out_of_credit", "usage_limit"} or self.thread_id
         return {"kind": self.kind, "key": self.key, "title": self.title,
                 "detail": self.detail, "thread_id": self.thread_id,
+                "team_id": self.team_id, "team": self.team,
                 "at": _aware(at).isoformat() if at is not None and dated else None,
                 "routine_id": self.routine_id, "work_item_id": self.work_item_id,
                 "source_id": self.source_id, "source_url": self.source_url,
@@ -130,6 +135,50 @@ def _clip(text: str | None, limit: int) -> str:
 # --- what needs the person ---------------------------------------------------------
 
 
+async def approval_items(db, owner_id: str) -> list[Item]:
+    """Approval cards open on a running turn, oldest first."""
+    pending = (await db.execute(
+        select(Approval, Thread.title)
+        .join(Thread, Thread.id == Approval.thread_id)
+        .join(Turn, Turn.id == Approval.turn_id)
+        .where(Thread.owner_id == owner_id, Approval.status == "pending", Turn.status == "running")
+        .order_by(Approval.created_at, Approval.id)
+    )).all()
+    return [Item("approval", f"approval:{approval.id}",
+                 _clip(approval.summary or f"Approve {approval.tool}", 120),
+                 _clip(title, 80) or None, approval.thread_id,
+                 _aware(approval.created_at)) for approval, title in pending]
+
+
+async def question_items(db, owner_id: str) -> list[Item]:
+    """Questions a teammate parked for the person. At most 100 are read."""
+    items = []
+    questions = (await db.execute(select(AgentJob, Thread.id)
+        .join(Thread, Thread.id == func.coalesce(AgentJob.assignee_thread_id, AgentJob.requester_thread_id))
+        .where(AgentJob.owner_id == owner_id, Thread.owner_id == owner_id,
+               AgentJob.status == "needs_input", AgentJob.question.is_not(None))
+        .order_by(AgentJob.id.desc()).limit(100))).all()
+    for job, thread_id in questions:
+        # Blocking consultations are answered through the requester; async jobs
+        # accept the person's answer in their own conversation.
+        target = job.requester_thread_id if job.reply == "wait" else thread_id
+        thread = await db.get(Thread, target)
+        if thread is None or thread.owner_id != owner_id:
+            continue
+        items.append(Item("question", f"question:{job.id}", _clip(job.question, 120),
+                          "A teammate is waiting for your answer.", target,
+                          _aware(job.last_activity_at or job.created_at), source="Team work"))
+    return items
+
+
+async def waiting(db, owner_id: str) -> list[Item]:
+    """What is waiting for the person in every team and for bots in no team:
+    open approvals and parked questions, each labelled with its team. Local
+    rows only; no provider call and no AI work."""
+    items = [*await approval_items(db, owner_id), *await question_items(db, owner_id)]
+    return await label_teams(db, owner_id, items)
+
+
 async def collect(db, owner_id: str, *, now: datetime, engines: list[dict],
                   issues: list[dict]) -> list[Item]:
     """Every item, most blocking first. `engines` are the engine entries
@@ -151,18 +200,7 @@ async def collect(db, owner_id: str, *, now: datetime, engines: list[dict],
                 f"{label} is out of credit" if credits else f"{label} hit its limit",
                 _clip((limit.get("message") or "") + when, 160) or None, None, now))
 
-    pending = (await db.execute(
-        select(Approval, Thread.title)
-        .join(Thread, Thread.id == Approval.thread_id)
-        .join(Turn, Turn.id == Approval.turn_id)
-        .where(Thread.owner_id == owner_id, Approval.status == "pending", Turn.status == "running")
-        .order_by(Approval.created_at, Approval.id)
-    )).all()
-    for approval, title in pending:
-        items.append(Item("approval", f"approval:{approval.id}",
-                          _clip(approval.summary or f"Approve {approval.tool}", 120),
-                          _clip(title, 80) or None, approval.thread_id,
-                          _aware(approval.created_at)))
+    items.extend(await approval_items(db, owner_id))
 
     routines = {r.id: r for r in (await db.execute(
         select(Routine).where(Routine.owner_id == owner_id,
@@ -209,21 +247,7 @@ async def collect_local(db, owner_id: str, *, now: datetime, zone: ZoneInfo,
     items = list(attention)
     since = now - WINDOW
     midnight = _aware(now).astimezone(zone).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(UTC)
-    questions = (await db.execute(select(AgentJob, Thread.id)
-        .join(Thread, Thread.id == func.coalesce(AgentJob.assignee_thread_id, AgentJob.requester_thread_id))
-        .where(AgentJob.owner_id == owner_id, Thread.owner_id == owner_id,
-               AgentJob.status == "needs_input", AgentJob.question.is_not(None))
-        .order_by(AgentJob.id.desc()).limit(100))).all()
-    for job, thread_id in questions:
-        # Blocking consultations are answered through the requester; async jobs
-        # accept the person's answer in their own conversation.
-        target = job.requester_thread_id if job.reply == "wait" else thread_id
-        thread = await db.get(Thread, target)
-        if thread is None or thread.owner_id != owner_id:
-            continue
-        items.append(Item("question", f"question:{job.id}", _clip(job.question, 120),
-                          "A teammate is waiting for your answer.", target,
-                          _aware(job.last_activity_at or job.created_at), source="Team work"))
+    items.extend(await question_items(db, owner_id))
 
     due = (await db.execute(select(WorkItem).join(WorkColumn).where(
         WorkItem.owner_id == owner_id, WorkItem.archived.is_(False), WorkColumn.key != "done",
@@ -275,6 +299,54 @@ async def collect_local(db, owner_id: str, *, now: datetime, zone: ZoneInfo,
                 None, _aware(finished), routine_id=routine_id, source="Routine runs"))
     items.sort(key=lambda i: (KIND_ORDER[i.kind], -i.at.timestamp(), i.key))
     return items
+
+
+async def label_teams(db, owner_id: str, items: list[Item]) -> list[Item]:
+    """Name the team behind each item, so one list can cover every team. The
+    team is read from the item's own conversation, room, routine or task; an item
+    of a bot in no team, or of no bot at all, stays unlabelled."""
+    from app.team import service
+    names = await service.team_names(db, owner_id)
+    agents = dict((await db.execute(select(Agent.id, Agent.team_id).where(Agent.owner_id == owner_id))).all())
+    threads: dict[int, tuple[int | None, int | None]] = {}
+    labelled = []
+    for item in items:
+        team_id = agent_id = None
+        if item.thread_id is not None:
+            if item.thread_id not in threads:
+                thread = await db.get(Thread, item.thread_id)
+                found = (None, None)
+                if thread is not None and thread.owner_id == owner_id:
+                    if thread.room_id is not None:
+                        room = await db.get(Room, thread.room_id)
+                        found = (room.team_id if room is not None and room.owner_id == owner_id else None, None)
+                    elif thread.agent_id is not None:
+                        found = (agents.get(thread.agent_id), thread.agent_id if thread.agent_id in agents else None)
+                threads[item.thread_id] = found
+            team_id, agent_id = threads[item.thread_id]
+        elif item.routine_id is not None:
+            agent_id = await db.scalar(select(Routine.agent_id).where(
+                Routine.id == item.routine_id, Routine.owner_id == owner_id))
+            team_id = agents.get(agent_id)
+        elif item.work_item_id is not None:
+            task = await db.get(WorkItem, item.work_item_id)
+            if task is not None and task.owner_id == owner_id:
+                agent_id = task.agent_id if task.agent_id in agents else None
+                team_id = task.team_id if task.team_id is not None else agents.get(task.agent_id)
+        if team_id in names:
+            item = replace(item, team_id=team_id, team=_clip(names[team_id], 80), agent_id=agent_id)
+        elif agent_id is not None:
+            item = replace(item, agent_id=agent_id)
+        labelled.append(item)
+    return labelled
+
+
+async def main_lead_id(db, owner_id: str) -> int | None:
+    """The chief whose chat holds the card: the first team's lead, else the
+    first lead any later team has."""
+    from app.team import service
+    return next((team.lead_agent_id for team in await service.teams_of(db, owner_id)
+                 if team.lead_agent_id is not None), None)
 
 
 # Provider content is displayed as source data only: no model, actions or writes.
@@ -488,11 +560,13 @@ class NeedsYou:
         self._provider_cache = (key, now, items, sources)
         return items, sources, now, unknown(sources)
 
-    async def read(self, *, refresh=False) -> dict:
+    async def read(self, *, refresh=False, team_id=None, lead_id=None) -> dict:
         """The card as it would be written now, with no side effects.
 
         ``refresh`` bypasses the short provider cache for an explicit refresh
         request. Local rows and provider access remain read-only either way.
+        With ``team_id`` (a chief's own tool call) the items of every other team
+        are left out and ``lead_id`` is the chief whose grants are used.
         """
         now = self.clock()
         async with self.runtime.session() as db:
@@ -501,9 +575,13 @@ class NeedsYou:
             items = await collect(db, self.owner_id, now=now, engines=await self._engine_entries(),
                                   issues=await self._issue_entries(now))
             items = await collect_local(db, self.owner_id, now=now, zone=zone, attention=items)
-            team = await db.scalar(select(Team).where(Team.owner_id == self.owner_id))
+            items = await label_teams(db, self.owner_id, items)
+            if team_id is not None:
+                items = [i for i in items if i.team_id in (None, team_id)]
+            else:
+                lead_id = await main_lead_id(db, self.owner_id)
             provider_items, sources, provider_checked, provider_unknown = await self._providers(
-                db, team.lead_agent_id if team else None, now, zone, force_refresh=refresh)
+                db, lead_id, now, zone, force_refresh=refresh)
         items.extend(provider_items)
         return build_card(items, day=local_day(now, zone), now=now, zone=zone, sources=sources, provider_checked_at=provider_checked, provider_unknown=provider_unknown)
 
@@ -571,8 +649,7 @@ class NeedsYou:
     async def _render(self, create: bool) -> dict | None:
         now = self.clock()
         async with self.runtime.session() as db:
-            team = (await db.execute(select(Team).where(Team.owner_id == self.owner_id))).scalar_one_or_none()
-            lead_id = team.lead_agent_id if team else None
+            lead_id = await main_lead_id(db, self.owner_id)
             state = await db.get(NeedsYouState, self.owner_id)
         if lead_id is None:
             return None
@@ -582,6 +659,7 @@ class NeedsYou:
             items = await collect(db, self.owner_id, now=now, engines=await self._engine_entries(),
                                   issues=await self._issue_entries(now))
             items = await collect_local(db, self.owner_id, now=now, zone=zone, attention=items)
+            items = await label_teams(db, self.owner_id, items)
             provider_items, sources, provider_checked, provider_unknown = await self._providers(db, lead_id, now, zone)
         items.extend(provider_items)
         card = build_card(items, day=day, now=now, zone=zone, sources=sources, provider_checked_at=provider_checked, provider_unknown=provider_unknown)

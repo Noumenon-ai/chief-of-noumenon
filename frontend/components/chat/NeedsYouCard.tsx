@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { rowAction, summary } from "@/lib/needs-you";
 import type { NeedsYouItem } from "@/lib/transcript";
+import { useT } from "@/lib/use-i18n";
 
 const SOURCE_STATUS: Record<string, string> = {
   available: "checked", quiet: "checked; no matching records",
@@ -11,6 +12,7 @@ const SOURCE_STATUS: Record<string, string> = {
 
 // A current Today snapshot, shown in the brief panel and in the lead's chat.
 export function NeedsYouCard({ item }: { item: NeedsYouItem }) {
+  const t = useT();
   return (
     <section aria-label={item.title} className="space-y-2 rounded-field border border-line p-3 text-sm">
       <header className="flex items-baseline justify-between gap-2">
@@ -30,6 +32,7 @@ export function NeedsYouCard({ item }: { item: NeedsYouItem }) {
                   <div className="min-w-0">
                     <p className="break-words">{row.title}</p>
                     {row.detail && <p className="break-words text-xs text-muted">{row.detail}</p>}
+                    {row.team && <p className="needs-you-team break-words text-xs font-medium text-muted" dir="auto">{t("teams.itemTeam", { team: row.team })}</p>}
                     {row.source && <p className="text-xs text-muted">{row.source}{row.at && <> · <time dateTime={row.at}>{new Date(row.at).toLocaleString(undefined, { timeZone: item.timeZone || "UTC" })}</time></>}</p>}
                   </div>
                   {action.href && (

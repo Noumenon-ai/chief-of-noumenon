@@ -185,8 +185,8 @@ async def welcome(rt):
                 await prefs.put_value(db, rt.owner_id, 'welcome', {'existing': True})
                 await db.commit()
                 return {'thread_id': None}
-            from app.db.models import Team
-            team = await db.scalar(select(Team).where(Team.owner_id == rt.owner_id))
+            from app.team.service import first_team
+            team = await first_team(db, rt.owner_id)
             agent = await db.get(Agent, team.lead_agent_id) if team and team.lead_agent_id else None
             if agent is None or agent.archived_at:
                 # The first-run wizard allows a single helper without a team.

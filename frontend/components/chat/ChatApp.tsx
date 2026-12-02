@@ -6,7 +6,7 @@ import Link from "next/link";
 import { Bell, Monitor, RefreshCw, X } from "lucide-react";
 import { useVersionUpdate } from "@/lib/use-version-update";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { api, request, ApiError, isLaunchTokenMissing, type Agent, type Engine, type LocalStatus, type NotificationPreferences, type Thread } from "@/lib/api";
 import { notifyApprovalNeeded, notifyTurnCompletion } from "@/lib/desktop-notifications";
 import { activeAgents, approvalModeLabel, modelLabel } from "@/lib/agents";
@@ -41,7 +41,10 @@ import { Sidebar } from "@/components/shell/Sidebar";
 import { Drawer } from "@/components/ui/Drawer";
 import { useMediaQuery } from "@/lib/use-media-query";
 import { agentTarget } from "@/lib/sidebar";
-import { BotRail } from "@/components/shell/BotRail";
+import { TeamBots, TeamRow } from "@/components/shell/BotRail";
+import { NewTeamDialog, TeamOptionsDialog } from "./TeamDialogs";
+import { SOLO, groupFor, groupsOf, type GroupKey, type TeamsOverview } from "@/lib/teams";
+import { useToast } from "@/components/ui/Toast";
 import { useChannelSnapshots } from "./useChannelSnapshots";
 import { useT } from "@/lib/use-i18n";
 import { reportPresence } from "@/lib/presence";
@@ -61,6 +64,7 @@ import { useThreadStream } from "./useThreadStream";
 import type { NeedsYouSnapshot } from "@/lib/needs-you";
 
 const LIST_REFRESH_MS = 15_000;
+const TEAMS_REFRESH_MS = 20_000;
 const COMPUTER_STATUS_REFRESH_MS = 15_000;
 const emptyQueuedFollowUpsSnapshot = () => EMPTY_QUEUED_FOLLOW_UPS;
 
@@ -144,6 +148,14 @@ export function ChatApp() {
     setRoomTitle(current => current?.id === roomId && current.name === name ? current : { id: roomId, name });
   }, [roomId]);
   const [teamState, setTeamState] = useState<TeamState | null>(null);
+  // Every team with its bots and what waits in it; null until read, or on a server without it.
+  const [teamsOverview, setTeamsOverview] = useState<TeamsOverview | null>(null);
+  const [lastGroup, setLastGroup] = useState<GroupKey | null>(null);
+  const [newTeamOpen, setNewTeamOpen] = useState(false);
+  const [teamOptionsOpen, setTeamOptionsOpen] = useState(false);
+  // A team named in the new-team dialog that waits for its new chief to be saved.
+  const [pendingTeam, setPendingTeam] = useState<string | null>(null);
+  const toast = useToast();
   const [editAgent, setEditAgent] = useState<Agent | null>(null);
   const { session } = useSession();
   const [jobStartOpen, setJobStartOpen] = useState(false);
@@ -458,13 +470,6 @@ export function ChatApp() {
   }, [admin, agents, ready, router]);
 
   useEffect(() => {
-    if (!ready) return;
-    let live = true;
-    collaboration.team().then(value => { if (live) setTeamState(value); }).catch(() => {});
-    return () => { live = false; };
-  }, [ready, agentTick, transcript.runningTurnId]);
-
-  useEffect(() => {
     const openAgent = (event: Event) => {
       const detail = (event as CustomEvent<{ id: number; edit: boolean }>).detail;
       if (detail.edit) {
@@ -493,6 +498,28 @@ export function ChatApp() {
   // Fall back to the lead or most recently active bot if the selection was archived.
   const startingAgentId = choosable.some((a) => a.id === newAgentId) ? newAgentId : channelOrder(choosable, threads, teamState?.team?.lead_agent_id ?? null)[0]?.id ?? null;
   const startingAgent = choosable.find((agent) => agent.id === startingAgentId);
+  // The teams, each with its chief first, and the bots in no team. The open bot decides which is shown.
+  const groups = useMemo(() => groupsOf(teamsOverview, teamState, agents), [teamsOverview, teamState, agents]);
+  const groupKey = groupFor(threadAgent?.id ?? (thread ? null : startingAgent?.id ?? null), groups, lastGroup);
+  const group = groupKey === SOLO ? groups.solo : groups.teams.find(item => item.key === groupKey) ?? null;
+  const shownTeamId = group?.teamId ?? null;
+
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    collaboration.team(shownTeamId).then(value => { if (live) setTeamState(value); }).catch(() => {});
+    return () => { live = false; };
+  }, [ready, agentTick, transcript.runningTurnId, shownTeamId]);
+
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    const read = () => { if (!document.hidden) collaboration.teams().then(value => { if (live) setTeamsOverview(value); }).catch(() => {}); };
+    read();
+    // Other teams change while this conversation is open: keep their waiting dots current.
+    const timer = setInterval(read, TEAMS_REFRESH_MS);
+    return () => { live = false; clearInterval(timer); };
+  }, [ready, agentTick, transcript.runningTurnId]);
 
   useEffect(() => {
     let live = true;
@@ -1164,13 +1191,13 @@ export function ChatApp() {
       onManageAgents={admin && agents !== null ? () => { setEditAgent(null); setAgentsCreate(false); setAgentsOpen(true); } : undefined}
       leadAgentId={teamState?.team?.lead_agent_id ?? null}
       onChangeLead={session?.scopes.includes("admin") ? async (agent, remove) => {
-        try { setTeamState(await (remove ? collaboration.clearLead(agent.id) : collaboration.lead(agent.id))); setAgentTick(value => value + 1); }
+        try { setTeamState(await (remove ? collaboration.clearLead(agent.id, agent.team_id) : collaboration.lead(agent.id, agent.team_id ?? group?.teamId))); setAgentTick(value => value + 1); }
         catch (err) { setManageError(err instanceof ApiError ? err.message : "Could not change the lead."); }
       } : undefined}
       onEditAgent={onEditAgent}
       onDeleteAgent={onDeleteAgent}
       onNewAgent={onNewAgent}
-      collaboration={ready ? <><button type="button" className="min-h-11 w-full rounded-field px-3 text-left text-sm hover:bg-hover" onClick={() => { router.push("/chat?view=roles"); setDrawerOpen(false); }}>{t("roles.overview")}</button><RoomList selected={roomId} onTeam={() => setTeamOpen(true)} onNavigate={() => setDrawerOpen(false)} /></> : undefined}
+      collaboration={ready ? <><button type="button" className="min-h-11 w-full rounded-field px-3 text-left text-sm hover:bg-hover" onClick={() => { router.push("/chat?view=roles"); setDrawerOpen(false); }}>{t("roles.overview")}</button><RoomList selected={roomId} group={groups.teams.length > 1 ? groupKey : undefined} onTeam={() => setTeamOpen(true)} onNavigate={() => setDrawerOpen(false)} /></> : undefined}
       onOpenRoutines={admin && ready && agents !== null ? () => setRoutinesOpen(true) : undefined}
       onOpenPlanner={admin && ready && agents !== null ? () => setPlannerOpen(true) : undefined}
       onOpenWorkflows={admin && ready && agents !== null ? () => setWorkflowsOpen(true) : undefined}
@@ -1238,8 +1265,12 @@ export function ChatApp() {
       </a>
       {ready && <CommandPalette agents={agents} threads={threads} onNewChat={startChat} />}
       {!admin && ((!manageBots && agentsOpen) || routinesOpen || plannerOpen || ["usage", "skills", "computer"].includes(panel ?? "")) && <Dialog open title={t("computer.only")} onOpenChange={() => { setAgentsOpen(false); setRoutinesOpen(false); setPlannerOpen(false); setPanel(null); }}><p>{t("computer.only")}</p></Dialog>}
-      <BotRail onNewAgent={onNewAgent} agents={agents} threads={threads} selected={threadAgent?.id ?? startingAgent?.id ?? null} snapshots={railSnapshots} onNew={startChat} leadAgentId={teamState?.team?.lead_agent_id ?? null} />
+      <TeamRow agents={agents} threads={threads} groups={groups} selected={groupKey} snapshots={railSnapshots} onNew={startChat} onSelect={setLastGroup}
+        onNewAgent={onNewAgent} onNewTeam={admin && agents !== null ? () => setNewTeamOpen(true) : undefined} />
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen} label={t("header.allTools")}>{sidebar}</Drawer>
+      <div className="team-body">
+      <TeamBots group={group} threads={threads} selected={threadAgent?.id ?? (thread ? null : startingAgent?.id ?? null)} snapshots={railSnapshots} onNew={startChat}
+        onOptions={admin && group?.teamId != null ? () => setTeamOptionsOpen(true) : undefined} />
       <div className="control-chat relative flex min-w-0 flex-1 flex-col">
       {buildHeader(true)}
       {updateAvailable && !updateDismissed && (
@@ -1308,7 +1339,7 @@ export function ChatApp() {
         />
       )}
       {params.get("view") === "roles" && <Dialog open title={t("roles.overview")} onOpenChange={() => clearBriefTarget()} size="workspace"><div className="min-h-0 overflow-y-auto"><TeamAtWork /></div></Dialog>}
-      {teamOpen && agents !== null && <TeamPanel agents={agents} onClose={() => setTeamOpen(false)} onChanged={() => setAgentTick(value => value + 1)} />}
+      {teamOpen && agents !== null && <TeamPanel agents={agents} teamId={group?.teamId ?? null} onClose={() => setTeamOpen(false)} onChanged={() => setAgentTick(value => value + 1)} />}
       {admin && routinesOpen && agents !== null && (
         <RoutinesPanel key={params.get("routine")} routineId={parseThreadId(params.get("routine"))} agents={agents} onClose={() => setRoutinesOpen(false)} />
       )}
@@ -1329,12 +1360,22 @@ export function ChatApp() {
             router.push(target ? `/chat?thread=${target.id}` : `/chat?agent=${id}`);
           }}
           initialDeleteAgent={deleteAgentTarget}
-          onClose={() => { setAgentsOpen(false); setEditAgent(null); setDeleteAgentTarget(null); }}
+          teamId={groups.teams.length > 1 ? group?.teamId ?? null : null}
+          onClose={() => { setAgentsOpen(false); setEditAgent(null); setDeleteAgentTarget(null); setPendingTeam(null); }}
           onChanged={() => { setAgentTick((n) => n + 1); setDeleteAgentTarget(null); }}
           onCreated={(agent) => {
             setAgents(current => [...(current ?? []).filter(item => item.id !== agent.id), agent]);
             setNewEffort(null);
             startChat(agent.id);
+            // The bot was made to lead a team named a moment ago: create that team now.
+            const name = pendingTeam;
+            if (name !== null) {
+              setPendingTeam(null);
+              collaboration.createTeam(name, agent.id)
+                .then(made => { if (made.team) setLastGroup(made.team.id); toast(t("teams.create.done", { name })); })
+                .catch(err => toast(err instanceof Error && err.message ? err.message : t("teams.error")))
+                .finally(() => setAgentTick(value => value + 1));
+            }
           }}
           onDeleted={(id) => {
             const remaining = (agents ?? []).filter(agent => agent.id !== id);
@@ -1505,6 +1546,16 @@ export function ChatApp() {
           </>}
         </main>
       </div>
+      </div>
+      {newTeamOpen && <NewTeamDialog groups={groups} max={teamsOverview?.limits?.max_teams} onClose={() => setNewTeamOpen(false)}
+        onCreated={(teamId, leadId, name) => {
+          setNewTeamOpen(false); setLastGroup(teamId); setAgentTick(value => value + 1); toast(t("teams.create.done", { name }));
+          startChat(leadId);
+        }}
+        onNewBot={onNewAgent ? name => { setNewTeamOpen(false); setPendingTeam(name); toast(t("teams.create.pending", { name })); onNewAgent(); } : undefined} />}
+      {teamOptionsOpen && group && group.teamId !== null && <TeamOptionsDialog group={group} groups={groups} onClose={() => setTeamOptionsOpen(false)}
+        onChanged={message => { setTeamOptionsOpen(false); setAgentTick(value => value + 1); toast(message); }}
+        onDeleted={message => { setTeamOptionsOpen(false); setLastGroup(null); setAgentTick(value => value + 1); toast(message); }} />}
       {jobStartOpen && <JobStartDialog agents={agents ?? []} thread={thread} agentId={startingAgentId} goal={draft} files={attached} onClose={() => setJobStartOpen(false)} onCreated={job => { setJobStartOpen(false); setDraft(""); setAttached([]); setListTick(n => n + 1); router.push(`/chat?thread=${job.thread_id}`); }} />}
       {(params.get("view") === "jobs") && <JobsPanel onClose={() => { if (params.get("view") === "jobs") router.replace(`/chat${threadId ? `?thread=${threadId}` : ""}`); }} />}
       {admin && panel === "usage" && (

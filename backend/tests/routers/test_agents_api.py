@@ -413,15 +413,15 @@ async def test_person_can_choose_lead_in_create_and_agent_settings(api, sessions
     first = await make(api, name='First coordinator', make_lead=True)
     second = await make(api, name='Next coordinator')
     async with sessions() as db:
-        assert (await service.team_for(db, owner)).lead_agent_id == first['id']
+        assert (await service.first_team(db, owner)).lead_agent_id == first['id']
     changed = await api.patch(f"/api/v1/agents/{second['id']}", json={'make_lead': True})
     assert changed.status_code == 200, changed.text
     async with sessions() as db:
-        assert (await service.team_for(db, owner)).lead_agent_id == second['id']
+        assert (await service.first_team(db, owner)).lead_agent_id == second['id']
     changed = await api.patch(f"/api/v1/agents/{second['id']}", json={'make_lead': False})
     assert changed.status_code == 200, changed.text
     async with sessions() as db:
-        team = await service.team_for(db, owner)
+        team = await service.first_team(db, owner)
         assert team.lead_agent_id is None
         assert (await db.get(Agent, second['id'])).team_id == team.id
 

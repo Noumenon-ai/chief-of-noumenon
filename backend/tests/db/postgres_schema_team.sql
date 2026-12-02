@@ -38,6 +38,7 @@ CREATE TABLE agent_job (
 	current_turn_id BIGINT, 
 	rework BOOLEAN DEFAULT false NOT NULL, 
 	budget_wakes INTEGER DEFAULT '48' NOT NULL, 
+	team_id BIGINT, 
 	PRIMARY KEY (id)
 );
 
@@ -46,6 +47,8 @@ CREATE INDEX ix_agent_job_parent ON agent_job (parent_id);
 CREATE INDEX ix_agent_job_requester_turn ON agent_job (requester_turn_id);
 
 CREATE INDEX ix_agent_job_status ON agent_job (owner_id, status);
+
+CREATE INDEX ix_agent_job_team ON agent_job (owner_id, team_id);
 
 CREATE TABLE agent_job_inbox (
 	id BIGINT GENERATED ALWAYS AS IDENTITY, 
@@ -67,12 +70,13 @@ CREATE TABLE team (
 	owner_id VARCHAR NOT NULL, 
 	name VARCHAR NOT NULL, 
 	lead_agent_id BIGINT, 
+	position INTEGER DEFAULT '0' NOT NULL, 
 	created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
 	updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
 	PRIMARY KEY (id)
 );
 
-CREATE UNIQUE INDEX uq_team_owner ON team (owner_id);
+CREATE INDEX ix_team_owner ON team (owner_id, position);
 
 CREATE TABLE team_event (
 	id BIGINT GENERATED ALWAYS AS IDENTITY, 

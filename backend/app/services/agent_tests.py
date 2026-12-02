@@ -14,7 +14,8 @@ from app.team import service, setup
 
 async def target(db, owner, thread_id, agent_id):
     thread = await db.get(Thread, thread_id)
-    team = await service.team_for(db, owner, lock=True)
+    # The team is the one led by the bot this conversation belongs to.
+    team = await service.team_of_agent(db, owner, thread.agent_id, lock=True) if thread and thread.owner_id == owner and thread.agent_id else None
     if not thread or thread.owner_id != owner or thread.kind != 'chat' or not team or team.lead_agent_id != thread.agent_id:
         raise ValueError('Open the current lead conversation to set up a bot.')
     agent = await db.get(Agent, agent_id, with_for_update=True, populate_existing=True)

@@ -53,8 +53,18 @@ class Stop(BaseModel):
 
 
 @router.get('')
-async def list_rooms(rt=Depends(get_runtime)):
-    return await rt.rooms.list()
+async def list_rooms(team_id: int | None = Query(None, gt=0, le=9223372036854775807), rt=Depends(get_runtime)):
+    """Every room of the owner, or with `team_id` only that team's rooms. The
+    team must be the owner's own."""
+    if team_id is None:
+        return await rt.rooms.list()
+    from app.team import service
+    try:
+        async with rt.session() as db:
+            await service.require_team(db, rt.owner_id, team_id)
+    except TeamError as exc:
+        raise error(exc) from None
+    return await rt.rooms.list(team_id=team_id)
 
 
 @router.post('', status_code=201)

@@ -13,7 +13,7 @@ from app.db.models import Agent, AgentJob, Approval, Thread, Team, TeamEvent, Te
 from app.db.transactions import begin_write
 from app.services import agent_memory
 from app.team import fence
-from app.team.service import TeamError, audit, clean_line, member, now, team_for
+from app.team.service import TeamError, audit, clean_line, job_in_team, member, now, team_by_id
 
 MAX_OPERATIONS = 8
 TEXT_FIELDS = {'name': 80, 'title': 120, 'description': 200}
@@ -50,8 +50,8 @@ async def engine_catalog(rt):
 
 async def catalog(db, owner, caller_id, *, engines):
     caller = await member(db, owner, caller_id)
-    team = await team_for(db, owner)
-    if not team or caller.team_id != team.id:
+    team = await team_by_id(db, owner, caller.team_id)
+    if not team:
         raise TeamError('no_team', 'Choose a team lead first.')
     rows = (await db.execute(select(Agent).where(Agent.owner_id == owner, Agent.team_id == team.id, Agent.archived_at.is_(None)).order_by(Agent.id))).scalars()
     return {
@@ -190,8 +190,8 @@ async def undo_status(db, row):
         return await routine_changes.status(db, row)
     if row.kind != 'setup' or row.state != 'applied':
         return {'available': False, 'reason': 'This change is no longer undoable.'}
-    team = await team_for(db, row.owner_id)
-    if team is None or team.id != row.team_id:
+    team = await team_by_id(db, row.owner_id, row.team_id)
+    if team is None:
         return {'available': False, 'reason': 'The team changed.'}
     for kind in ('created', 'updated'):
         for entry in (row.undo or {}).get(kind, []):
@@ -220,7 +220,9 @@ async def existing(db, owner, request_id):
 
 async def propose(db, owner, caller_id, turn_id, thread_id, plan, *, check_engine, request_id=None, authorize=None, guided=False):
     await begin_write(db)
-    team = await team_for(db, owner, lock=True)
+    # The team is the caller's own, read from its row; a plan cannot name another.
+    seen = await db.get(Agent, caller_id, populate_existing=True)
+    team = await team_by_id(db, owner, seen.team_id, lock=True) if seen is not None and seen.owner_id == owner else None
     caller = await db.get(Agent, caller_id, with_for_update=True, populate_existing=True)
     if caller is None or caller.owner_id != owner or caller.archived_at is not None or team is None or caller.team_id != team.id or team.lead_agent_id != caller_id:
         raise TeamError('lead_only', 'Only the current team lead can change the team.')
@@ -285,9 +287,11 @@ async def propose(db, owner, caller_id, turn_id, thread_id, plan, *, check_engin
 
 async def undo(db, owner, request_id):
     await begin_write(db)
-    team = await team_for(db, owner, lock=True)
     row = await existing(db, owner, request_id)
-    if row is None or team is None or row.team_id != team.id or row.kind not in ('setup', 'routine'):
+    team = await team_by_id(db, owner, row.team_id, lock=True) if row is not None else None
+    if row is not None and team is not None:
+        await db.refresh(row)
+    if row is None or team is None or row.kind not in ('setup', 'routine'):
         await db.rollback()
         raise TeamError('request_not_found', 'No such team change to undo.')
     if row.state != 'applied':
@@ -343,7 +347,7 @@ async def prepare_deletion(db, owner, caller_id, turn_id, thread_id, args, *, re
     """Validate a deletion; returns the record to carry out. The caller removes the
     agent with the shared teardown and then calls `record_deletion`."""
     caller = await member(db, owner, caller_id)
-    team = await team_for(db, owner)
+    team = await team_by_id(db, owner, caller.team_id)
     if team is None or team.lead_agent_id != caller.id:
         raise TeamError('lead_only', 'Only the team lead can propose deleting an agent.')
     if set(args) - {'agent_id', 'reason'} or type(args.get('agent_id')) is not int:
@@ -385,7 +389,7 @@ async def thread_state(db, thread):
 async def opened_jobs(db, owner, team, caller):
     """Job conversations a teammate opened: all of them for the lead, the
     caller's own for anyone else. Newest first."""
-    query = select(AgentJob).where(AgentJob.owner_id == owner, AgentJob.assignee_thread_id.is_not(None))
+    query = select(AgentJob).where(AgentJob.owner_id == owner, job_in_team(team.id), AgentJob.assignee_thread_id.is_not(None))
     if team.lead_agent_id != caller.id:
         query = query.where(AgentJob.requester_agent_id == caller.id)
     return list((await db.execute(query.order_by(AgentJob.id.desc()).limit(100))).scalars())
@@ -393,8 +397,8 @@ async def opened_jobs(db, owner, team, caller):
 
 async def list_threads(db, owner, caller_id):
     caller = await member(db, owner, caller_id)
-    team = await team_for(db, owner)
-    if team is None or caller.team_id != team.id:
+    team = await team_by_id(db, owner, caller.team_id)
+    if team is None:
         raise TeamError('no_team', 'This agent has no team.')
     rows = []
     for job in await opened_jobs(db, owner, team, caller):
@@ -410,8 +414,8 @@ async def list_threads(db, owner, caller_id):
 async def close_thread(db, owner, caller_id, thread_id, *, current_thread_id):
     await begin_write(db)
     caller = await member(db, owner, caller_id)
-    team = await team_for(db, owner, lock=True)
-    if team is None or caller.team_id != team.id:
+    team = await team_by_id(db, owner, caller.team_id, lock=True)
+    if team is None:
         raise TeamError('no_team', 'This agent has no team.')
     if type(thread_id) is not int:
         raise TeamError('invalid_input', 'Supply a thread id from list_threads.')

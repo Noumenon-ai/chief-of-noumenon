@@ -174,7 +174,7 @@ export function JobCard({ job: initial, agents, onChanged }: { job: TeamJob; age
   );
 }
 
-export function TeamPanel({ agents, onClose, onChanged }: { agents: Agent[]; onClose: () => void; onChanged: () => void }) {
+export function TeamPanel({ agents, teamId = null, onClose, onChanged }: { agents: Agent[]; teamId?: number | null; onClose: () => void; onChanged: () => void }) {
   const t = useT();
   const [data, setData] = useState<TeamState | null>(null);
   const [jobs, setJobs] = useState<TeamJob[]>([]);
@@ -191,19 +191,19 @@ export function TeamPanel({ agents, onClose, onChanged }: { agents: Agent[]; onC
   const refresh = useCallback(async () => {
     try {
       const [team, list, roomList] = await Promise.all([
-        collaboration.team(),
-        collaboration.jobs(),
-        collaboration.rooms().catch(() => [] as Room[]),
+        collaboration.team(teamId),
+        collaboration.jobs(teamId),
+        collaboration.rooms(teamId).catch(() => [] as Room[]),
       ]);
       setData(team);
       setJobs(list);
       setRooms(roomList);
       setError(null);
-      if (admin) setActivity(await collaboration.activity());
+      if (admin) setActivity(await collaboration.activity(teamId));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("team.loadError"));
     }
-  }, [admin, t]);
+  }, [admin, t, teamId]);
 
   useEffect(() => {
     const initial = setTimeout(() => void refresh(), 0);
@@ -302,8 +302,10 @@ export function TeamPanel({ agents, onClose, onChanged }: { agents: Agent[]; onC
                       <p className="text-xs text-muted">{agent.created_by_agent_id ? t(agent.instructions_reviewed ? "team.instructionsReviewed" : "team.instructionsReview", { id: agent.created_by_agent_id }) : t("team.addedByYou")}</p>
                       {admin && (
                         <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
-                          <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={busy} checked={agent.delegation_enabled} onChange={(event) => void act(() => collaboration.delegation(agent.id, event.target.checked))} />{t("team.canDelegate")}</label>
-                          {!agent.is_lead && <><button className={BUTTON} disabled={busy} onClick={() => void act(() => collaboration.lead(agent.id))}>{t("team.makeLead")}</button><button className={BUTTON} disabled={busy} onClick={() => void act(() => collaboration.removeMember(agent.id))}>{t("team.removeMember")}</button></>}
+                          <label className="flex items-center gap-2 text-xs"><input type="checkbox" disabled={busy} checked={agent.delegation_enabled} onChange={(event) => void act(() => collaboration.delegation(agent.id, event.target.checked, data.team?.id))} />{t("team.canDelegate")}</label>
+                          {!agent.is_lead && <><button className={BUTTON} disabled={busy} onClick={() => void act(() => collaboration.lead(agent.id, data.team?.id))}>{t("team.makeLead")}</button><button className={BUTTON} disabled={busy} onClick={() => void act(() => collaboration.removeMember(agent.id, data.team?.id))}>{t("team.removeMember")}</button></>}
+                          {/* The last bot of a team may leave, so that the empty team can be deleted. */}
+                          {agent.is_lead && teamAgents.length === 1 && <button className={BUTTON} disabled={busy} onClick={() => void act(() => collaboration.removeMember(agent.id, data.team?.id))}>{t("team.removeMember")}</button>}
                           {agent.created_by_agent_id && <button className={BUTTON} disabled={busy} onClick={() => void act(() => collaboration.undoCreate(agent.id))}>{t("team.undoCreation")}</button>}
                         </div>
                       )}
@@ -315,9 +317,9 @@ export function TeamPanel({ agents, onClose, onChanged }: { agents: Agent[]; onC
               {admin && (
                 <label className="block max-w-md text-sm">
                   {data.team ? t("team.addAgent") : t("team.chooseLead")}
-                  <Select className="mt-1" value="" disabled={busy} onChange={(event) => { const id = Number(event.target.value); if (id) void act(() => data.team ? collaboration.addMember(id) : collaboration.lead(id)); }}>
+                  <Select className="mt-1" value="" disabled={busy} onChange={(event) => { const id = Number(event.target.value); if (id) void act(() => data.team ? collaboration.addMember(id, data.team.id) : collaboration.lead(id)); }}>
                     <option value="">{t("team.selectAgent")}</option>
-                    {agents.filter((agent) => !teamAgents.some((member) => member.id === agent.id) && !agent.archived_at).map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}
+                    {agents.filter((agent) => !teamAgents.some((member) => member.id === agent.id) && !agent.archived_at && (agent.team_id == null || agent.team_id === data.team?.id)).map((agent) => <option key={agent.id} value={agent.id}>{agent.name}</option>)}
                   </Select>
                 </label>
               )}

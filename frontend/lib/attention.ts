@@ -1,5 +1,5 @@
 import { request } from './api';
-export type AttentionItem = { key: string; kind: string; status: string; at: string; bot: string; needs_owner: boolean; title: string | null; url: string; thread_id: number | null };
+export type AttentionItem = { key: string; kind: string; status: string; at: string; bot: string; needs_owner: boolean; title: string | null; url: string; thread_id: number | null; team?: string | null; team_id?: number | null };
 export type AwaySummary = { items: AttentionItem[]; total: number; more: number; counts?: Record<string, number>; since?: string; until?: string };
 export type PushOptions = { away_minutes: number; vapid_subject: string; urgent_bypass: boolean } & Record<string, string | number | boolean>;
 export type PushSettings = { options: PushOptions; can_edit: boolean };

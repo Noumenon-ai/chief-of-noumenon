@@ -55,6 +55,9 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         ({"GET"}, "/version"),
         ({"GET", "PUT"}, "/notifications/preferences"),
         ({"GET"}, "/team"),
+        # The same read as /team, for each team: what the chat page needs to lay out the chiefs.
+        ({"GET"}, "/teams"),
+        ({"GET"}, f"/teams/{_ID}"),
         ({"GET"}, "/team/jobs"),
         ({"GET"}, f"/team/jobs/{_ID}"),
         ({"GET"}, "/rooms"),

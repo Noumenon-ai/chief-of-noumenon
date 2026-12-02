@@ -180,8 +180,8 @@ async def update_agent(
         from app.team.service import set_lead
         await set_lead(db, agent.owner_id, agent.id, commit=False)
     elif make_lead is False:
-        from app.team.service import team_for, audit
-        team = await team_for(db, agent.owner_id, lock=True)
+        from app.team.service import team_by_id, audit
+        team = await team_by_id(db, agent.owner_id, agent.team_id, lock=True) if agent.team_id is not None else None
         if team is not None and team.lead_agent_id == agent.id:
             team.lead_agent_id = None
             team.updated_at = _utcnow()
