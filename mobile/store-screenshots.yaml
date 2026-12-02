@@ -1,0 +1,31 @@
+# Walks the demo for the App Store screenshots (codemagic.yaml, chief-ios-screenshots).
+appId: com.noumenon.chief
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Try the demo"
+    timeout: 60000
+- takeScreenshot: 05-pair
+- tapOn: "Try the demo"
+- extendedWaitUntil:
+    visible: "Reply about Thursday"
+    timeout: 20000
+- takeScreenshot: 01-conversations
+- tapOn: "Reply about Thursday"
+- scrollUntilVisible:
+    element: "Allow"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: 02-approval
+- tapOn: "Allow"
+- waitForAnimationToEnd
+- takeScreenshot: 03-allowed
+# iOS has no system back button: reopen the app (the demo setting is kept) to return to the list.
+- launchApp
+- extendedWaitUntil:
+    visible: "Plan for the week"
+    timeout: 30000
+- tapOn: "Plan for the week"
+- waitForAnimationToEnd
+- takeScreenshot: 04-plan

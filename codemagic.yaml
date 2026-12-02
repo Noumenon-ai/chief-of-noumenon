@@ -65,3 +65,54 @@ workflows:
         issuer_id: $APP_STORE_CONNECT_ISSUER_ID
         submit_to_testflight: true
         submit_to_app_store: false
+
+  # Store screenshots: builds the same app for the iPhone simulator, opens the demo and captures five
+  # screens with Maestro. No signing and no upload; the PNG files are the build's artifacts.
+  chief-ios-screenshots:
+    name: Chief of Noumenon iPhone screenshots
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      cocoapods: default
+      node: 22
+    scripts:
+      - name: Install packages and generate the Xcode project
+        script: |
+          set -euo pipefail
+          cd mobile
+          npm ci
+          CI=1 EXPO_NO_TELEMETRY=1 npx expo prebuild --platform ios --no-install
+          cd ios
+          export ENTERPRISE_REPOSITORY="https://repo1.maven.org/maven2"
+          printf '%s\n' 'http1.1' 'retry = 5' 'retry-delay = 5' 'retry-all-errors' 'connect-timeout = 30' > "$HOME/.curlrc"
+          for attempt in 1 2 3; do
+            if pod install; then break; fi
+            if [ "$attempt" = 3 ]; then echo "pod install failed three times"; exit 1; fi
+            echo "pod install failed (attempt $attempt); trying again"; sleep 20
+          done
+      - name: Build for the simulator
+        script: |
+          set -euo pipefail
+          xcodebuild -workspace mobile/ios/ChiefofNoumenon.xcworkspace -scheme ChiefofNoumenon -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/sim-build" \
+            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 | tail -40
+          ls "$CM_BUILD_DIR/sim-build/Build/Products/Release-iphonesimulator/"
+      - name: Capture the demo
+        script: |
+          set -euo pipefail
+          DEVICE=$(xcrun simctl list devices available | grep -E "iPhone [0-9]+ Pro Max" | tail -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          xcrun simctl list devices available | grep -E "iPhone [0-9]+ Pro Max" | tail -1
+          xcrun simctl boot "$DEVICE"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcrun simctl ui "$DEVICE" appearance light
+          xcrun simctl status_bar "$DEVICE" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl install "$DEVICE" "$CM_BUILD_DIR/sim-build/Build/Products/Release-iphonesimulator/ChiefofNoumenon.app"
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          export PATH="$PATH:$HOME/.maestro/bin"
+          mkdir -p "$CM_BUILD_DIR/store-shots" && cd "$CM_BUILD_DIR/store-shots"
+          maestro --device "$DEVICE" test "$CM_BUILD_DIR/mobile/store-screenshots.yaml" || { xcrun simctl io "$DEVICE" screenshot failure.png; exit 1; }
+          sips -g pixelWidth -g pixelHeight *.png | grep -E "pixel|png"
+    artifacts:
+      - store-shots/*.png
+      - ~/.maestro/tests/**/*.png

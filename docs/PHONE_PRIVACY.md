@@ -1,11 +1,9 @@
 # Chief of Noumenon phone app: privacy
 
-This page covers the Chief of Noumenon phone app for iPhone and Android. It is a template prepared for the
-publisher, not legal advice. Items in [BRACKETS] are for the publisher to fill in.
+This page covers the Chief of Noumenon phone app for iPhone and Android.
 
-Publisher: [LEGAL NAME OF THE PUBLISHER]
-Contact: [CONTACT EMAIL]
-Governing law: [JURISDICTION]
+Publisher: Noumenon
+Contact for privacy and data questions: https://noumenon-ai.com/#contact
 Last updated: 2026-12-02
 
 ## The short version
