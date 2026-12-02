@@ -56,6 +56,20 @@ The Library is the standard side sheet: a card per page with the title, last upd
 
 Focus is the 2 px ring and lands on the page's title when it opens and back on the card's Open button when it closes. Hebrew mirrors the layout. Phone targets are at least 44 px. No horizontal scroll of the app at 320, 390, 900 and 1440 px; the page scrolls inside its own frame. `frontend/tests/pages.browser.mjs` checks these rules.
 
+## Script routines (extension, owner's decision of 2026-12-01)
+
+Mode: extend. The owner approved script routines on 2026-12-01. Every Messenger token, type and component style is kept; nothing else is restyled.
+
+In a conversation a proposal is a receipt line in the mono receipt style, then a raised card with 20 px corners: a code-file icon, the name in 14 px 600 text, one line saying it waits for approval, the line count and size in 12 px muted text, and a filled pill **Read and decide** at least 44 px high. Once a newer proposal for the same routine exists, the earlier card shows the muted words **Replaced by a newer proposal below** instead of the button.
+
+The approval card is the standard large dialog. From the top: an info banner saying that nothing runs until approval; a two-column list of facts (one column on phones) with Bot, Schedule in plain words with the next three run times in the owner's time zone, Network, and Limits; a section headed **The bot's own description** with a 12 px muted line saying it was written by the bot and not checked, and the text in a quote with a start-side line; then the script: a 14 px 600 heading, the line count and size, the SHA-256 in mono, and the code block. For a change, a section **What changes from the approved version** comes before the script, with the changed settings as a short list, the count of added and removed lines, and the diff block. The footer has a danger-filled pill **Reject** and a filled pill **Approve this script**; a paired chat device sees a muted line instead of the two buttons.
+
+The code block uses the code surface, a line border and 12 px corners, 12 px mono text, right-aligned muted line numbers, and scrolls inside itself in both directions (at most about half the screen high); it is focusable and reads left to right in every language. In a diff an added line has a success tint and a plus sign, a removed line a danger tint and a minus sign, and long unchanged stretches fold into one muted line; the sign and a spoken word carry the meaning, not the tint alone.
+
+In Routines, script routines are a section under the ordinary ones: a raised card per routine with the name, an accent **Script** badge, a status badge (Waiting for your approval, Approved, not tested yet, Off, On, Paused), the bot, the schedule and next run, a warning-coloured line when the app paused it, and one muted line with the saving, for example "42 runs, 1 woke the bot", and the last result. Bordered pill buttons follow: Read and decide (filled, only while a proposal waits), Test run, Run now, the switch **Run on schedule** (a pill with a small track and knob), Edit, History and Delete (danger text). A test run's output opens inside the card in the same code block. Edit is the large dialog with one mono text area and a confirmation before saving; History is the large dialog with a card per run and its output under a disclosure; Delete is the standard confirmation. Empty, loading and error states use the shared plain-language patterns.
+
+Focus is the 2 px ring. Hebrew mirrors the layout. Phone targets are at least 44 px. No horizontal scroll of the app at 320, 390, 900 and 1440 px (the code block scrolls inside itself). `frontend/tests/script-routines.browser.mjs` checks these rules.
+
 ## Tokens and typography
 
 Light is default: app/inset #f4f2ff, surface #ffffff, raised #ebe7ff, hover #e4dfff, line #d9d4f2, ink #1b1740, muted #4b4670, faint #5f5a85, accent/focus/owner bubble #4338ca, white accent and owner text, signal #92400e on #fef3c7.

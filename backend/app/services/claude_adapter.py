@@ -30,7 +30,7 @@ from app.computers import grants
 from app.computers.service import COMPUTER_TOOL_PREFIX
 from app.core import app_settings
 from app.core.logging import get_logger
-from app.services import browser_tab, engine_errors, local_claude_runner, memory_bridge, page_tools
+from app.services import browser_tab, engine_errors, local_claude_runner, memory_bridge, page_tools, script_routine_tools
 from app.services.local_approval_broker import (
     DENY_BY_USER,
     DENY_CANCELLED,
@@ -237,7 +237,7 @@ class ClaudeAdapter:
         # The memory search is an MCP tool asked about like any other: the turn
         # then runs with approvals, but with the host's own tools off unless
         # they were on already.
-        tools = host_tools or ctx.memory_launch is not None or ctx.composio_launch is not None or ctx.browser is not None or ctx.community_launch is not None or ctx.tab_launch is not None or ctx.pages_launch is not None
+        tools = host_tools or ctx.memory_launch is not None or ctx.composio_launch is not None or ctx.browser is not None or ctx.community_launch is not None or ctx.tab_launch is not None or ctx.pages_launch is not None or ctx.scripts_launch is not None
         attempt = await self._attempt(ctx, sink, gate, resume=ctx.resume, tools=tools, host_tools=host_tools)
         if attempt.already_in_use and not attempt.resume and not ctx.aborted:
             attempt = await self._attempt(ctx, sink, gate, resume=True, tools=tools, host_tools=host_tools)
@@ -370,6 +370,11 @@ class ClaudeAdapter:
                 # answers names the title, the size and a digest instead.
                 control.send(json.dumps(_allow_payload(request_id, tool_input)))
                 return
+            if tool.startswith(script_routine_tools.PREFIX) and ctx.scripts_launch is not None:
+                # Transport permission only, as for a page above. The mailbox stores a proposal and nothing else;
+                # the script is approved only by the owner on the proposal's own card (script_routines_bridge.py).
+                control.send(json.dumps(_allow_payload(request_id, tool_input)))
+                return
             if len(json.dumps(tool_input, ensure_ascii=False)) > MAX_REVIEWABLE_INPUT_CHARS:
                 # Too big to show a person in full: refused, never approved unseen.
                 control.send(json.dumps(_deny_payload(request_id, DENY_TOO_LARGE)))
@@ -470,6 +475,10 @@ class ClaudeAdapter:
             # The bot's own pages (docs/PAGES.md): gated by its mailbox, whatever this CLI answers.
             servers[page_tools.SERVER] = ctx.pages_launch
             notes.append(page_tools.TOOL_NOTE)
+        if ctx.scripts_launch is not None:
+            # Script routines (docs/SCRIPT_ROUTINES.md): mounted only where an approved script could run.
+            servers[script_routine_tools.SERVER] = ctx.scripts_launch
+            notes.append(script_routine_tools.TOOL_NOTE)
         if ctx.composio_launch is not None:
             servers["composio"] = ctx.composio_launch
             if ctx.connector_bridge is not None:

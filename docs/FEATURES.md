@@ -164,6 +164,21 @@ approval buttons. Browser voice recording uses the shared local transcription.
   public link. Proven against a hostile page in Chromium with fixtures; not tried
   with a real Claude or Codex turn. See [Pages](PAGES.md).
 
+- **Script routines.** For a simple job that repeats and needs no judgment, a
+  Claude or Codex bot can propose a small Python script. You read the whole
+  script on its approval card (with the schedule, the next three run times,
+  whether it asks for network access, its SHA-256 and its limits) and approve
+  or reject it. An approved script is off until you press Test run once and
+  switch it on; then it runs on its schedule with no AI turn. The bot is woken
+  only when the script fails, times out or prints a line starting with
+  `ATTENTION:`; a line starting with `NOTIFY:` sends you a short note. Routines
+  shows each one with a Script badge and its saving, for example "42 runs, 1
+  woke the bot". Only the exact approved text runs, in an isolated box with no
+  passwords, keys or tokens and no network unless you approved it. Works on
+  Linux with bubblewrap; elsewhere it says there is no isolated place and does
+  not run. Tested with real hostile scripts in the sandbox; not tried with a
+  real Claude or Codex turn. See [Script routines](SCRIPT_ROUTINES.md).
+
 - **Jobs.** Hand a bot a goal, approve its read-only plan, review a complete workspace change manifest and bounded text diffs, then Accept or Undo with per-file conflict protection. Start from chat or Tasks; formatted plans live in the job card, with expandable planning replies and goal-only message bubbles in chat. See [Jobs](JOBS.md).
 
 - **While you were away:** per-session, deterministic summaries of jobs, routines,

@@ -62,3 +62,5 @@ from app.db.models.attention import OwnerActivity, PushSubscription, PushDeliver
 from app.db.models.agent_role import AgentRole
 
 from app.db.models.page import Page, PageVersion
+
+from app.db.models.script_routine import ScriptRoutine, ScriptRoutineVersion, ScriptRoutineRun

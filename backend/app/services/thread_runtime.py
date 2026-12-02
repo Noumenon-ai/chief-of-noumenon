@@ -265,6 +265,10 @@ class TurnRecorder:
                     data = {**data, "input": page_tools.durable_input(data["input"])}
                 if str(data["name"]).endswith("page_read"):
                     self._page_reads.add(data.get("call_id"))
+            from app.services import script_routine_tools
+            if str(data.get("name", "")).startswith(script_routine_tools.PREFIX) and isinstance(data.get("input"), dict):
+                # A proposed script is kept once, with the proposal the owner reads, never in a conversation event.
+                data = {**data, "input": script_routine_tools.durable_input(data["input"])}
         elif type == "tool.completed" and data.get("call_id") in self._page_reads:
             self._page_reads.discard(data.get("call_id"))
             data = {**data, "output": "Page HTML returned to the bot. It is kept in the page, not in the conversation.", "truncated": False}
@@ -403,6 +407,10 @@ class ThreadApprovalGate:
         # no routine grant here, and no saved rule below (browser_tab_bridge.py).
         from app.services import browser_tab
         handed_tab = tool.startswith(browser_tab.PREFIX)
+        # A script routine call is decided by tool_policy alone too: it stores a proposal for the owner or
+        # reads the bot's own, and no routine grant or saved rule has a say (script_routines_bridge.py).
+        from app.services import script_routine_tools
+        handed_tab = handed_tab or tool.startswith(script_routine_tools.PREFIX)
         if not connector_call and not fresh_pdf and not handed_tab and (auto is None or auto[0] != "denied"):
             from app.services import routine_uninterrupted
             routine_auto = await routine_uninterrupted.automatic(runtime, run, tool, input)
@@ -1423,6 +1431,7 @@ class ThreadRuntime:
         workspace_bridge = None
         tab_bridge = None
         pages_bridge = None
+        scripts_bridge = None
         try:
             try:
                 # An agent with a computer runs its tools there or not at all:
@@ -1521,6 +1530,12 @@ class ThreadRuntime:
                     pages_bridge = page_mailbox.PagesBridge(self, run)
                     run.ctx.pages_launch = pages_bridge.launch
                     pages_bridge.start()
+                from app.services import script_routines_bridge as script_mailbox
+                if await script_mailbox.available(self, run, adapter):
+                    # Script routines (docs/SCRIPT_ROUTINES.md): a bot can only propose; the owner approves elsewhere.
+                    scripts_bridge = script_mailbox.ScriptRoutinesBridge(self, run)
+                    run.ctx.scripts_launch = scripts_bridge.launch
+                    scripts_bridge.start()
                 # Watched from here: starting a computer can take a while, and
                 # is not the engine doing nothing.
                 run.touch()
@@ -1565,6 +1580,8 @@ class ThreadRuntime:
                 await tab_bridge.close()
             if pages_bridge is not None:
                 await pages_bridge.close()
+            if scripts_bridge is not None:
+                await scripts_bridge.close()
             if computer_bridge is not None:
                 await computer_bridge.close()
             await self.computers.release_turn(binding, run.turn_id)
@@ -1726,6 +1743,7 @@ class ThreadRuntime:
             workspace_launch=old.workspace_launch,
             tab_launch=old.tab_launch,
             pages_launch=old.pages_launch,
+            scripts_launch=old.scripts_launch,
             composio_exact_tools=old.composio_exact_tools,
             routine_uninterrupted=old.routine_uninterrupted,
             community_launch=old.community_launch, community_tools=list(old.community_tools),

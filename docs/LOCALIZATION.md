@@ -37,3 +37,12 @@ snapshot; its language selection remains unchanged.
 One-tap connection copy uses `frontend/lib/locales/one-tap.ts` and the shared
 English fallback, with Hebrew in the audit catalog. The phone uses matching
 privacy and owner-browser text in `mobile/src/lib/bot-setup-messages.ts`.
+
+Script routines (the proposal card in a conversation, the approval card, the
+diff, the test run, the editor and the run history) use
+`frontend/lib/locales/script-routines.ts` (English and Hebrew; other languages
+use the English fallback). Schedules are put in words from the catalog, with
+weekday names and run times formatted by the browser for the chosen language.
+Pause reasons and refusals from the server, the bot's own description and a
+script's output are shown as they are, in English or whatever the bot or the
+script wrote.

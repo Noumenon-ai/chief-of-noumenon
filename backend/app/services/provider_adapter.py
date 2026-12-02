@@ -201,6 +201,8 @@ class TurnContext:
     tab_launch: object | None = None
     # The MCP server giving the turn the bot's own pages (pages_bridge.py).
     pages_launch: object | None = None
+    # The MCP server giving the turn the bot's own script routines (script_routines_bridge.py).
+    scripts_launch: object | None = None
     # The MCP server giving the turn read access to connected apps (composio_bridge.py)
     # and the apps it was started for. Both None unless the agent was allowed some.
     composio_launch: object | None = None

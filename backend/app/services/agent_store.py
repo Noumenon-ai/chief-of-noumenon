@@ -315,6 +315,9 @@ async def delete_agent(db: AsyncSession, agent_id: int) -> None:
     # The bot's pages go with it, like its notes and skills (docs/PAGES.md).
     from app.services import pages
     await pages.remove_for_agent(db, agent_id)
+    # So do its script routines, their approved versions and their run history (docs/SCRIPT_ROUTINES.md).
+    from app.services import script_routines
+    await script_routines.remove_for_agent(db, agent_id)
     await db.execute(
         update(Thread)
         .where(Thread.agent_id == agent_id)

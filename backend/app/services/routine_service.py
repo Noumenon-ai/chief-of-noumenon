@@ -743,6 +743,12 @@ class RoutineScheduler:
             await self._enqueue_due()
             await self._start_queued()
             await self._follow_active()
+            try:
+                # Script routines share this scheduler: approved scripts that are due run with no AI turn.
+                from app.services import script_routines
+                await script_routines.runner_for(self).tick()
+            except Exception:  # noqa: BLE001
+                logger.exception("script routine pass failed")
 
     # -- notifications
 
@@ -854,6 +860,10 @@ class RoutineScheduler:
             await asyncio.wait_for(settle(), timeout)
         except Exception:  # noqa: BLE001
             logger.exception("could not settle routine runs on shutdown")
+        runner = getattr(self, "_script_runner", None)
+        if runner is not None:
+            # Stops every script that is still running: its box is killed with it.
+            await runner.shutdown()
 
     # -- due occurrences
 

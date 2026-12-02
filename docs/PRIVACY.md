@@ -39,6 +39,15 @@ Your choices can send data to third parties:
   shown in a sealed frame that cannot load from or send to the network. You can
   rename, download and delete a page in the bot's Library; deleting a page or
   its bot deletes every version. A downloaded file is yours to keep or remove.
+- [Script routines](SCRIPT_ROUTINES.md) keep the scripts a bot proposed and you
+  approved, and the output of their last 50 runs, on your computer in the app's
+  database. A script runs in an isolated box that sees only that bot's own
+  folder and gets no passwords, keys or tokens. It has no network unless you
+  approved network access for it on its card; with that approval it can send
+  what it reads in that folder to public web addresses. When a run needs
+  attention, part of its output is sent to that bot's AI engine as an ordinary
+  turn. Deleting a script routine or its bot deletes its scripts and run
+  history.
 - A browser tab handed over with the [browser extension](EXTENSION.md) is read
   by the bot it was handed to: the visible text and element labels of that tab,
   on every page it shows while handed over, go to that bot's engine and are

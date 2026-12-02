@@ -9,6 +9,12 @@ approval gate as a chat you type yourself. Nothing here needs Boat.
 The older Boat **schedules** (`/schedules`) are unchanged
 and keep running Boat sandboxes. Routines are the local counterpart.
 
+For a simple job that repeats and needs no judgment there are also
+[script routines](SCRIPT_ROUTINES.md): a small script a bot wrote and you approved
+runs on the schedule with no AI turn, and the bot is woken only when the script
+fails or asks for attention. They are listed in the same Routines panel with a
+Script badge.
+
 ## What a routine is
 
 | Field | Meaning |

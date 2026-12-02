@@ -29,9 +29,15 @@ export type WorkspaceJobTurn = { id: number; phase: "planning" | "execution"; go
 // same page exists in this conversation; only the newest card opens the page. Title and numbers are data.
 export type PageItem = { kind: "page"; key: string; turnId: number | null; pageId: number; title: string; version: number; action: "created" | "updated"; sizeBytes: number; superseded: boolean; ts?: string };
 
+// A script routine a bot proposed (docs/SCRIPT_ROUTINES.md): a card that opens the whole script for the owner
+// to read and decide. `superseded` once a later proposal for the same routine exists in this conversation.
+// The script itself is never in an event; name and numbers are data.
+export type ScriptProposalItem = { kind: "script_proposal"; key: string; turnId: number | null; routineId: number; name: string; sha256: string; sizeBytes: number; lineCount: number; needsNetwork: boolean; change: boolean; superseded: boolean; ts?: string };
+
 export type TranscriptItem =
   | ChatCardItem
   | PageItem
+  | ScriptProposalItem
   | TeamJobItem
   | NeedsYouItem
   | { kind: "team_notice"; key: string; turnId: number | null; tone: "incident" | "escalation" | "refused" | "retried"; text: string; threadId: number | null }
@@ -218,6 +224,13 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
       return { ...base, items: [...state.items.map(item => item.kind === "page" && item.pageId === pageId && !item.superseded ? { ...item, superseded: true } : item),
         { kind: "page", key, turnId: id, pageId, title: data.title, version: data.version, action: data.action === "updated" ? "updated" : "created",
           sizeBytes: typeof data.size_bytes === "number" ? data.size_bytes : 0, superseded: false, ts: event.ts }] };
+    }
+    case "script_routine.proposed": {
+      if (typeof data.routine_id !== "number" || typeof data.name !== "string" || typeof data.sha256 !== "string") return base;
+      const routineId = data.routine_id;
+      return { ...base, items: [...state.items.map(item => item.kind === "script_proposal" && item.routineId === routineId && !item.superseded ? { ...item, superseded: true } : item),
+        { kind: "script_proposal", key, turnId: id, routineId, name: data.name, sha256: data.sha256, sizeBytes: typeof data.size_bytes === "number" ? data.size_bytes : 0,
+          lineCount: typeof data.line_count === "number" ? data.line_count : 0, needsNetwork: data.needs_network === true, change: data.change === true, superseded: false, ts: event.ts }] };
     }
     case "chat.card.answered":
       return { ...base, items: state.items.map(item => item.kind === "chat_card" && item.cardId === data.id && item.answer === null ? { ...item, answer: text(data.answer), answerTurnId: id } : item) };

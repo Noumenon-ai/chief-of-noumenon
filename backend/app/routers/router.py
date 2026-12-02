@@ -122,6 +122,9 @@ router.include_router(workspace_jobs_router)
 from app.routers.pages import router as pages_router
 router.include_router(pages_router)
 
+from app.routers.script_routines import router as script_routines_router
+router.include_router(script_routines_router)
+
 from app.routers.folders import router as folders_router
 router.include_router(folders_router)
 

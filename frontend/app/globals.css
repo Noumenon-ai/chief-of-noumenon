@@ -525,3 +525,31 @@ button { transition: background-color 120ms ease; }
 .control-room.page-full .page-pane-head { min-height: 55px; padding-inline-start: 12px; }
 .control-room.page-full .page-pane-note, .control-room.page-full .page-pane-foot { padding-inline: 12px; }
 .control-room.page-full .page-version-select { min-height: 44px; }
+
+/* Script routines (docs/SCRIPT_ROUTINES.md). Extends Messenger: its cards, line borders, pill buttons, badges
+   and the mono receipt face. A script, a diff and a run's output are the bot's or a program's own text: shown
+   as text in a block that scrolls inside itself, so the app never scrolls sideways. Added and removed lines
+   carry a sign as well as a tint. */
+.script-code { max-width: 100%; max-height: min(52vh, 480px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg); color: var(--ink); font: 12px/1.55 var(--font-mono); tab-size: 4; text-align: left; }
+.script-code:focus-visible, .script-editor:focus-visible, .script-control:focus-visible, .script-summary:focus-visible, .script-card button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.script-code ol { margin: 0; padding: 8px 0; list-style: none; min-width: max-content; }
+.script-line { display: flex; gap: 10px; min-height: 1.55em; padding-inline: 12px; white-space: pre; }
+.script-n { flex: none; min-width: 4ch; text-align: right; color: var(--ink-faint); user-select: none; }
+.script-mark { flex: none; width: 1ch; font-weight: 700; user-select: none; }
+.script-line[data-diff=add] { background: color-mix(in srgb, var(--success) 16%, transparent); }
+.script-line[data-diff=del] { background: color-mix(in srgb, var(--danger) 16%, transparent); }
+.script-skip { padding: 2px 12px; color: var(--ink-muted); font-family: var(--font-sans, inherit); font-size: 11px; }
+.script-editor { display: block; width: 100%; min-height: 240px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--code-bg); color: var(--ink); font: 12px/1.55 var(--font-mono); tab-size: 4; white-space: pre; overflow: auto; resize: vertical; }
+.script-facts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 16px; }
+.script-facts dt { color: var(--ink-muted); font-size: 12px; font-weight: 600; margin-top: 8px; }
+.script-facts dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
+@media (min-width: 640px) { .script-facts { grid-template-columns: 9rem minmax(0, 1fr); } .script-facts dt { margin-top: 0; } .script-facts dd { margin-bottom: 8px; } }
+.script-primary { border-color: transparent; background: var(--accent-fill); color: var(--accent-fg); }
+.script-primary:hover { background: var(--accent-fill); opacity: 0.9; }
+.script-switch-track { display: inline-flex; flex: none; align-items: center; width: 30px; height: 18px; padding: 2px; border-radius: 999px; background: var(--ink-faint); transition: background-color 120ms ease; }
+.script-switch-track > span { width: 14px; height: 14px; border-radius: 999px; background: var(--bg-surface); transition: transform 120ms ease; }
+.script-switch[aria-checked=true] .script-switch-track { background: var(--accent-fill); }
+.script-switch[aria-checked=true] .script-switch-track > span { transform: translateX(12px); }
+[dir=rtl] .script-switch[aria-checked=true] .script-switch-track > span { transform: translateX(-12px); }
+.script-summary { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; padding-inline: 4px; border-radius: 8px; font-size: 13px; font-weight: 500; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .script-switch-track, .script-switch-track > span { transition: none; } }

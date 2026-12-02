@@ -269,6 +269,80 @@ and was not tested. The
 approval card shows title, size and digest, not the HTML. The isolation is
 proven in Chromium only (`frontend/tests/pages.browser.mjs`).
 
+## Script routines
+
+A [script routine](SCRIPT_ROUTINES.md) runs model-written code on a schedule
+with no AI turn and no person watching, so it is a boundary of its own, approved
+by the owner on 2026-12-01 with three rules.
+
+**Inside an isolated box, or not at all.** The only code path that starts a
+script is `backend/app/core/script_sandbox.py`, which wraps it in the per-turn
+bubblewrap sandbox (user, PID, IPC, UTS and network namespaces, no
+capabilities, an empty root with read-only system folders, the bot's own
+workspace folder as the only writable host folder, a private 64 MB `/tmp`,
+`/`, `/run` and `/dev` sealed read-only). The box is probed before every run;
+when it is missing, switched off (`TURN_SANDBOX_ENABLED=false`), fails its probe
+or the workspace folder does not pass the mount checks a turn's workspace
+passes, the run is refused, the routine is paused and the owner is notified.
+Nothing runs on the host instead. A bot's Docker or cloud computer is not used:
+its network is fixed at creation (by default a bridge that reaches the LAN) and
+it can hold signed-in browser sessions.
+
+**Only the exact approved version.** The owner approves one text; its SHA-256
+is stored on the routine. Every run loads the stored script, hashes it again
+and refuses unless it equals the approved digest, the version row is the one
+named as approved and that row is marked approved. A mismatch pauses the
+routine with a notice. The network flag and the time limit are taken from the
+approved version row, not from the routine row.
+
+**No secrets and no channel.** The script's environment is exactly `PATH`,
+`HOME`, `LANG` and `TZ` (bubblewrap is started with `--clearenv` and from a
+one-name environment, so nothing of the backend's environment can pass). The
+database, settings, engine logins, connector credentials, other bots' folders
+and every host socket are not mounted. There is no MCP server, mailbox or token
+for it: it cannot call a connected app or a bot tool. Network is off by
+default (a private network namespace with no interface). With network access
+approved, the only route out is the turn egress gate: public HTTP(S) on ports
+80 and 443, never this computer or a private, link-local or metadata address.
+
+**Approval is only the owner's own answer.** A bot has three tools
+(`script_routine_propose`, `script_routine_list`, `script_routine_read`) scoped
+to the calling bot; the bot id comes from the running turn, never from
+arguments, and another bot's routine is "not found". A proposal stores text and
+runs nothing; Plan mode refuses it. The conversation's approval gate records
+the call but cannot approve a script: approving, rejecting, editing, testing,
+running, switching and deleting are owner routes
+(`backend/app/routers/script_routines.py`) that require the admin session. No
+approval mode, saved rule, turn grant, routine grant or "approve for me" applies
+to them. The approval request carries the SHA-256 and network flag of the card
+the owner read and is refused if the stored proposal differs. A paired chat
+device may read; assistant and browser-extension credentials reach nothing. An
+approved routine is off until the owner has run it once as a test.
+
+**Output is untrusted data.** A run's output is stored and returned as text in
+JSON. When a run wakes the bot, the output is placed in one delimited block,
+escaped so it cannot close the block, with a sentence that it is data and not
+instructions; that is formatting, not a defence, so the turn runs in the
+stricter of "Ask every time" and the bot's own mode. `NOTIFY:` lines are
+bounded (300 characters, 5 per run).
+
+Limits are enforced on the server: 64 KB script, 60 s default and 300 s maximum
+wall time (the whole box is killed), 512 MB address space per process, 64
+processes, 64 KB kept output, one run of a routine at a time, at least 5
+minutes between scheduled runs, 20 script routines per bot, a pause after three
+failures in a row.
+
+Not covered: bubblewrap is not a virtual machine, and a kernel vulnerability
+could break it. Memory is limited per process, not per box; CPU only by the
+time limit; the process limit is not applied by the kernel when the app runs
+as root; disk use inside the workspace folder is not limited. The script can
+read the read-only system folders, change or delete any file in the bot's
+workspace folder, and, with approved network access, send what it reads there
+to a public address. The owner's reading of the script is the control for what
+it does inside those bounds. The isolation tests ran on one Linux kernel with
+bubblewrap 0.11; macOS, Windows and the Desktop app have no box and do not run
+script routines.
+
 ## Web Push and activity
 
 Attention endpoints require the authenticated human browser/device session; the

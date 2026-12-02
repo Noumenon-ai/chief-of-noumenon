@@ -35,6 +35,7 @@ import {
 import { JobPlanningReply } from "./Jobs";
 import { ChatCard } from "./ChatCard";
 import { PageCard } from "./PageCard";
+import { ScriptProposalCard } from "./ScriptProposalCard";
 import { NeedsYouCard } from "./NeedsYouCard";
 import { RoutineChangeCard } from "./RoutineChangeCard";
 import { DelegationCard, AgentCreatedCard, TeamNoticeCard, TeamSetupCard } from "./TeamCards";
@@ -262,6 +263,8 @@ export function Conversation({
                 node = threadId !== null ? <ChatCard key={item.key} item={item} threadId={threadId} agentId={agent?.id} running={transcript.runningTurnId !== null} /> : null; break;
               case "page":
                 node = <PageCard key={item.key} item={item} onOpen={onOpenPage} />; break;
+              case "script_proposal":
+                node = <ScriptProposalCard key={item.key} item={item} agentName={agent?.name} />; break;
               case "needs_you":
                 if (item.rows.length > 0) break;
                 node = <NeedsYouCard key={item.key} item={item} />; break;

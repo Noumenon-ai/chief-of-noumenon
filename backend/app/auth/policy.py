@@ -106,6 +106,14 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         ({"GET"}, f"/pages/{_ID}"),
         ({"GET"}, f"/pages/{_ID}/versions"),
         ({"GET"}, f"/pages/{_ID}/versions/{_ID}"),
+        # Script routines (docs/SCRIPT_ROUTINES.md): a chat device may look (the list, one routine with its
+        # script, its runs). Approving, rejecting, editing, running, switching and deleting are not listed: they
+        # need the owner's admin session, and the handlers check that again.
+        ({"GET"}, "/script-routines"),
+        ({"GET"}, "/script-routines/availability"),
+        ({"GET"}, f"/script-routines/{_ID}"),
+        ({"GET"}, f"/script-routines/{_ID}/runs"),
+        ({"GET"}, f"/script-routines/{_ID}/runs/{_ID}"),
     )
 )
 

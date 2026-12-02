@@ -32,6 +32,10 @@ if __name__ == "__main__":
         from app.pages_mcp_server import main as pages_mcp
         sys.argv = [sys.argv[0], *sys.argv[2:]]
         sys.exit(pages_mcp())
+    if sys.argv[1:2] == ["--scripts-mcp"]:
+        from app.script_routines_mcp_server import main as scripts_mcp
+        sys.argv = [sys.argv[0], *sys.argv[2:]]
+        sys.exit(scripts_mcp())
     if sys.argv[1:2] == ["--composio-mcp"]:
         from app.composio_mcp_server import main as composio_mcp
         sys.argv = [sys.argv[0], *sys.argv[2:]]

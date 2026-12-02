@@ -4,6 +4,7 @@ import { useT as useUiText } from "@/lib/use-i18n";
 import { Select } from "@/components/ui/Select";
 
 import { Dialog } from "@/components/ui/Dialog";
+import { ScriptRoutines } from "./ScriptRoutines";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useT, useLanguageChoice } from "@/lib/use-i18n";
@@ -625,6 +626,7 @@ export function RoutinesPanel({ agents, onClose, routineId = null }: { agents: A
                   })}
                 </ul>
               )}
+              <div className="border-t border-line pt-3"><ScriptRoutines agents={agents} onClose={onClose} /></div>
             </div>
           )}
     </Dialog>

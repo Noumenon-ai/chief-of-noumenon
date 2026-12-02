@@ -55,7 +55,11 @@ transcribed on your computer, the answer is read by a voice of your own device,
 and approvals stay on screen. A bot can build you a [page](docs/PAGES.md), such
 as a dashboard, a tracker or a report: it opens beside the chat, stays on your
 computer with its last 10 versions, has no public link, and is shown in a sealed
-frame with no network, with scripts off until you turn them on for that page. Shell and internet access can still disclose any
+frame with no network, with scripts off until you turn them on for that page. For a simple job
+that repeats, a bot can propose a [script routine](docs/SCRIPT_ROUTINES.md): a small
+script you read and approve once, which then runs on its schedule in an isolated
+box with no AI turn and wakes the bot only when something needs judgment (Linux
+with bubblewrap only). Shell and internet access can still disclose any
 workspace data the bot can read. See [security](docs/SECURITY.md).
 
 On 2026-11-04, live Linux checks showed that Claude Code and Codex could not

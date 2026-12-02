@@ -1,7 +1,7 @@
 """Every automatic tool decision passes through the durable approval gate."""
 from app.computers import policy as computers
 from app import composio_generic
-from app.services import browser_tab, composio_policy, page_tools
+from app.services import browser_tab, composio_policy, page_tools, script_routine_tools
 from app.team import policy as teams
 
 
@@ -36,6 +36,17 @@ def automatic(tool, mode, run, arguments):
         if mode == 'plan':
             return 'denied', 'plan_mode'
         return ('allowed', 'accept_edits') if mode == 'accept_edits' else None
+    if tool.startswith(script_routine_tools.PREFIX):
+        # Script routines (script_routines_bridge.py). Reading a bot's own is free. A proposal runs nothing and
+        # approves nothing: it only stores a card for the owner, so it needs no card of its own, and Plan refuses
+        # it. Nothing decided here can approve a script: that is the owner's own answer on the proposal's card,
+        # through owner-only routes this gate does not reach (routers/script_routines.py).
+        name = tool.removeprefix(script_routine_tools.PREFIX)
+        if name in script_routine_tools.READS:
+            return 'allowed', 'script_routine_read'
+        if name != script_routine_tools.PROPOSE:
+            return 'denied', 'unknown_script_routine_tool'
+        return ('denied', 'plan_mode') if mode == 'plan' else ('allowed', 'script_routine_proposal')
     if tool.startswith('mcp__memory__'):
         # Read-only search of the agent's own history (memory_bridge.py).
         return ('allowed', 'memory_read') if tool in ('mcp__memory__session_search', 'mcp__memory__session_read') else ('denied', 'unknown_memory_tool')

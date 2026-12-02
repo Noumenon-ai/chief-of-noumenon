@@ -118,6 +118,49 @@ export lifecycle. Database backups retain their own copies. "Download .html"
 writes a file to the device that asked for it; that file is outside this app's
 control. The write-rate counters live in server memory only.
 
+## Script routines
+
+[Script routines](SCRIPT_ROUTINES.md) are stored in the main database.
+`script_routine` holds the owner and bot IDs, the name (the bot's text, at most
+80 characters), the approved schedule, time zone, network flag and time limit,
+the ID and SHA-256 of the one approved version, whether it was tested, the
+switch, a pause reason, the next and last run times, the count of failures in a
+row and the totals of runs and of runs that woke the bot.
+`script_routine_version` holds, for a routine, the approved version and at most
+one waiting proposal: the script (at most 64 KB, exactly as written), its
+SHA-256 and size, the schedule, network flag and time limit it was proposed
+with, the bot's explanation (at most 2,000 characters), who made it (`bot` with
+the turn and conversation IDs, or `owner`) and when it was created and approved.
+Approving a version deletes the previously approved one; rejecting a proposal
+deletes it. `script_routine_run` holds the trigger (schedule, Run now or Test
+run), state, start time, duration, exit code, the output (standard output and
+error, at most 64 KB), whether it was cut, the SHA-256 of the script that ran,
+where it ran, whether a bot turn was started and its conversation ID, the number
+of notes sent, and an error sentence. Only the last 50 runs of a routine are
+kept.
+
+A script and its explanation are model-written content. A run's output is
+whatever the script printed: it can contain anything the script read in the
+bot's workspace folder. Scripts and output are returned only to the owner's
+signed-in session (and, to read, to a paired chat device) as JSON data. When a
+run wakes the bot, up to about 8,000 characters of the output are sent to that
+bot's engine as part of the turn's message, under the normal rules for that
+engine; a `NOTIFY:` line (at most 300 characters) is stored in the notification
+feed and copied to Telegram if that is set up. A script that was approved with
+network access can send what it reads to public web addresses; one without
+cannot reach any network.
+
+The script receives no credential: its environment holds only `PATH`, `HOME`,
+`LANG` and `TZ`, and the app's database, settings and connected-app tokens are
+not in its box. Conversation events (`script_routine.proposed`) and the record
+of a tool call hold the routine ID, name, size, line count, network flag and
+SHA-256, never the script. While a script runs, a private read-only copy exists
+in a temporary folder outside every workspace and is deleted when the run ends.
+Deleting a script routine deletes its versions and runs. Deleting a bot deletes
+its script routines, versions and runs; conversations a run started stay under
+the existing retention and export lifecycle. Database backups retain their own
+copies. The proposal-rate counters live in server memory only.
+
 ## Away summaries and browser Web Push
 
 - `owner_activity`: one row per `auth_session`, with runtime owner id, last
