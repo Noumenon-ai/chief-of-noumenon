@@ -3,18 +3,21 @@ import { AppState } from 'react-native';
 
 import { describeApiError, type Thread, type ThreadEvent } from './api';
 import { attachmentProblem, MAX_ATTACHMENTS, type Attachment } from './attachments';
-import { useAuth } from './auth-context';
+import { useDemo } from './demo-context';
+import { demoText } from './demo-messages';
 import { pickFiles, pickPhotos } from './pick-attachments';
-import { followThread, type Connection } from './sse';
+import type { Connection } from './sse';
 import { applyEvents, emptyTranscript } from './transcript';
 import { useApi } from './use-api';
+import { useFollow } from './use-follow';
 
 // Events are applied in small batches: opening a long conversation replays every stored event.
 const FLUSH_MS = 40;
 
 export function useThread(threadId: number) {
   const api = useApi();
-  const { state, revoked } = useAuth();
+  const follow = useFollow();
+  const demo = useDemo();
   const [transcript, dispatch] = useReducer(applyEvents, undefined, emptyTranscript);
   const [thread, setThread] = useState<Thread | null>(null);
   const [connection, setConnection] = useState<Connection>('connecting');
@@ -24,9 +27,6 @@ export function useThread(threadId: number) {
   useEffect(() => {
     lastSeq.current = transcript.lastSeq;
   }, [transcript.lastSeq]);
-
-  const server = state.status === 'paired' ? state.server : null;
-  const token = state.status === 'paired' ? state.token : null;
 
   // The conversation's title and how many events it has, so the screen knows when it has caught up.
   useEffect(() => {
@@ -48,7 +48,7 @@ export function useThread(threadId: number) {
   // Follow the stream; start over when the app comes back to the foreground, since the OS may have
   // closed the connection while it was away.
   useEffect(() => {
-    if (!server || !token) return;
+    if (!follow) return;
     const controller = new AbortController();
     let queue: ThreadEvent[] = [];
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -58,8 +58,7 @@ export function useThread(threadId: number) {
       queue = [];
       if (events.length) dispatch(events);
     };
-    void followThread({
-      session: { server, token },
+    void follow({
       threadId,
       after: lastSeq.current,
       signal: controller.signal,
@@ -68,13 +67,12 @@ export function useThread(threadId: number) {
         if (!timer) timer = setTimeout(flush, FLUSH_MS);
       },
       onConnection: setConnection,
-      onRevoked: revoked,
     });
     return () => {
       controller.abort();
       if (timer) clearTimeout(timer);
     };
-  }, [server, token, threadId, restart, revoked]);
+  }, [follow, threadId, restart]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (next) => {
@@ -102,6 +100,11 @@ export function useThread(threadId: number) {
   const attach = useCallback(
     async (kind: 'photo' | 'file', room: number): Promise<Attachment[]> => {
       if (!api || room <= 0) return [];
+      // The demo opens no picker and no camera: it says so instead.
+      if (demo.on) {
+        setError(demoText('demo.attach', demo.language));
+        return [];
+      }
       const added: Attachment[] = [];
       const problems: string[] = [];
       try {
@@ -124,7 +127,7 @@ export function useThread(threadId: number) {
       setError(problems.length ? problems.join(' ') : null);
       return added;
     },
-    [api, threadId],
+    [api, threadId, demo.on, demo.language],
   );
 
   const attachmentSource = useCallback((attachmentId: string) => (api ? api.attachmentSource(threadId, attachmentId) : undefined), [api, threadId]);

@@ -11,6 +11,8 @@ import { agentSummary, approvalModeLabel, canManageAgents, type Agent } from '@/
 import { describeSaveError } from '@/lib/agent-draft';
 import { useAuth } from '@/lib/auth-context';
 import { describeApiError } from '@/lib/api';
+import { useDemo } from '@/lib/demo-context';
+import { demoText } from '@/lib/demo-messages';
 import { radius, touch, useStyles, type Palette } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
 
@@ -21,7 +23,9 @@ export default function Agents() {
   const router = useRouter();
   const styles = useStyles(createStyles);
   const { state } = useAuth();
-  const allowed = state.status === 'paired' && canManageAgents(state.scopes);
+  const demo = useDemo();
+  // The demo lists its sample bots to anyone; they cannot be changed there.
+  const allowed = demo.on || (state.status === 'paired' && canManageAgents(state.scopes));
   const [choosing, setChoosing] = useState(false);
   const [agents, setAgents] = useState<Agent[] | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -106,7 +110,7 @@ export default function Agents() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}
           ListHeaderComponent={
             <View style={styles.header}>
-              <Button label={t("botSetup.add")} onPress={() => setChoosing(true)} />
+              {demo.on ? <Text style={styles.demo}>{demoText('demo.readOnly', demo.language)}</Text> : <Button label={t("botSetup.add")} onPress={() => setChoosing(true)} />}
               <SwitchRow label="Show archived" value={showArchived} onValueChange={setShowArchived} />
             </View>
           }
@@ -153,6 +157,7 @@ const createStyles = (p: Palette) =>
     header: { padding: 16, paddingBottom: 4 },
     error: { color: p.danger, padding: 12, fontSize: 14 },
     empty: { color: p.muted, fontSize: 15, padding: 20, textAlign: 'center' },
+    demo: { color: p.text, fontSize: 15 },
     row: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: p.border },
     archived: { opacity: 0.6 },
     rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 16, paddingVertical: 12 },

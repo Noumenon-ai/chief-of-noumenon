@@ -6,6 +6,8 @@ import { KeyboardScreen } from '@/components/keyboard-screen';
 import { Text, TextInput } from '@/components/text';
 import { MONO } from '@/lib/fonts';
 import { useAuth } from '@/lib/auth-context';
+import { useDemo } from '@/lib/demo-context';
+import { demoText } from '@/lib/demo-messages';
 import { describePairingError, describeServerCheck, PairingError } from '@/lib/pairing-api';
 import { formatPairingCode, normalizePairingCode } from '@/lib/pairing-link';
 import { describeServerUrlProblem, normalizeServerUrl, NOT_ENCRYPTED_NOTICE, serverLabel } from '@/lib/server-url';
@@ -22,6 +24,7 @@ export default function Pair() {
   const styles = useStyles(createStyles);
   const theme = useTheme();
   const { pair, notice } = useAuth();
+  const demo = useDemo();
   const router = useRouter();
   const params = useLocalSearchParams<{ server?: string; code?: string }>();
   const [server, setServer] = useState('');
@@ -141,6 +144,14 @@ export default function Pair() {
           {busy ? <ActivityIndicator color={theme.onAccent} /> : <Text style={styles.primaryText}>Connect</Text>}
         </Pressable>
 
+        {/* For a person with no server yet: sample content, labelled as such on every screen. */}
+        <View style={[styles.demo, demo.language === 'he' && styles.rtl]}>
+          <Pressable accessibilityRole="button" style={({ pressed }) => [styles.secondary, pressed && styles.pressed]} onPress={demo.enter}>
+            <Text style={styles.secondaryText}>{demoText('demo.try', demo.language)}</Text>
+          </Pressable>
+          <Text style={[styles.demoHelp, demo.language === 'he' && styles.rtlText]}>{demoText('demo.tryHelp', demo.language)}</Text>
+        </View>
+
         <Text style={styles.help}>
           Trouble connecting? Your server has to be reachable from this phone: on the same Wi-Fi, over a VPN such as Tailscale, or at a public HTTPS address. Use an https:// address, or http:// for an address on your own network.
         </Text>
@@ -172,6 +183,12 @@ const createStyles = (p: Palette) =>
     primary: { minHeight: touch.min + 4, justifyContent: 'center', backgroundColor: p.accent, borderRadius: radius.field, alignItems: 'center' },
     connect: { marginTop: 16, minHeight: touch.min + 4, justifyContent: 'center', backgroundColor: p.accent, borderRadius: radius.field, alignItems: 'center' },
     primaryText: { color: p.onAccent, fontSize: 16, fontWeight: '600' },
+    demo: { marginTop: 20, gap: 6 },
+    rtl: { direction: 'rtl' },
+    rtlText: { writingDirection: 'rtl' },
+    secondary: { minHeight: touch.min + 4, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: p.accentText, borderRadius: radius.field },
+    secondaryText: { color: p.accentText, fontSize: 16, fontWeight: '600' },
+    demoHelp: { fontSize: 14, color: p.muted, textAlign: 'center' },
     pressed: { opacity: 0.85 },
     disabled: { opacity: 0.5 },
     help: { marginTop: 20, fontSize: 13, color: p.muted },

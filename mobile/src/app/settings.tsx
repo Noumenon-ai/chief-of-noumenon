@@ -4,9 +4,11 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 
+import { DemoSettings } from '@/components/demo-settings';
 import { Text } from '@/components/text';
 import { canManageAgents } from '@/lib/agents';
 import { useAuth } from '@/lib/auth-context';
+import { useDemo } from '@/lib/demo-context';
 import { isPlainHttp, NOT_ENCRYPTED_NOTICE, serverLabel } from '@/lib/server-url';
 import { radius, useStyles, type Palette } from '@/lib/theme';
 
@@ -15,6 +17,8 @@ export default function Settings() {
   const router = useRouter();
   const { state, signOut } = useAuth();
   const [busy, setBusy] = useState(false);
+  const demo = useDemo();
+  if (demo.on) return <DemoSettings />;
   if (state.status !== 'paired') return null;
 
   const confirmSignOut = () => {

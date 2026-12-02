@@ -7,9 +7,11 @@ import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, useColorScheme, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
+import { DemoFrame } from '@/components/demo-bar';
 import { PairingLinkHandler } from '@/components/pairing-link-handler';
 import { FontsLoadedContext, Text, useFont } from '@/components/text';
 import { AuthProvider, useAuth } from '@/lib/auth-context';
+import { DemoProvider, useDemo } from '@/lib/demo-context';
 import { FONT_FILES } from '@/lib/font-assets';
 import { touch, useTheme } from '@/lib/theme';
 
@@ -31,21 +33,26 @@ function HeaderLink({ href, label, side }: { href: '/settings' | '/rooms'; label
 const SettingsLink = () => <HeaderLink href="/settings" label="Settings" side="right" />;
 const RoomsLink = () => <HeaderLink href="/rooms" label="Rooms" side="left" />;
 
+// While the demo is on, every screen carries its label; in the real app this adds nothing.
+const demoLayout = ({ children }: { children: React.ReactElement }) => <DemoFrame>{children}</DemoFrame>;
+
 function RootStack({ ready }: { ready: boolean }) {
   const { state } = useAuth();
+  const demo = useDemo();
   const theme = useTheme();
   const headerTitleStyle = useFont({ fontWeight: '600' });
-  if (state.status === 'loading' || !ready) {
+  if (state.status === 'loading' || !ready || !demo.ready) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.background }}>
         <ActivityIndicator />
       </View>
     );
   }
-  const paired = state.status === 'paired';
+  // The same screens serve a paired phone and the demo; what they talk to differs (lib/use-api.ts).
+  const inside = state.status === 'paired' || demo.on;
   return (
-    <Stack screenOptions={{ headerTitleStyle }}>
-      <Stack.Protected guard={paired}>
+    <Stack screenOptions={{ headerTitleStyle }} screenLayout={demoLayout}>
+      <Stack.Protected guard={inside}>
         <Stack.Screen name="index" options={{ title: 'Conversations', headerLeft: RoomsLink, headerRight: SettingsLink }} />
         <Stack.Screen name="search" options={{ title: 'Search' }} />
         <Stack.Screen name="rooms/index" options={{ title: 'Rooms' }} />
@@ -62,7 +69,7 @@ function RootStack({ ready }: { ready: boolean }) {
         <Stack.Screen name="room-settings" options={{ title: 'Room' }} />
         <Stack.Screen name="room-details" options={{ title: 'Room details' }} />
       </Stack.Protected>
-      <Stack.Protected guard={!paired}>
+      <Stack.Protected guard={!inside}>
         <Stack.Screen name="pair" options={{ title: 'Chief of Noumenon' }} />
         <Stack.Screen name="scan" options={{ title: 'Scan QR code', presentation: 'modal' }} />
       </Stack.Protected>
@@ -86,9 +93,11 @@ export default function RootLayout() {
       <ThemeProvider value={navigationTheme}>
         <FontsLoadedContext.Provider value={loaded}>
           <AuthProvider>
-            <StatusBar style="auto" />
-            <PairingLinkHandler />
-            <InteractiveActivity><RootStack ready={loaded || failed !== null} /></InteractiveActivity>
+            <DemoProvider>
+              <StatusBar style="auto" />
+              <PairingLinkHandler />
+              <InteractiveActivity><RootStack ready={loaded || failed !== null} /></InteractiveActivity>
+            </DemoProvider>
           </AuthProvider>
         </FontsLoadedContext.Provider>
       </ThemeProvider>

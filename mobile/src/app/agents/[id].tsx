@@ -28,6 +28,8 @@ import {
 import { APPROVAL_OPTIONS, canManageAgents, type ApprovalMode } from '@/lib/agents';
 import { useAuth } from '@/lib/auth-context';
 import { describeApiError } from '@/lib/api';
+import { useDemo } from '@/lib/demo-context';
+import { demoText } from '@/lib/demo-messages';
 import { engineLabel, engineProblem, findEngine, modelLabel, type Engine } from '@/lib/engines';
 import { useStyles, type Palette } from '@/lib/theme';
 import { useApi } from '@/lib/use-api';
@@ -45,7 +47,9 @@ export default function AgentEditor() {
   const router = useRouter();
   const styles = useStyles(createStyles);
   const { state } = useAuth();
-  const allowed = state.status === 'paired' && canManageAgents(state.scopes);
+  const demo = useDemo();
+  // The demo shows a sample bot's settings to anyone, and saves nothing.
+  const allowed = demo.on || (state.status === 'paired' && canManageAgents(state.scopes));
 
   const [original, setOriginal] = useState<AgentDraft | null>(creating ? EMPTY_DRAFT : null);
   const [draft, setDraft] = useState<AgentDraft>(EMPTY_DRAFT);
@@ -185,7 +189,7 @@ export default function AgentEditor() {
   return (
     <KeyboardScreen>
       <Stack.Screen options={{ title: creating ? 'New agent' : 'Edit agent' }} />
-      <ScrollView style={styles.flex} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.container, demo.on && styles.locked]} keyboardShouldPersistTaps="handled">
         {!creating && agentId !== null ? (
           <View style={styles.identity}>
             <Avatar agentId={agentId} name={draft.name} />
@@ -316,7 +320,11 @@ export default function AgentEditor() {
             {problem}
           </Text>
         ) : null}
-        <Button label={creating ? 'Create agent' : 'Save'} onPress={save} busy={saving} disabled={!dirty && !creating} />
+        {demo.on ? (
+          <Text style={styles.demo}>{demoText('demo.readOnly', demo.language)}</Text>
+        ) : (
+          <Button label={creating ? 'Create agent' : 'Save'} onPress={save} busy={saving} disabled={!dirty && !creating} />
+        )}
       </View>
     </KeyboardScreen>
   );
@@ -327,6 +335,9 @@ const createStyles = (p: Palette) =>
     flex: { flex: 1 },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
     container: { padding: 16, paddingBottom: 24 },
+    // Read-only in the demo: the fields can be read and scrolled, not changed.
+    locked: { pointerEvents: 'none' },
+    demo: { fontSize: 15, color: p.text },
     identity: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     muted: { fontSize: 13, color: p.muted, flexShrink: 1 },
     note: { fontSize: 13, color: p.notice },
