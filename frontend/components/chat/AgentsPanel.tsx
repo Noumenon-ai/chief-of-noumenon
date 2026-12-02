@@ -284,7 +284,9 @@ export function AgentsPanel({
   useEffect(() => {
     let live = true;
     Promise.all([
-      api.getComposioStatus().then(value => value.configured ? api.listComposioAccounts() : []),
+      // A paired device may not read connected-app accounts; the editor works without them.
+      api.getComposioStatus().then(value => value.configured ? api.listComposioAccounts() : [])
+        .catch(error => { if (error instanceof ApiError && error.code === "scope_denied") return []; throw error; }),
       collaboration.team(scopeTeam),
     ]).then(([accounts, value]) => {
       if (live) { setAppAccounts(accounts); setTeam(value); setDetailsError(null); }

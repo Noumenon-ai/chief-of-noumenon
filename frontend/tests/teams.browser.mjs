@@ -130,7 +130,9 @@ try {
     assert.equal(await chiefs.nth(1).getAttribute('aria-selected'), 'false');
     for (const index of [0, 1]) {
       const avatar = await chiefs.nth(index).locator('.channel-avatar').boundingBox();
-      assert.equal(Math.round(avatar.width), 56); assert.equal(Math.round(avatar.height), 56);
+      // 56 px where there is room; 44 px on a phone, where the rows must leave the screen to the conversation.
+      const size = width <= 720 ? 44 : 56;
+      assert.equal(Math.round(avatar.width), size); assert.equal(Math.round(avatar.height), size);
     }
     assert.equal(await chiefs.nth(0).locator('.channel-avatar').evaluate(el => getComputedStyle(el).outlineWidth), '3px', 'the selected chief keeps the 3 px ring');
 

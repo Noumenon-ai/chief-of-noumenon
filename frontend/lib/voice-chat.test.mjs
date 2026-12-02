@@ -161,6 +161,9 @@ test("empty and noise-only transcripts are dropped", () => {
   }
   assert.equal(cleanTranscript("  what is  next? "), "what is next?");
   assert.equal(cleanTranscript("[BLANK_AUDIO] okay"), "okay");
+  // A lone filler sound is dropped; real one-word answers and fillers inside a sentence stay.
+  for (const filler of ["Oh", "oh.", "Um...", "Hmm", "אה", "אוי!"]) assert.equal(cleanTranscript(filler), "", filler);
+  for (const kept of ["Yes", "No.", "ok", "Oh, send it", "כן", "אה, תשלח"]) assert.notEqual(cleanTranscript(kept), "", kept);
   assert.equal(cleanTranscript("שלום, מה שלומך?"), "שלום, מה שלומך?");
   assert.equal(cleanTranscript("x".repeat(20_000)).length, 8000);
 });

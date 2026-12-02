@@ -180,8 +180,14 @@ export function cleanTranscript(text: unknown): string {
     .replace(/\s+/g, " ")
     .trim();
   if (!/[\p{L}\p{N}]/u.test(words)) return "";
+  // A lone filler sound picked up from the room ("Oh", "um") is not a message worth a turn.
+  if (FILLERS.has(words.toLowerCase().replace(/[^\p{L}]/gu, ""))) return "";
   return words.slice(0, MAX_SPOKEN_CHARS);
 }
+
+// Sounds people make without meaning to say anything. One of these alone is dropped; inside a
+// sentence it stays. Words that can be an answer ("yes", "no", "ok") are deliberately not here.
+const FILLERS = new Set(["oh", "ooh", "uh", "uhh", "um", "umm", "hm", "hmm", "mm", "mmm", "ah", "ahh", "eh", "er", "erm", "huh", "אה", "אהה", "אמ", "אממ", "המ", "הממ", "אוי"]);
 
 function wordsOf(text: string): string[] {
   return text.toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/).filter(Boolean);

@@ -7,6 +7,7 @@ import { Bell, FileText, Monitor, RefreshCw, X } from "lucide-react";
 import { useVersionUpdate } from "@/lib/use-version-update";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { keyboardOpen } from "@/lib/keyboard";
 import { api, request, ApiError, isLaunchTokenMissing, type Agent, type Engine, type LocalStatus, type NotificationPreferences, type Thread } from "@/lib/api";
 import { notifyApprovalNeeded, notifyTurnCompletion } from "@/lib/desktop-notifications";
 import { activeAgents, approvalModeLabel, modelLabel } from "@/lib/agents";
@@ -275,6 +276,9 @@ export function ChatApp() {
       if (!viewport || viewport.scale !== 1) return;
       document.documentElement.style.setProperty("--app-height", `${viewport.height}px`);
       document.documentElement.style.setProperty("--viewport-top", `${viewport.offsetTop}px`);
+      // The software keyboard is up when the visible area is much shorter than the window. The
+      // phone layout then hides the avatar rows so the message box and the thread get the room.
+      document.documentElement.toggleAttribute("data-keyboard", keyboardOpen(viewport.height, window.innerHeight));
     };
     resize();
     viewport?.addEventListener("resize", resize);
@@ -284,6 +288,7 @@ export function ChatApp() {
       viewport?.removeEventListener("scroll", resize);
       document.documentElement.style.removeProperty("--app-height");
       document.documentElement.style.removeProperty("--viewport-top");
+      document.documentElement.removeAttribute("data-keyboard");
     };
   }, []);
   const [audioOpen, setAudioOpen] = useState(false);

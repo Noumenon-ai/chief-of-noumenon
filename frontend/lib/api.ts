@@ -16,6 +16,9 @@ export function isLocalApiEndpoint(): boolean {
   }
 }
 
+// Shown wherever a paired phone or browser asks for something only the owner's computer may do.
+export const LIMITED_ACCESS_TEXT = "This device is paired with limited access, so that is not available here. Use Chief on your computer.";
+
 class ApiError extends Error {
   status: number;
   // The backend's machine-readable cause when it gives one (for example
@@ -23,7 +26,8 @@ class ApiError extends Error {
   code: string | null;
 
   constructor(status: number, message: string, code: string | null = null) {
-    super(screenText(message));
+    // A paired device with limited access: say it in plain words, not "needs the admin scope".
+    super(code === "scope_denied" ? LIMITED_ACCESS_TEXT : screenText(message));
     this.status = status;
     this.code = code;
   }
