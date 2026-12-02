@@ -134,8 +134,9 @@ async def test_an_approved_command_runs_in_the_computer_not_on_the_host(rt, sess
     args = launch["args"]
     assert args[args.index("--tools") + 1] == ""  # no host tools at all
     config = json.loads(args[args.index("--mcp-config") + 1])
-    # the computer is the only source of host-like tools; the read-only memory search rides along
-    assert sorted(config["mcpServers"]) == ["computer", "memory"]
+    # the computer is the only source of host-like tools; the read-only memory search and the
+    # bot's own pages (docs/PAGES.md) ride along
+    assert sorted(config["mcpServers"]) == ["computer", "memory", "pages"]
     assert "--strict-mcp-config" in args and "--permission-prompt-tool" in args
     assert "own computer" in launch["system_prompt"]
     assert cli.log("start")[0]["tools"] is True
@@ -229,12 +230,12 @@ async def test_an_agent_without_a_computer_runs_as_before(rt, sessions, cli, doc
     await rt.send_turn(thread.id, "hi")
     await finished(sessions, thread.id)
     args = cli.launches[-1]["args"]
-    # No computer, no host tools: the only thing mounted is the agent's read-only
-    # memory search, asked about like any tool (docs/MEMORY.md).
+    # No computer, no host tools: the only things mounted are the agent's read-only
+    # memory search, asked about like any tool (docs/MEMORY.md), and its own pages (docs/PAGES.md).
     assert docker.calls() == []
     assert args[args.index("--tools") + 1] == ""
     config = json.loads(args[args.index("--mcp-config") + 1])
-    assert list(config["mcpServers"]) == ["memory"]
+    assert list(config["mcpServers"]) == ["memory", "pages"]
 
 
 def test_build_args_with_a_computer(tmp_path):

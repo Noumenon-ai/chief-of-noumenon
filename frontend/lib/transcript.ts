@@ -25,8 +25,13 @@ export type ChatCardItem = { kind: "chat_card"; key: string; turnId: number | nu
 
 export type WorkspaceJobTurn = { id: number; phase: "planning" | "execution"; goal: string };
 
+// A page a bot built (docs/PAGES.md): one item per create and update. `superseded` once a later save of the
+// same page exists in this conversation; only the newest card opens the page. Title and numbers are data.
+export type PageItem = { kind: "page"; key: string; turnId: number | null; pageId: number; title: string; version: number; action: "created" | "updated"; sizeBytes: number; superseded: boolean; ts?: string };
+
 export type TranscriptItem =
   | ChatCardItem
+  | PageItem
   | TeamJobItem
   | NeedsYouItem
   | { kind: "team_notice"; key: string; turnId: number | null; tone: "incident" | "escalation" | "refused" | "retried"; text: string; threadId: number | null }
@@ -206,6 +211,13 @@ export function applyEvent(state: Transcript, event: ThreadEvent): Transcript {
       if (data.kind === "call" && !validCallPayload(data)) return base;
       const call = data.kind === "call" ? { phoneNumber: text(data.phone_number), purpose: text(data.purpose), talkingPoints: data.talking_points as string[], details: text(data.details) } : {};
       return { ...base, items: [...state.items, { kind: "chat_card", key, turnId: id, cardId: data.id, cardKind: data.kind as ChatCardItem["cardKind"], question: text(data.question), options, provider: text(data.provider), name: text(data.name), brief: data.brief === true, answer: null, ...(typeof data.test_id === "number" ? { testId: data.test_id } : {}), ...(typeof data.agent_id === "number" ? { agentId: data.agent_id } : {}), ...(["composio", "connector"].includes(text(data.integration)) ? { integration: data.integration as "composio" | "connector" } : {}), ...(typeof data.reconnect_account_id === "string" ? { reconnectAccountId: data.reconnect_account_id } : {}), ...call }] };
+    }
+    case "page.saved": {
+      if (typeof data.page_id !== "number" || typeof data.version !== "number" || typeof data.title !== "string") return base;
+      const pageId = data.page_id;
+      return { ...base, items: [...state.items.map(item => item.kind === "page" && item.pageId === pageId && !item.superseded ? { ...item, superseded: true } : item),
+        { kind: "page", key, turnId: id, pageId, title: data.title, version: data.version, action: data.action === "updated" ? "updated" : "created",
+          sizeBytes: typeof data.size_bytes === "number" ? data.size_bytes : 0, superseded: false, ts: event.ts }] };
     }
     case "chat.card.answered":
       return { ...base, items: state.items.map(item => item.kind === "chat_card" && item.cardId === data.id && item.answer === null ? { ...item, answer: text(data.answer), answerTurnId: id } : item) };

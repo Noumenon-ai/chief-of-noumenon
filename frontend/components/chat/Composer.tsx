@@ -49,7 +49,10 @@ export function Composer({
   onJob,
   onVoiceChat,
   draftKey = null,
+  placeholderHint = null,
 }: {
+  // What the empty box says instead of the usual hint, such as "Message about <page>" beside an open page.
+  placeholderHint?: string | null;
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
@@ -395,7 +398,7 @@ export function Composer({
               }}
               readOnly={voicePhase === "recording" || voicePhase === "transcribing"}
               rows={1}
-              placeholder={blockedReason ?? (workingMode === "steer" ? t("composer.steerPlaceholder") : workingMode === "queue" ? t("composer.queuePlaceholder") : t("composer.placeholder"))}
+              placeholder={blockedReason ?? (workingMode === "steer" ? t("composer.steerPlaceholder") : workingMode === "queue" ? t("composer.queuePlaceholder") : placeholderHint ?? t("composer.placeholder"))}
               aria-label={t("composer.label")}
               className="voice-composer-input block w-full max-h-52 min-h-11 resize-none bg-transparent px-2.5 pt-1.5 pb-1 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint focus-visible:outline-none"
             />

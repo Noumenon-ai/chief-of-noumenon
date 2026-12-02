@@ -227,6 +227,48 @@ host administrator or compromised trusted process. No normal browser cookies
 or saved passwords are copied. Browser settings do not change shell/network
 permissions of the bot’s other tools. See [browser behavior](BROWSER.md).
 
+## Pages
+
+A [page](PAGES.md) is HTML written by a model, so it is untrusted content with
+its own boundary. The server stores title and HTML as text, never renders or
+cleans them, and returns the HTML only to the owner's signed-in session as a
+string in a JSON body; no route serves a page as a document, and no public or
+shared address exists. The web UI shows a page only in a sandboxed `<iframe>`
+loaded through `srcdoc`: an opaque origin with no cookies, storage or reach
+into the app, and no top navigation, popups, forms, downloads or modal dialogs.
+**Scripts are off by default**: the frame has `sandbox=""` and the policy says
+`script-src 'none'`, so no script of the page runs. The owner can turn
+Interactivity on for one page after a confirmation; the frame is then
+`sandbox="allow-scripts"` with inline scripts allowed. That setting is a column
+on the page that only the owner's admin session can change: no bot tool carries
+it, a bot's update and a restore keep it, and paired devices can only read it.
+The framed document is written by the app with a Content-Security-Policy as the
+first element of `<head>` (`default-src 'none'`, inline style, inline script
+only when interactive, `data:`/`blob:` images and media, `connect-src 'none'`,
+`form-action 'none'`, `base-uri 'none'`, `frame-src 'none'`, and
+`webrtc 'block'` as hardening for browsers that enforce it). The page sits in a second frame inside a trusted shell
+carrying the same policy, because only the embedding document's `frame-src`
+stops a frame from navigating itself. The app has no `postMessage` channel with
+a page. Links are inert and show their address as text.
+
+Bots use four tools scoped to the calling bot (the bot id comes from the running
+turn, never from arguments); another bot's page is "not found". A page write
+follows the conversation's approval mode exactly as a workspace file write:
+Plan refuses, Accept edits allows, otherwise a card waits for the person. Each
+call has its own approval row, spent before the write. Limits (title, 512 KB,
+200 per bot, 2000 per owner, write rate) are enforced on the server. A paired
+chat device may read pages; changes need the owner's admin session; assistant
+and browser-extension credentials reach nothing.
+
+Not covered: with Interactivity ON, WebRTC remains open. Chromium does not
+enforce `webrtc 'block'`, so a page whose scripts run could signal a small
+amount of its own content to an outside server; it still holds nothing of the
+app or the owner's session. With Interactivity off (the default) no script runs
+and this gap does not exist. DNS prefetch is outside Content-Security-Policy
+and was not tested. The
+approval card shows title, size and digest, not the HTML. The isolation is
+proven in Chromium only (`frontend/tests/pages.browser.mjs`).
+
 ## Web Push and activity
 
 Attention endpoints require the authenticated human browser/device session; the

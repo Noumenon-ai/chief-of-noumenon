@@ -312,6 +312,9 @@ async def delete_agent(db: AsyncSession, agent_id: int) -> None:
     await _pause_agent_routines(db, agent, "deleted")
     from app.services import agent_roles
     await agent_roles.remove(db, agent.owner_id, agent_id, commit=False)
+    # The bot's pages go with it, like its notes and skills (docs/PAGES.md).
+    from app.services import pages
+    await pages.remove_for_agent(db, agent_id)
     await db.execute(
         update(Thread)
         .where(Thread.agent_id == agent_id)

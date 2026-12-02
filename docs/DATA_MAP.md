@@ -89,6 +89,35 @@ card history under the existing retention/export lifecycle. Backups retain
 their own copies. Keep records readiness only; routine activation remains a
 separate routine write.
 
+## Pages
+
+[Pages](PAGES.md) a bot builds are stored in the main database. `page` holds the
+owner and bot IDs, the title (1 to 120 characters, the bot's or the owner's
+text), the newest version number and its size, `interactive` (a boolean, off by
+default: whether the owner allowed this page's scripts to run; only the owner's
+own session changes it, never a bot), the ID of the conversation the page was
+first made in, and created/updated times. `page_version` holds the page
+ID, version number, the HTML (at most 512 KB, exactly as the bot wrote it), its
+size, the creation time, who made it (`bot` with the turn ID, or `owner` with the
+version restored from). Only the last 10 versions of a page are kept; older ones
+are deleted when a newer one is saved.
+
+Page HTML is model-written content and may contain anything the bot knew when it
+wrote it, including text from connected apps the bot could read. It is returned
+only to the owner's signed-in session (and to a paired chat device, which can
+already read conversations) as JSON data, and is never sent to a third party by
+this feature: a page has no public link, and the frame it is shown in has no
+network. The bot's engine receives a page's HTML when the bot reads its own page
+with `page_read`, under the normal conversation rules for that engine.
+
+Conversation events (`page.saved`) and approval rows for page tools hold the
+page ID, title, version, size and a SHA-256 digest, never the HTML. Deleting a
+page deletes all its versions. Deleting a bot deletes its pages and versions;
+its conversations and their page cards stay under the existing retention and
+export lifecycle. Database backups retain their own copies. "Download .html"
+writes a file to the device that asked for it; that file is outside this app's
+control. The write-rate counters live in server memory only.
+
 ## Away summaries and browser Web Push
 
 - `owner_activity`: one row per `auth_session`, with runtime owner id, last

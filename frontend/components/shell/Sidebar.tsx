@@ -2,6 +2,7 @@
 
 import {
   Archive,
+  BookOpen,
   CalendarClock,
   ChevronDown,
   ChevronRight,
@@ -98,6 +99,7 @@ export function Sidebar({
   onOpenRoutines,
   onOpenPlanner,
   onOpenWorkflows,
+  onOpenLibrary,
   onNavigate,
   collaboration,
 }: {
@@ -120,6 +122,8 @@ export function Sidebar({
   onOpenRoutines?: () => void;
   onOpenPlanner?: () => void;
   onOpenWorkflows?: () => void;
+  // The pages of the bot in the open conversation (docs/PAGES.md).
+  onOpenLibrary?: () => void;
   onNavigate?: () => void;
   collaboration?: React.ReactNode;
 }) {
@@ -382,6 +386,19 @@ export function Sidebar({
             >
               <GitBranch size={16} aria-hidden="true" className="shrink-0 text-muted" />
               <span className="font-medium">{t("Workflows")}</span>
+            </button>
+          )}
+          {onOpenLibrary && (
+            <button
+              type="button"
+              onClick={() => {
+                onOpenLibrary();
+                onNavigate?.();
+              }}
+              className={cn(ROW, "hover:bg-hover/60")}
+            >
+              <BookOpen size={16} aria-hidden="true" className="shrink-0 text-muted" />
+              <span className="font-medium">{t("pages.library.entry")}</span>
             </button>
           )}
           <Link href="/apps/" className={cn(ROW, "hover:bg-hover/60")}>

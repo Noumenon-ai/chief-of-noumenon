@@ -70,9 +70,13 @@ async def test_codex_without_an_agent_or_with_notes_off_mounts_nothing(crt, sess
     thread = await crt.create_thread(provider="codex", agent_id=off.id)
     await crt.send_turn(thread.id, "hi")
     await finished(sessions, thread.id)
-    assert all("config" not in m["params"] for m in codex.received("thread/start"))
     from app.services.starter_team import RESOURCEFULNESS
     starts = codex.received("thread/start")
+    # A plain chat mounts nothing. A bot with notes off gets no memory server: the only server it has is
+    # its own pages (docs/PAGES.md), which every bot turn on Claude or Codex has.
+    assert "config" not in starts[0]["params"]
+    assert list(starts[1]["params"]["config"]["mcp_servers"]) == ["pages"]
+    assert all("memory" not in (m["params"].get("config") or {}).get("mcp_servers", {}) for m in starts)
     assert "developerInstructions" not in starts[0]["params"]
     assert RESOURCEFULNESS in starts[1]["params"]["developerInstructions"]
     assert "BEGIN NOTES" not in starts[1]["params"]["developerInstructions"]

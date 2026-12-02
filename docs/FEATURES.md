@@ -153,6 +153,17 @@ approval buttons. Browser voice recording uses the shared local transcription.
   phone calls are made and no audio is kept. See
   [Voice chat with one bot](EVERYDAY.md#voice-chat-with-one-bot).
 
+- **Pages.** A Claude or Codex bot can build a page for you: a dashboard, a
+  tracker, a report, a checklist or a comparison. It opens beside the chat (in
+  the conversation's place on a medium screen, full screen on a phone), the bot
+  can update it later, also from a routine, and it stays on your computer. Each
+  bot has a Library of its pages (open, rename, delete, Download .html) and the
+  last 10 versions can be viewed and restored. A page is untrusted: it is shown in a
+  sealed frame that cannot reach the network, the app or your files, with its
+  scripts off until you turn Interactivity on for that page. There is no
+  public link. Proven against a hostile page in Chromium with fixtures; not tried
+  with a real Claude or Codex turn. See [Pages](PAGES.md).
+
 - **Jobs.** Hand a bot a goal, approve its read-only plan, review a complete workspace change manifest and bounded text diffs, then Accept or Undo with per-file conflict protection. Start from chat or Tasks; formatted plans live in the job card, with expandable planning replies and goal-only message bubbles in chat. See [Jobs](JOBS.md).
 
 - **While you were away:** per-session, deterministic summaries of jobs, routines,

@@ -1,7 +1,7 @@
 "use client";
 
 import { withBase } from "@/lib/paths";
-import { BarChart3, CalendarDays, Folder, MoreHorizontal, ShieldCheck } from "lucide-react";
+import { BarChart3, BookOpen, CalendarDays, Folder, MoreHorizontal, ShieldCheck } from "lucide-react";
 import type { CSSProperties, ReactNode } from "react";
 import type { Agent } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -25,6 +25,7 @@ export function ChatHeader({
   computer,
   onApprovals,
   onFiles,
+  onLibrary,
   onUsage,
   onToday,
   onEditAgent,
@@ -32,6 +33,7 @@ export function ChatHeader({
   usageHint,
   trailing,
   computerButton,
+  pageButton,
   status,
 }: {
   title: string;
@@ -47,6 +49,8 @@ export function ChatHeader({
   approvalMode?: { label: string; hint: string };
   onApprovals?: () => void;
   onFiles?: () => void;
+  // The bot's pages (docs/PAGES.md).
+  onLibrary?: () => void;
   onUsage?: () => void;
   onToday?: () => void;
   onEditAgent?: () => void;
@@ -55,6 +59,8 @@ export function ChatHeader({
   // The notification bell and anything else that sits at the far right.
   trailing?: ReactNode;
   computerButton?: ReactNode;
+  // Medium screens with a page open: the button that shows the page again.
+  pageButton?: ReactNode;
   // Short text such as "Reconnecting…" or the engine's version.
   status?: { text: string; warn?: boolean } | null;
 }) {
@@ -63,6 +69,7 @@ export function ChatHeader({
   const secondary: Action[] = [];
   if (onApprovals) secondary.push({ key: "approvals", label: t("header.approvals"), icon: <ShieldCheck size={18} />, run: onApprovals });
   if (onFiles) secondary.push({ key: "files", label: t("header.files"), icon: <Folder size={18} />, run: onFiles });
+  if (onLibrary) secondary.push({ key: "library", label: t("pages.library.entry"), icon: <BookOpen size={18} />, run: onLibrary });
   if (onUsage) secondary.push({ key: "usage", label: t("header.usage"), icon: <BarChart3 size={18} />, run: onUsage, hint: usageHint });
   if (onToday) secondary.push({ key: "today", label: t("header.today"), icon: <CalendarDays size={18} />, run: onToday, hint: t("header.todayHint") });
 
@@ -80,6 +87,7 @@ export function ChatHeader({
       </div>
       {origin === "telegram" && <span className="telegram-label">Telegram</span>}
       {threadId != null && <JobCards key={threadId} threadId={threadId} popover />}
+      {pageButton}
       {computerButton}
       <Menu trigger={<IconButton label={t("header.more")}><MoreHorizontal size={18} /></IconButton>}>
         <MenuItem onSelect={() => window.location.assign(withBase("/settings/"))}>{t("palette.settings")}</MenuItem>

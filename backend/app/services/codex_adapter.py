@@ -35,7 +35,7 @@ from app.core import app_settings, codex_sandbox, turn_sandbox
 from app.core.codex_sandbox import ConfinementUnavailable, confinement_error
 from app.core.config import settings
 from app.core.logging import get_logger
-from app.services import browser_tab, cli_probe, composio_bridge, community_mcp_bridge, local_claude_runner, memory_bridge
+from app.services import browser_tab, cli_probe, composio_bridge, community_mcp_bridge, local_claude_runner, memory_bridge, page_tools
 from app.services.local_approval_broker import MAX_REVIEWABLE_INPUT_CHARS
 from app.services.local_claude_stream import summarize_tool
 from app.services.provider_adapter import (
@@ -620,6 +620,16 @@ class _CodexTurn:
                 "enabled": True, "enabled_tools": list(browser_tab.TOOL_NAMES), "default_tools_approval_mode": "approve",
             }
             instructions = f"{instructions}\n\n{browser_tab.TOOL_NOTE}" if instructions else browser_tab.TOOL_NOTE
+        if self.ctx.pages_launch is not None:
+            # The bot's own pages (docs/PAGES.md). Codex does not ask about these calls: the backend mailbox
+            # opens its own question for each one and saves a page only for the answer to it
+            # (pages_bridge.py), whatever this engine's mode is.
+            pages_launch = self.ctx.pages_launch
+            common.setdefault("config", {}).setdefault("mcp_servers", {})[page_tools.SERVER] = {
+                "command": pages_launch.command, "args": list(pages_launch.args), "env": dict(pages_launch.env),
+                "enabled": True, "enabled_tools": list(page_tools.TOOL_NAMES), "default_tools_approval_mode": "approve",
+            }
+            instructions = f"{instructions}\n\n{page_tools.TOOL_NOTE}" if instructions else page_tools.TOOL_NOTE
         if self.ctx.team_launch is not None:
             team_launch = self.ctx.team_launch
             common.setdefault("config", {}).setdefault("mcp_servers", {})["team"] = {
@@ -976,6 +986,10 @@ class _CodexTurn:
             elif (item.get("server") == browser_tab.SERVER and self.ctx.tab_launch is not None
                   and isinstance(item.get("tool"), str)):
                 name = browser_tab.PREFIX + item["tool"]
+                summary = summarize_tool(name, tool_input)
+            elif (item.get("server") == page_tools.SERVER and self.ctx.pages_launch is not None
+                  and isinstance(item.get("tool"), str)):
+                name = page_tools.PREFIX + item["tool"]
                 summary = summarize_tool(name, tool_input)
             elif (
                 item.get("server") == CODEX_COMPOSIO_SERVER

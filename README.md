@@ -52,7 +52,10 @@ can hand one tab of your own Chrome to a bot: it reads that tab, and every click
 and keystroke waits for your approval. In the website you can hold a
 [voice chat](docs/EVERYDAY.md#voice-chat-with-one-bot) with one bot: speech is
 transcribed on your computer, the answer is read by a voice of your own device,
-and approvals stay on screen. Shell and internet access can still disclose any
+and approvals stay on screen. A bot can build you a [page](docs/PAGES.md), such
+as a dashboard, a tracker or a report: it opens beside the chat, stays on your
+computer with its last 10 versions, has no public link, and is shown in a sealed
+frame with no network, with scripts off until you turn them on for that page. Shell and internet access can still disclose any
 workspace data the bot can read. See [security](docs/SECURITY.md).
 
 On 2026-11-04, live Linux checks showed that Claude Code and Codex could not

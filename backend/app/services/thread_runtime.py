@@ -236,6 +236,8 @@ class TurnRecorder:
         # Seq of the last event this run stored (None before the first), used to
         # tag typing deltas so a stream can drop one a stored message supersedes.
         self._last_seq: int | None = None
+        # Calls of page_read in flight: their result is the page's HTML, which is not stored in an event.
+        self._page_reads: set = set()
 
     @property
     def lost(self) -> bool:
@@ -255,6 +257,17 @@ class TurnRecorder:
         if type == 'tool.completed' and isinstance(data.get('output'), str):
             output, truncated = store.cap_tool_output(data['output'])
             data = {**data, 'output': output, 'truncated': bool(data.get('truncated')) or truncated}
+        if type == "tool.started":
+            from app.services import page_tools
+            if str(data.get("name", "")).startswith(page_tools.PREFIX):
+                # A page's HTML is kept in the page store only, never in a conversation event.
+                if isinstance(data.get("input"), dict):
+                    data = {**data, "input": page_tools.durable_input(data["input"])}
+                if str(data["name"]).endswith("page_read"):
+                    self._page_reads.add(data.get("call_id"))
+        elif type == "tool.completed" and data.get("call_id") in self._page_reads:
+            self._page_reads.discard(data.get("call_id"))
+            data = {**data, "output": "Page HTML returned to the bot. It is kept in the page, not in the conversation.", "truncated": False}
         if type == "tool.started":
             from app.services.chat_card_schema import TOOLS
             card_tool = next((name for name in TOOLS if name in str(data.get("name", "")) or name in str(data.get("summary", ""))), None)
@@ -1409,6 +1422,7 @@ class ThreadRuntime:
         computer_bridge = None
         workspace_bridge = None
         tab_bridge = None
+        pages_bridge = None
         try:
             try:
                 # An agent with a computer runs its tools there or not at all:
@@ -1501,6 +1515,12 @@ class ThreadRuntime:
                     tab_bridge = browser_tab_bridge.BrowserTabBridge(self, run)
                     run.ctx.tab_launch = tab_bridge.launch
                     tab_bridge.start()
+                from app.services import pages_bridge as page_mailbox
+                if page_mailbox.available(self, run, adapter):
+                    # The bot's own pages (docs/PAGES.md): every write is gated by the mailbox itself.
+                    pages_bridge = page_mailbox.PagesBridge(self, run)
+                    run.ctx.pages_launch = pages_bridge.launch
+                    pages_bridge.start()
                 # Watched from here: starting a computer can take a while, and
                 # is not the engine doing nothing.
                 run.touch()
@@ -1543,6 +1563,8 @@ class ThreadRuntime:
                 await workspace_bridge.close()
             if tab_bridge is not None:
                 await tab_bridge.close()
+            if pages_bridge is not None:
+                await pages_bridge.close()
             if computer_bridge is not None:
                 await computer_bridge.close()
             await self.computers.release_turn(binding, run.turn_id)
@@ -1703,6 +1725,7 @@ class ThreadRuntime:
             connector_bridge=old.connector_bridge,
             workspace_launch=old.workspace_launch,
             tab_launch=old.tab_launch,
+            pages_launch=old.pages_launch,
             composio_exact_tools=old.composio_exact_tools,
             routine_uninterrupted=old.routine_uninterrupted,
             community_launch=old.community_launch, community_tools=list(old.community_tools),

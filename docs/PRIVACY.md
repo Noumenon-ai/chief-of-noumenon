@@ -32,6 +32,13 @@ Your choices can send data to third parties:
   alerts and approval interactions when enabled. Incoming media is not downloaded
   by the app and does not start turns. The fallback Whisper path processes voice locally;
   optional cloud audio transcription sends audio to its configured provider.
+- [Pages](PAGES.md) a bot builds for you (dashboards, trackers, reports) are
+  stored on your computer in the app's database, with their last 10 versions.
+  A page contains what the bot wrote into it, which can include information the
+  bot read for you. Pages are not shared: there is no public link, and a page is
+  shown in a sealed frame that cannot load from or send to the network. You can
+  rename, download and delete a page in the bot's Library; deleting a page or
+  its bot deletes every version. A downloaded file is yours to keep or remove.
 - A browser tab handed over with the [browser extension](EXTENSION.md) is read
   by the bot it was handed to: the visible text and element labels of that tab,
   on every page it shows while handed over, go to that bot's engine and are

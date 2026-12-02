@@ -30,6 +30,7 @@ import { botSetupMessages } from "./locales/bot-setup.ts";
 import { handedTabMessages, handedTabHebrew } from "./locales/handed-tab.ts";
 import { teamsMessages, teamsHebrew } from "./locales/teams.ts";
 import { voiceChatMessages, voiceChatHebrew } from "./locales/voice-chat.ts";
+import { pagesMessages, pagesHebrew } from "./locales/pages.ts";
 
 export const en = {
   ...firstMessages,
@@ -42,6 +43,7 @@ export const en = {
   ...handedTabMessages,
   ...teamsMessages,
   ...voiceChatMessages,
+  ...pagesMessages,
   "updates.available": "Update available",
   "voice.browserPrivacy": "Browser voice typing sends audio to your browser maker: Google in Chrome. Other browsers choose their own processor.",
   "voice.browserFallback": "Browser voice typing is unavailable. Using transcription on your computer; keep speaking.",
@@ -685,7 +687,7 @@ export const en = {
 
 // Locale catalogs provide translated shared interface copy; any missing entry uses English.
 export type MessageKey = Exclude<keyof typeof en,
-  "settings.nav.cheat-sheet" | "settings.summary.cheat-sheet" | `messenger.${string}` | `chat.blocked.${string}` | `first.${string}` | "Cheat sheet" | "Shortcuts and habits for working with your bots." | `oneTap.${string}` | `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}` | `handedTab.${string}` | `teams.${string}` | `voiceChat.${string}`
+  "settings.nav.cheat-sheet" | "settings.summary.cheat-sheet" | `messenger.${string}` | `chat.blocked.${string}` | `first.${string}` | "Cheat sheet" | "Shortcuts and habits for working with your bots." | `oneTap.${string}` | `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}` | `handedTab.${string}` | `teams.${string}` | `voiceChat.${string}` | `pages.${string}`
   | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing"
   | "voice.recording" | "voice.language" | "voice.auto" | "voice.record" | "voice.stop" | "voice.opening" | "voice.transcribing"
   | "phone.account" | "phone.noPhone" | "phone.sameAccount" | "phone.counts"
@@ -1356,6 +1358,7 @@ Object.assign(writableCatalogs.he, auditHebrew);
 Object.assign(writableCatalogs.he, handedTabHebrew);
 Object.assign(writableCatalogs.he, teamsHebrew);
 Object.assign(writableCatalogs.he, voiceChatHebrew);
+Object.assign(writableCatalogs.he, pagesHebrew);
 
 function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);

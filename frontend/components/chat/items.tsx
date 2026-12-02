@@ -7,6 +7,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { canAlwaysAllow, isScreenInput } from "@/lib/approvals";
 import { tabActionKey } from "@/lib/handed-tab";
+import { pageActionKey } from "@/lib/pages";
 import { isComputerTool } from "@/lib/computers";
 import { screenText } from "@/lib/screen-text";
 import { receiptLabel, relativeReceipt } from "@/lib/control-room";
@@ -337,7 +338,9 @@ export function ApprovalCard({
   const screenInput = !browserSite && isScreenInput(item.tool);
   const handoff = item.approvalKind === "handoff";
   // An action in the owner's own handed browser tab (docs/EXTENSION.md): its own words, never a saved rule.
-  const tabAction = tabActionKey(item.tool);
+  // Saving a page the bot built (docs/PAGES.md): its own words; the card shows title, size and digest.
+  const pageAction = pageActionKey(item.tool);
+  const tabAction = tabActionKey(item.tool) ?? pageAction;
   const byRule = item.resolvedBy === "saved_rule";
   const savedRuleId = remembered?.ruleId ?? (byRule ? item.ruleId : null);
   const undone = savedRuleId != null && undoneRules.includes(savedRuleId);
@@ -352,7 +355,7 @@ export function ApprovalCard({
       {pending ? (
         <p className="text-xs font-medium text-ink">
           {isComputerTool(item.tool) && <ComputerBadge />}
-          {handoff ? "Take control in the Computer panel, sign in by hand, then Continue. This expires after 10 minutes." : <>{isComputerTool(item.tool) ? (screenInput ? t("approval.computerRequest") : t("approval.isolatedRequest")) : null}{tabAction ? t("handedTab.approval.note") : null} {t("approval.waitUntilAllowed")}</>}
+          {handoff ? "Take control in the Computer panel, sign in by hand, then Continue. This expires after 10 minutes." : <>{isComputerTool(item.tool) ? (screenInput ? t("approval.computerRequest") : t("approval.isolatedRequest")) : null}{tabAction ? t(pageAction ? "pages.approval.note" : "handedTab.approval.note") : null} {t("approval.waitUntilAllowed")}</>}
         </p>
       ) : (
         <button type="button" onClick={() => setOpen(o => !o)} aria-expanded={open} title={open ? t("chat.approval.hide") : t("chat.approval.show")} className="flex w-full cursor-pointer items-center gap-2 text-left text-xs font-medium touch:min-h-9">

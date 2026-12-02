@@ -3,7 +3,7 @@ import { AwaySummary } from "./AwaySummary";
 import { channelOrder, engineName, previewText } from "@/lib/control-room";
 
 import Link from "next/link";
-import { Bell, Monitor, RefreshCw, X } from "lucide-react";
+import { Bell, FileText, Monitor, RefreshCw, X } from "lucide-react";
 import { useVersionUpdate } from "@/lib/use-version-update";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -13,6 +13,8 @@ import { activeAgents, approvalModeLabel, modelLabel } from "@/lib/agents";
 import { pendingApprovals, type NeedsYouItem } from "@/lib/transcript";
 import { attachmentProblem, conversationUsage, formatCost, formatTokens, MAX_ATTACHMENTS } from "@/lib/everyday";
 import { FilesPanel } from "./FilesPanel";
+import { PageFrame } from "./PageFrame";
+import { PageLibrary } from "./PageLibrary";
 import { UsageView } from "./UsagePanel";
 import { SkillsPanel } from "./SkillsPanel";
 import { Inspector } from "@/components/shell/Inspector";
@@ -1168,6 +1170,33 @@ export function ChatApp() {
     window.addEventListener("messenger-tools", open);
     return () => window.removeEventListener("messenger-tools", open);
   }, []);
+  // A page a bot built, open beside the chat (docs/PAGES.md). It belongs to one bot: it is shown only while
+  // that bot's conversation is, and it closes by itself when the owner moves to another bot or a room.
+  const [openPage, setOpenPage] = useState<{ id: number; title: string; agentId: number | null } | null>(null);
+  const [pageView, setPageView] = useState<"page" | "chat">("page");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const pageOpener = useRef<HTMLElement | null>(null);
+  const pageWide = useMediaQuery("(min-width: 1101px)");
+  const pagePhone = useMediaQuery("(max-width: 720px)", false);
+  const pageMode = pageWide ? "beside" : pagePhone ? "full" : "swap";
+  const shownPage = openPage && roomId === null && ready && (openPage.agentId === null || !activeBot || activeBot.id === openPage.agentId) ? openPage : null;
+  const shownPageId = shownPage?.id ?? null;
+  const pageKnownVersion = shownPageId === null ? null
+    : transcript.items.reduce<number | null>((newest, item) => item.kind === "page" && item.pageId === shownPageId && item.version > (newest ?? 0) ? item.version : newest, null);
+  const showPage = (id: number, title: string, agentId: number | null, opener: HTMLElement | null) => {
+    pageOpener.current = opener;
+    setPageView("page");
+    setOpenPage({ id, title, agentId });
+  };
+  const closePage = () => {
+    setOpenPage(null);
+    const opener = pageOpener.current;
+    pageOpener.current = null;
+    // Focus goes back to what opened the page, when it is still there.
+    window.setTimeout(() => { if (opener?.isConnected) opener.focus(); }, 0);
+  };
+  const setPageTitle = (title: string) => setOpenPage(current => current && current.title !== title ? { ...current, title } : current);
+  const openLibrary = activeBot && ready && roomId === null ? () => setLibraryOpen(true) : undefined;
   const buildHeader = (withSidebar: boolean) => (
     <ChatHeader
       origin={thread?.origin}
@@ -1206,6 +1235,12 @@ export function ChatApp() {
       }
       onApprovals={admin && ready ? () => setApprovalsOpen(true) : undefined}
       onFiles={canReadFiles && ready && threadId !== null && thread !== null ? () => setFilesOpen(true) : undefined}
+      onLibrary={openLibrary}
+      pageButton={shownPage && pageMode === "swap" && pageView === "chat" ? (
+        <button type="button" className="computer-toggle" data-testid="page-show-page" title={t("pages.frame.showPageHint", { title: shownPage.title })} onClick={() => setPageView("page")}>
+          <FileText size={16} aria-hidden="true" />{t("pages.frame.showPage")}
+        </button>
+      ) : undefined}
       onUsage={admin && ready ? () => setPanel("usage") : undefined}
       onToday={admin && ready ? () => void refreshToday() : undefined}
       usageHint={conversationTotal}
@@ -1269,6 +1304,7 @@ export function ChatApp() {
       onOpenRoutines={admin && ready && agents !== null ? () => setRoutinesOpen(true) : undefined}
       onOpenPlanner={admin && ready && agents !== null ? () => setPlannerOpen(true) : undefined}
       onOpenWorkflows={admin && ready && agents !== null ? () => setWorkflowsOpen(true) : undefined}
+      onOpenLibrary={openLibrary}
       onNavigate={() => { setDrawerOpen(false); setModelDraft(null); }}
     />
   );
@@ -1324,7 +1360,7 @@ export function ChatApp() {
   }
 
   return (
-    <div className={`control-room${computerInline && computerOpen ? " computer-open" : ""}`}>
+    <div className={`control-room${computerInline && computerOpen ? " computer-open" : ""}${shownPage ? ` page-open page-${pageMode}` : ""}`} data-page-view={shownPage ? pageView : undefined}>
       <a
         href="#conversation"
         className="sr-only z-50 rounded-field bg-raised px-3 py-2 text-sm font-medium text-ink shadow-lg focus:not-sr-only focus:absolute focus:left-3 focus:top-3"
@@ -1339,6 +1375,12 @@ export function ChatApp() {
       <div className="team-body">
       <TeamBots group={group} threads={threads} selected={threadAgent?.id ?? (thread ? null : startingAgent?.id ?? null)} snapshots={railSnapshots} onNew={startChat}
         onOptions={admin && group?.teamId != null ? () => setTeamOptionsOpen(true) : undefined} />
+      {shownPage && (
+        <PageFrame key={shownPage.id} pageId={shownPage.id} title={shownPage.title} layout={pageMode} knownVersion={pageKnownVersion}
+          onClose={closePage} onTitle={setPageTitle}
+          onLibrary={openLibrary}
+          onShowChat={pageMode === "swap" ? () => setPageView("chat") : undefined} />
+      )}
       <div className="control-chat relative flex min-w-0 flex-1 flex-col">
       {buildHeader(true)}
       {updateAvailable && !updateDismissed && (
@@ -1490,6 +1532,7 @@ export function ChatApp() {
               agent={threadAgent ? { id: threadAgent.id, name: threadAgent.name } : startingAgent ? { id: startingAgent.id, name: startingAgent.name } : null}
               emptyAction={admin && choosable.length === 0 && agents !== null ? { label: "Set up your first bot", onClick: () => { setAgentsCreate(true); setAgentsOpen(true); } } : signInAction}
               onStarter={text => { setDraft(text); setFocusComposer(true); }}
+              onOpenPage={(id, title, opener) => showPage(id, title, threadAgent?.id ?? null, opener)}
               emptyHint={
                 selectedEngine && !selectedEngine.available
                   ? `${selectedEngine.label} is not ready: ${(selectedEngine.reason ?? "check it in Settings").replace(/\.+$/, "")}.`
@@ -1625,6 +1668,7 @@ export function ChatApp() {
             chosenSkills={chosenSkills}
             onToggleSkill={skillAgentId !== null ? (name) => setChosenSkills((names) => toggleSkill(names, name)) : undefined}
             onSaveAsSkill={canSaveSkill ? () => { setSkillSeed({ source: { thread_id: threadId!, turn_id: skillTurnId! }, nonce: Date.now() }); setPanel("skills"); } : undefined}
+            placeholderHint={shownPage ? t("pages.composer.about", { title: shownPage.title }) : null}
           />
           )}
           </>}
@@ -1645,6 +1689,17 @@ export function ChatApp() {
       {admin && panel === "usage" && (
         <Inspector title={t("header.usage")} inline={false} onClose={() => setPanel(null)}>
           <UsageView />
+        </Inspector>
+      )}
+      {libraryOpen && activeBot && (
+        <Inspector title={t("pages.library.title", { name: activeBot.name })} inline={false} onClose={() => setLibraryOpen(false)}>
+          <PageLibrary agent={{ id: activeBot.id, name: activeBot.name }}
+            onOpen={page => { setLibraryOpen(false); showPage(page.id, page.title, page.agent_id, null); }}
+            onChanged={(id, change) => {
+              if (openPage?.id !== id) return;
+              if (change.deleted) setOpenPage(null);
+              else if (change.title) setPageTitle(change.title);
+            }} />
         </Inspector>
       )}
       {admin && panel === "skills" && threadAgent && (

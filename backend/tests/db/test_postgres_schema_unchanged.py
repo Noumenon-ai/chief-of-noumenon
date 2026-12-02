@@ -36,6 +36,7 @@ ATTENTION_TABLES = {"owner_activity", "push_subscription", "push_delivery"}
 AGENT_TEST_TABLES = {"agent_test"}
 WORKSPACE_JOB_TABLES = {"workspace_job", "workspace_job_file"}
 WORKFLOW_TABLES = {"workflow", "workflow_run"}
+PAGE_TABLES = {"page", "page_version"}
 
 
 def postgres_ddl(table_names: set[str]) -> str:
@@ -92,6 +93,7 @@ def test_every_table_is_covered_by_one_of_the_snapshots():
         | AGENT_TEST_TABLES
         | ATTENTION_TABLES
         | AGENT_ROLE_TABLES
+        | PAGE_TABLES
     )
     assert covered_tables == set(Base.metadata.tables)
     assert not original_tables() & F04_TABLES
@@ -165,3 +167,7 @@ def test_attention_tables_compile_to_their_reviewed_postgres_schema():
 
 def test_role_tables_compile_to_reviewed_postgres_schema():
     assert postgres_ddl(AGENT_ROLE_TABLES) == snapshot_text(HERE / "postgres_schema_agent_roles.sql")
+
+
+def test_page_tables_compile_to_their_reviewed_postgres_schema():
+    assert postgres_ddl(PAGE_TABLES) == snapshot_text(HERE / "postgres_schema_pages.sql")

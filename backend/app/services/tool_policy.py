@@ -1,7 +1,7 @@
 """Every automatic tool decision passes through the durable approval gate."""
 from app.computers import policy as computers
 from app import composio_generic
-from app.services import browser_tab, composio_policy
+from app.services import browser_tab, composio_policy, page_tools
 from app.team import policy as teams
 
 
@@ -25,6 +25,17 @@ def automatic(tool, mode, run, arguments):
         if name in browser_tab.INPUTS:
             return ('denied', 'plan_mode') if mode == 'plan' else None
         return 'denied', 'unknown_tab_tool'
+    if tool.startswith(page_tools.PREFIX):
+        # A bot's own pages (pages_bridge.py). Reading is free. Creating or updating one is a local,
+        # reversible write of the bot's own material: the same decision as a workspace file write below.
+        name = tool.removeprefix(page_tools.PREFIX)
+        if name in page_tools.READS:
+            return 'allowed', 'page_read'
+        if name not in page_tools.WRITES:
+            return 'denied', 'unknown_page_tool'
+        if mode == 'plan':
+            return 'denied', 'plan_mode'
+        return ('allowed', 'accept_edits') if mode == 'accept_edits' else None
     if tool.startswith('mcp__memory__'):
         # Read-only search of the agent's own history (memory_bridge.py).
         return ('allowed', 'memory_read') if tool in ('mcp__memory__session_search', 'mcp__memory__session_read') else ('denied', 'unknown_memory_tool')

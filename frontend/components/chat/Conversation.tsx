@@ -34,6 +34,7 @@ import {
 
 import { JobPlanningReply } from "./Jobs";
 import { ChatCard } from "./ChatCard";
+import { PageCard } from "./PageCard";
 import { NeedsYouCard } from "./NeedsYouCard";
 import { RoutineChangeCard } from "./RoutineChangeCard";
 import { DelegationCard, AgentCreatedCard, TeamNoticeCard, TeamSetupCard } from "./TeamCards";
@@ -105,7 +106,10 @@ export function Conversation({
   agent = null,
   loading = false,
   endedVoiceChat = null,
+  onOpenPage,
 }: {
+  // Opens a page a bot built beside the chat (docs/PAGES.md).
+  onOpenPage?: (pageId: number, title: string, opener: HTMLElement | null) => void;
   workspace?: string | null;
   computerId?: number | null;
   onTakeOver?: () => void;
@@ -256,6 +260,8 @@ export function Conversation({
             switch (item.kind) {
               case "chat_card":
                 node = threadId !== null ? <ChatCard key={item.key} item={item} threadId={threadId} agentId={agent?.id} running={transcript.runningTurnId !== null} /> : null; break;
+              case "page":
+                node = <PageCard key={item.key} item={item} onOpen={onOpenPage} />; break;
               case "needs_you":
                 if (item.rows.length > 0) break;
                 node = <NeedsYouCard key={item.key} item={item} />; break;

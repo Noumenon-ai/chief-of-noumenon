@@ -42,6 +42,20 @@ A spoken message carries a small waveform and the word Spoken beside the speaker
 
 Focus is the 2 px ring; Escape hangs up; focus moves to Hang up when the call starts and back to the message box when it ends. Hebrew mirrors the bar. With reduced motion the meter does not move: it shows two fixed heights, quiet and hearing you. No horizontal page scroll at 320, 390 and 1440 px. `frontend/tests/voice-chat.browser.mjs` checks these rules.
 
+## Pages (extension, owner's decision of 2026-12-01)
+
+Mode: extend. The owner approved pages a bot builds for the owner on 2026-12-01, private first. Every Messenger token, type and component style is kept; nothing else is restyled.
+
+In a conversation a saved page is a receipt line in the mono receipt style, then a raised card with 20 px corners: a document icon, the title in 14 px 600 text, the version in 12 px muted text, and a filled pill **Open** at least 44 px high. Once the page was saved again, the earlier card shows the muted words **Updated below** instead of the button.
+
+An open page is a surface with a line border and 20 px corners. Its quiet header is 66 px high: the title in 15 px 600 text, a borderless version select in 12 px muted text under it, then ghost pill buttons (Chat on medium screens, Library, and a round close button). Under the header is one row with the standard switch, labelled Interactivity, and a 12 px muted line: "Filters, switches and live charts are off. Text and tables work." when off. Turning it on opens the standard small confirmation with three short sentences and Cancel and Turn on; a paired chat device sees the switch disabled. Library cards carry a small pill badge, Interactive (accent tint) or Scripts off (neutral). A raised note bar under the header says which older version is shown and offers Restore this version and Show the newest. A 11 px muted line at the bottom says the page was written by a bot and runs in a sealed frame. The page content is the bot's own, on a white surface by default, and is never styled by the app.
+
+Over 1100 px the page is the large part and the conversation is a 400 px panel beside it; the chiefs row and the team panel are hidden while a page is open and return when it closes. From 721 to 1100 px the page takes the conversation's place and a Page button in the chat header brings it back after Chat. Up to 720 px the page covers the screen, with a 44 px close button; Escape closes it while focus is in the page's header (keys pressed inside the page stay inside it). The message box says Message about (title) while a page is open.
+
+The Library is the standard side sheet: a card per page with the title, last update, version and size, and bordered pill buttons Open, Download .html, Rename and Delete (danger text). Rename is a small dialog with one field; Delete is the standard confirmation. Empty, loading and error states use the shared plain-language patterns.
+
+Focus is the 2 px ring and lands on the page's title when it opens and back on the card's Open button when it closes. Hebrew mirrors the layout. Phone targets are at least 44 px. No horizontal scroll of the app at 320, 390, 900 and 1440 px; the page scrolls inside its own frame. `frontend/tests/pages.browser.mjs` checks these rules.
+
 ## Tokens and typography
 
 Light is default: app/inset #f4f2ff, surface #ffffff, raised #ebe7ff, hover #e4dfff, line #d9d4f2, ink #1b1740, muted #4b4670, faint #5f5a85, accent/focus/owner bubble #4338ca, white accent and owner text, signal #92400e on #fef3c7.

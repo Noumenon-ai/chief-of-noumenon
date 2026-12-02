@@ -493,3 +493,35 @@ button { transition: background-color 120ms ease; }
   .voice-meter i { height: 6px; }
   .voice-meter[data-hearing] i { height: 16px; }
 }
+
+/* Pages a bot built (docs/PAGES.md). Extends Messenger: the conversation surface, its 20 px corners,
+   line borders, pill buttons and the receipt line. The page content is the bot's own, on a white
+   surface, inside a sandboxed frame; nothing here styles it. Three layouts, set by ChatApp:
+   beside (over 1100 px): the page is large and the chat is a narrower panel next to it;
+   swap (721 to 1100 px): the page stands in the conversation's place, with a toggle back to the chat;
+   full (phone): the page covers the screen and has a close button. */
+.page-pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg-surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.page-pane-head { display: flex; flex: none; align-items: center; gap: 4px; min-height: 66px; padding-block: 8px; padding-inline: 20px 8px; border-bottom: 1px solid var(--line); background: var(--bg-surface); }
+.page-pane-head button:focus-visible, .page-pane-note button:focus-visible, .page-version-select:focus-visible, .page-card button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.page-pane-head h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+.page-version-select { max-width: 100%; min-height: 28px; padding: 2px 4px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ink-muted); font-size: 12px; cursor: pointer; }
+.page-version-select:hover { border-color: var(--line); }
+.page-pane-note { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--bg-raised); color: var(--ink); font-size: 13px; }
+.page-pane-mode { flex: none; padding: 4px 20px; border-bottom: 1px solid var(--line); background: var(--bg-surface); }
+.control-room.page-full .page-pane-mode { padding-inline: 12px; }
+.page-pane-body { position: relative; flex: 1 1 auto; min-height: 0; background: #ffffff; overflow: auto; }
+.page-pane-body > [role=status], .page-pane-body > [role=alert] { background: var(--bg-surface); color: var(--ink); min-height: 100%; }
+.page-frame { display: block; width: 100%; height: 100%; border: 0; background: #ffffff; }
+.page-pane-foot { flex: none; padding: 6px 20px; border-top: 1px solid var(--line); color: var(--ink-muted); font-size: 11px; line-height: 1.4; }
+.control-room.page-beside { width: min(1680px, calc(100% - 48px)); }
+.control-room.page-beside > .team-row, .control-room.page-beside .team-panel { display: none; }
+.control-room.page-beside .team-body { gap: 20px; }
+.control-room.page-beside .team-body > .page-pane { flex: 1 1 0; }
+.control-room.page-beside .team-body > .control-chat { flex: 0 0 400px; width: 400px; max-width: 400px; margin-inline: 0; }
+.control-room.page-swap .team-body > .page-pane { flex: 1 1 auto; max-width: 760px; margin-inline: auto; }
+.control-room.page-swap[data-page-view=page] .team-body > .control-chat { display: none; }
+.control-room.page-swap[data-page-view=chat] .team-body > .page-pane { display: none; }
+.control-room.page-full .team-body > .page-pane { position: fixed; inset: 0; z-index: 30; border: 0; border-radius: 0; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+.control-room.page-full .page-pane-head { min-height: 55px; padding-inline-start: 12px; }
+.control-room.page-full .page-pane-note, .control-room.page-full .page-pane-foot { padding-inline: 12px; }
+.control-room.page-full .page-version-select { min-height: 44px; }

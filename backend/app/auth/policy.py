@@ -100,6 +100,12 @@ CHAT_ROUTES: tuple[tuple[frozenset[str], re.Pattern[str]], ...] = tuple(
         # The handed browser tab (docs/EXTENSION.md): see it and take it back. Taking back only removes access.
         ({"GET"}, "/browser-tab/handoffs"),
         ({"POST"}, "/browser-tab/handoffs/[0-9a-f]{32}/end"),
+        # Pages a bot built (docs/PAGES.md): list and open them, as data. A chat device already reads every
+        # conversation. Renaming, restoring and deleting stay with the owner's admin session.
+        ({"GET"}, "/pages"),
+        ({"GET"}, f"/pages/{_ID}"),
+        ({"GET"}, f"/pages/{_ID}/versions"),
+        ({"GET"}, f"/pages/{_ID}/versions/{_ID}"),
     )
 )
 
