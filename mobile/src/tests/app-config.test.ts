@@ -28,4 +28,15 @@ describe('app.json', () => {
     expect(config.expo.ios.config?.usesNonExemptEncryption).toBe(false);
     expect(String(config.expo.ios.infoPlist.NSLocalNetworkUsageDescription)).toMatch(/^Chief of Noumenon connects to your own server/);
   });
+
+  // Expo's native code is compiled against one exact React Native. A drift here cannot be seen by
+  // JavaScript tests and crashes the iPhone app at launch (2026-12-02: Expo core 58.1 with React
+  // Native 0.88.0, missing RCTStatusBarAppearance). `npx expo install --fix` restores the match.
+  it('uses the React Native version this Expo release was built for', () => {
+    const bundled = jest.requireActual<Record<string, string>>('expo/bundledNativeModules.json');
+    const installed = jest.requireActual<{ version: string }>('react-native/package.json').version;
+    const declared = jest.requireActual<{ dependencies: Record<string, string> }>('../../package.json').dependencies['react-native'];
+    expect(installed).toBe(bundled['react-native']);
+    expect(declared).toBe(bundled['react-native']);
+  });
 });
