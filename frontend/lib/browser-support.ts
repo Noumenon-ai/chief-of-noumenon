@@ -23,6 +23,14 @@ export function noticeLanguage(saved: string | null | undefined, browser: string
   return /^(he|iw)\b/i.test(chosen) ? "he" : "en";
 }
 
+/** Inline styles for the notice: it must look right exactly where the stylesheet does not load. */
+export const BROWSER_NOTICE_STYLE = {
+  display: "none", background: "#fef3c7", color: "#1b1740", borderBottom: "2px solid #92400e", padding: "14px 16px",
+  font: "16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif",
+} as const;
+
+// The notice is part of the page (app/layout.tsx renders it hidden) and this script only reveals
+// it. A node inserted by script would be removed again when the app starts, as a hydration mismatch.
 // Plain ES5 on purpose: it must run in the old browsers it is for. Must match the functions
 // above (browser-support.test.mjs runs both against the same inputs).
-export const BROWSER_SUPPORT_SCRIPT = `(function(){var ok=false;try{ok=typeof CSSLayerBlockRule!=="undefined"&&!!(window.CSS&&CSS.supports&&CSS.supports("color","color-mix(in srgb, red, red)"))}catch(e){}if(ok)return;var s=null;try{s=localStorage.getItem("od-language")}catch(e){}var c=(s==="he"||s==="en")?s:(navigator.language||"");var he=/^(he|iw)\\b/i.test(c);function show(){if(document.getElementById("${BROWSER_NOTICE_ID}"))return;var n=document.createElement("div");n.id="${BROWSER_NOTICE_ID}";n.setAttribute("role","alert");n.setAttribute("dir",he?"rtl":"ltr");n.setAttribute("lang",he?"he":"en");n.style.cssText="background:#fef3c7;color:#1b1740;border-bottom:2px solid #92400e;padding:14px 16px;font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;text-align:start";n.appendChild(document.createTextNode(he?${JSON.stringify(BROWSER_NOTICE_TEXT.he)}:${JSON.stringify(BROWSER_NOTICE_TEXT.en)}));document.body.insertBefore(n,document.body.firstChild)}if(document.body)show();else document.addEventListener("DOMContentLoaded",show)})();`;
+export const BROWSER_SUPPORT_SCRIPT = `(function(){var ok=false;try{ok=typeof CSSLayerBlockRule!=="undefined"&&!!(window.CSS&&CSS.supports&&CSS.supports("color","color-mix(in srgb, red, red)"))}catch(e){}if(ok)return;var s=null;try{s=localStorage.getItem("od-language")}catch(e){}var c=(s==="he"||s==="en")?s:(navigator.language||"");var he=/^(he|iw)\\b/i.test(c);function show(){var n=document.getElementById("${BROWSER_NOTICE_ID}");if(!n)return;var parts=n.getElementsByTagName("span");for(var i=0;i<parts.length;i++){parts[i].style.display=(parts[i].getAttribute("lang")==="he")===he?"block":"none"}n.style.display="block"}if(document.getElementById("${BROWSER_NOTICE_ID}"))show();document.addEventListener("DOMContentLoaded",show);window.addEventListener("load",show)})();`;
