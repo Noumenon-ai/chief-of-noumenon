@@ -96,7 +96,7 @@ workflows:
           set -euo pipefail
           xcodebuild -workspace mobile/ios/ChiefofNoumenon.xcworkspace -scheme ChiefofNoumenon -configuration Release \
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$CM_BUILD_DIR/sim-build" \
-            CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ARCHS=arm64 | tail -40
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM= ONLY_ACTIVE_ARCH=YES ARCHS=arm64 | tail -40
           ls "$CM_BUILD_DIR/sim-build/Build/Products/Release-iphonesimulator/"
       - name: Capture the demo
         script: |
@@ -111,8 +111,26 @@ workflows:
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           export PATH="$PATH:$HOME/.maestro/bin"
           mkdir -p "$CM_BUILD_DIR/store-shots" && cd "$CM_BUILD_DIR/store-shots"
-          maestro --device "$DEVICE" test "$CM_BUILD_DIR/mobile/store-screenshots.yaml" || { xcrun simctl io "$DEVICE" screenshot failure.png; exit 1; }
+          # Start the app once by hand first and keep its output: if it cannot start, the reason is in
+          # launch.log and in the crash reports below, not hidden behind a failed screen check.
+          codesign -dv "$CM_BUILD_DIR/sim-build/Build/Products/Release-iphonesimulator/ChiefofNoumenon.app" 2>&1 | head -5 || true
+          ( xcrun simctl launch --console-pty "$DEVICE" com.noumenon.chief > launch.log 2>&1 & echo $! > launch.pid )
+          sleep 25
+          xcrun simctl io "$DEVICE" screenshot first-launch.png || true
+          kill "$(cat launch.pid)" 2>/dev/null || true
+          tail -40 launch.log || true
+          collect() {
+            xcrun simctl spawn "$DEVICE" log show --last 5m --style compact --predicate 'process == "ChiefofNoumenon"' > app-log.txt 2>&1 || true
+            cp "$HOME"/Library/Logs/DiagnosticReports/ChiefofNoumenon* . 2>/dev/null || true
+            ls -la
+          }
+          maestro --device "$DEVICE" test "$CM_BUILD_DIR/mobile/store-screenshots.yaml" || { xcrun simctl io "$DEVICE" screenshot failure.png; collect; exit 1; }
+          collect
           sips -g pixelWidth -g pixelHeight *.png | grep -E "pixel|png"
     artifacts:
       - store-shots/*.png
+      - store-shots/*.log
+      - store-shots/*.txt
+      - store-shots/*.ips
+      - store-shots/*.crash
       - ~/.maestro/tests/**/*.png

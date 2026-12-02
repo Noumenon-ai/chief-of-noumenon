@@ -17,7 +17,8 @@
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
-        "NSLocalNetworkUsageDescription": "Chief of Noumenon connects to your own server on this network when you pair it with an http:// address."
+        "NSLocalNetworkUsageDescription": "Chief of Noumenon connects to your own server on this network when you pair it with an http:// address.",
+        "CFBundleDisplayName": "Chief"
       },
       "buildNumber": "1",
       "config": {
