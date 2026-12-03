@@ -2,7 +2,7 @@ import { roleText } from "@/lib/role-messages";
 import { InteractiveActivity } from "@/components/interactive-activity";
 import { attentionMessages } from "@/lib/attention-messages";
 import { useFonts } from 'expo-font';
-import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, enableLegacyHeaderAppearance } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, useColorScheme, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -15,6 +15,12 @@ import { AuthProvider, useAuth } from '@/lib/auth-context';
 import { DemoProvider, useDemo } from '@/lib/demo-context';
 import { FONT_FILES } from '@/lib/font-assets';
 import { touch, useTheme } from '@/lib/theme';
+
+// These screens are built for a solid navigation bar with the screen below it. On iOS 26 and later the
+// bar is translucent and lies over the screen unless this is called (seen on the simulator: the bar
+// covered the demo label and the first line of every screen). expo-router marks the call deprecated:
+// when it is removed, each screen has to inset its own content by the header height instead.
+enableLegacyHeaderAppearance();
 
 // A header link is a full-size touch target around its words, with room on the side facing the title.
 function HeaderLink({ href, label, side }: { href: '/settings' | '/rooms'; label: string; side: 'left' | 'right' }) {
