@@ -1,4 +1,5 @@
 # Walks the demo for the App Store screenshots (codemagic.yaml, chief-ios-screenshots).
+# Rows are matched as patterns: a row's accessible text also carries the bot and the time.
 appId: com.noumenon.chief
 ---
 - launchApp:
@@ -9,10 +10,10 @@ appId: com.noumenon.chief
 - takeScreenshot: 05-pair
 - tapOn: "Try the demo"
 - extendedWaitUntil:
-    visible: "Reply about Thursday"
+    visible: ".*Reply about Thursday.*"
     timeout: 20000
 - takeScreenshot: 01-conversations
-- tapOn: "Reply about Thursday"
+- tapOn: ".*Reply about Thursday.*"
 - scrollUntilVisible:
     element: "Allow"
     direction: DOWN
@@ -24,8 +25,8 @@ appId: com.noumenon.chief
 # iOS has no system back button: reopen the app (the demo setting is kept) to return to the list.
 - launchApp
 - extendedWaitUntil:
-    visible: "Plan for the week"
+    visible: ".*Plan for the week.*"
     timeout: 30000
-- tapOn: "Plan for the week"
+- tapOn: ".*Plan for the week.*"
 - waitForAnimationToEnd
 - takeScreenshot: 04-plan
