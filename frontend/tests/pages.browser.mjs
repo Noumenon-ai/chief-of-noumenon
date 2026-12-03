@@ -222,7 +222,7 @@ try {
     page.on('websocket', socket => sockets.push(socket.url()));
     context.on('page', other => { if (other !== page) popups.push(other.url()); });
     const words = he
-      ? { open: 'פתיחה', below: 'עודכן בהמשך', created: `נוצר דף: ${TITLE} · גרסה 1 · 2 KB`, updated: `הדף עודכן: ${TITLE} · גרסה 3 · 9 KB`, about: `הודעה על ${TITLE}`, usual: 'כתבו לבוט',
+      ? { open: 'פתיחה', below: 'עודכן בהמשך', created: `נוצר דף: ${TITLE} · גרסה 1 · 2 KB`, updated: `הדף עודכן: ${TITLE} · גרסה 3 · 9 KB`, about: `הודעה על ${TITLE}`, usual: width <= 720 ? 'הודעה' : 'כתבו לבוט',
         close: 'סגירת הדף', library: 'ספרייה', chat: "צ'אט", pageButton: 'דף', more: 'פעולות נוספות', tools: 'כל השיחות והכלים', libraryTitle: 'ספרייה: Analyst', rename: 'שינוי שם', remove: 'מחיקה',
         download: 'הורדת ‎.html', deleteTitle: 'למחוק את הדף הזה?', deleteConfirm: 'מחיקת הדף', cancel: 'ביטול', save: 'שמירה', restore: 'שחזור הגרסה הזאת', old: 'אתם צופים בגרסה 1. החדשה ביותר היא גרסה 3.',
         restored: 'גרסה 1 שוחזרה כגרסה 4.', gone: 'הדף הזה נמחק, ולכן אין מה לפתוח.', failed: 'לא הצלחנו לפתוח את הדף. בדקו שהמחשב שלכם דולק ונסו שוב.', retry: 'לנסות שוב', loading: 'פותח את הדף…',
@@ -232,7 +232,7 @@ try {
         confirmTitle: 'להפעיל אינטראקטיביות בדף הזה?', confirmBody: 'סקריפטים בדף הזה ירוצו במסגרת אטומה שאין לה גישה ל-Chief שלכם או לאינטרנט.',
         confirmGap: 'יש פער ידוע אחד: דף עם סקריפטים יכול לאותת כמות קטנה מהתוכן שלו לשרת חיצוני דרך WebRTC.', confirmAdvice: 'הפעילו רק בדפים שביקשתם.',
         turnOn: 'הפעלה', deviceLine: 'משנים את זה במחשב שלכם.', badgeOn: 'אינטראקטיבי', badgeOff: 'סקריפטים כבויים' }
-      : { open: 'Open', below: 'Updated below', created: `Page created: ${TITLE} · version 1 · 2 KB`, updated: `Page updated: ${TITLE} · version 3 · 9 KB`, about: `Message about ${TITLE}`, usual: 'Message your bot',
+      : { open: 'Open', below: 'Updated below', created: `Page created: ${TITLE} · version 1 · 2 KB`, updated: `Page updated: ${TITLE} · version 3 · 9 KB`, about: `Message about ${TITLE}`, usual: width <= 720 ? 'Message' : 'Message your bot',
         close: 'Close page', library: 'Library', chat: 'Chat', pageButton: 'Page', more: 'More', tools: 'All chats and tools', libraryTitle: 'Library: Analyst', rename: 'Rename', remove: 'Delete',
         download: 'Download .html', deleteTitle: 'Delete this page?', deleteConfirm: 'Delete page', cancel: 'Cancel', save: 'Save', restore: 'Restore this version', old: 'You are looking at version 1. The newest is version 3.',
         restored: 'Version 1 was restored as version 4.', gone: 'This page was deleted, so there is nothing to open.', failed: 'This page could not be opened. Check that your computer is on and try again.', retry: 'Try again', loading: 'Opening the page…',

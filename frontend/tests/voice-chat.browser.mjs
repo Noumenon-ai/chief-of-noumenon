@@ -197,6 +197,12 @@ const focusRing = locator => locator.evaluate(el => {
   return el === document.activeElement && el.matches(':focus-visible') && style.outlineStyle === 'solid' && parseFloat(style.outlineWidth) >= 2;
 });
 
+// On a phone the start button is in the message box's "+" sheet (slimming pass of 2026-12-02); it is inline on a wider screen.
+const isPhone = page => page.viewportSize().width <= 720;
+const openMore = async page => { await page.locator('.composer-more').click(); await page.getByRole('dialog').waitFor(); };
+const closeMore = async page => { await page.keyboard.press('Escape'); await page.getByRole('dialog').waitFor({ state: 'hidden' }); };
+const startCall = async page => { if (isPhone(page)) await openMore(page); await page.getByTestId('voice-chat-start').click(); };
+
 let checks = 0;
 try {
   // --- the whole call, at every width and in both languages ----------------------------------
@@ -207,16 +213,28 @@ try {
     await fits('before the call');
 
     // The button: only while the box is empty, named, large enough, reachable by keyboard.
+    const phone = isPhone(page);
     const start = page.getByTestId('voice-chat-start');
+    if (phone) { assert.equal(await start.count(), 0, 'not inline on a phone'); await openMore(page); }
     await start.waitFor();
-    assert.equal(await start.getAttribute('aria-label'), text.start);
+    assert.equal(phone ? (await start.innerText()).trim() : await start.getAttribute('aria-label'), text.start);
     await tall(start, 'the start button');
+    if (phone) await closeMore(page);
     const box = page.locator('.chat-composer textarea');
     await box.fill('typing instead');
+    if (phone) await openMore(page);
     assert.equal(await start.count(), 0, 'no voice chat button while a message is being typed');
+    if (phone) await closeMore(page);
     await box.fill('');
-    await start.waitFor();
-    await box.focus();
+    if (phone) {
+      // By keyboard: Enter on "+" opens the sheet, Tab reaches the button inside it.
+      await page.locator('.composer-more').focus();
+      await page.keyboard.press('Enter');
+      await page.getByRole('dialog').waitFor();
+    } else {
+      await start.waitFor();
+      await box.focus();
+    }
     for (let i = 0; i < 12 && !(await start.evaluate(el => el === document.activeElement)); i++) await page.keyboard.press('Tab');
     assert.equal(await focusRing(start), true, 'the start button shows the focus ring');
     await page.screenshot({ path: `${screenshots}composer-${width}-${language}.png` });
@@ -347,7 +365,9 @@ try {
     await page.screenshot({ path: `${screenshots}card-${width}-${language}.png` });
 
     // While the approval waits the composer is blocked, so no new call is offered: answer on screen.
+    if (phone) await openMore(page);
     assert.equal(await page.getByTestId('voice-chat-start').count(), 0);
+    if (phone) await closeMore(page);
     await page.locator('.approval-allow').click();
     await wait(() => server.approvals.length === 1, 'the approval is answered on screen');
     assert.deepEqual(server.approvals[0], { id: 'first-approval', decision: 'allow' });
@@ -355,7 +375,7 @@ try {
     server.push('turn.completed', {}, 3);
 
     // A second call: the remembered voice and speed, mute, the transcript button, hang up by button.
-    await page.getByTestId('voice-chat-start').click();
+    await startCall(page);
     await bar.waitFor();
     await wait(async () => (await state.innerText()) === text.listening, 'listening again');
     await mute.focus();
@@ -404,7 +424,7 @@ try {
   for (const language of ['en', 'he']) {
     const text = TEXT[language];
     const { page, server, fits, state, wait, say, synth, done } = await open({ width: 390, language, voices: REMOTE_VOICES });
-    await page.getByTestId('voice-chat-start').click();
+    await startCall(page);
     await wait(async () => (await state.innerText()) === text.listening, 'listening');
     const note = page.getByTestId('voice-call-silent');
     await note.waitFor();
@@ -431,7 +451,7 @@ try {
   for (const language of ['en', 'he']) for (const [options, key] of [[{ speech: 'missing' }, 'noSpeech'], [{ transcription: false }, 'noTranscription']]) {
     const text = TEXT[language];
     const { page, server, fits, done } = await open({ width: 320, language, ...options });
-    await page.getByTestId('voice-chat-start').click();
+    await startCall(page);
     const problem = page.getByTestId('voice-chat-problem');
     await problem.waitFor();
     assert.equal(await problem.innerText(), text[key]);
@@ -446,7 +466,7 @@ try {
   }
   for (const language of ['en', 'he']) {
     const { page, server, done } = await open({ width: 390, language, microphone: 'denied' });
-    await page.getByTestId('voice-chat-start').click();
+    await startCall(page);
     await page.locator('.chat-composer').getByText(TEXT[language].denied).waitFor();
     assert.equal(await page.getByTestId('voice-call').count(), 0);
     assert.equal(await page.getByTestId('voice-chat-card').count(), 0, 'a call that never started leaves no card');
@@ -458,7 +478,7 @@ try {
   // --- the level meter moves, when motion is allowed -------------------------------------------
   {
     const { page, state, wait, done } = await open({ width: 1440, language: 'en', reducedMotion: 'no-preference' });
-    await page.getByTestId('voice-chat-start').click();
+    await startCall(page);
     await wait(async () => (await state.innerText()) === 'Listening', 'listening');
     const level = () => page.locator('.voice-meter').evaluate(el => Number(el.style.getPropertyValue('--voice-level') || 0));
     await page.waitForTimeout(300);
@@ -476,7 +496,7 @@ try {
   // --- another bot's conversation hangs up ------------------------------------------------------
   {
     const { page, server, state, wait, done } = await open({ width: 1440, language: 'en' });
-    await page.getByTestId('voice-chat-start').click();
+    await startCall(page);
     await wait(async () => (await state.innerText()) === 'Listening', 'listening');
     await page.locator('[role=tab][data-bot="2"]').first().click();
     await wait(() => server.ended.length === 1, 'switching bot hangs up');
@@ -492,7 +512,7 @@ try {
   {
     const text = TEXT.en;
     const { page, server, state, wait, done } = await open({ width: 390, language: 'en' });
-    await page.getByTestId('voice-chat-start').click();
+    await startCall(page);
     await wait(async () => (await state.innerText()) === text.listening, 'listening');
     server.streamDown = true;
     await wait(async () => (await state.innerText()) === text.reconnecting, 'reconnecting');

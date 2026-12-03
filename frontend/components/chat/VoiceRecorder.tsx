@@ -2,6 +2,7 @@
 import { browserSpeechLanguage, createBrowserSpeech, showBrowserSpeechPrivacy, type BrowserSpeechSession, type SpeechHost } from "@/lib/browser-speech";
 import { Mic, Square } from "lucide-react";
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { createPortal } from "react-dom";
 import { request } from "@/lib/api";
 import { recordingProblem } from "@/lib/control-room";
 import { useT } from "@/lib/use-i18n";
@@ -14,7 +15,7 @@ export type VoiceRecorderHandle = { stopAndSend: () => void };
 const LIMIT = 20 * 1024 * 1024;
 
 // Unmounting (including changing chats) stops capture and discards its result.
-export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, onSettings, disabled }: {
+export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, onSettings, disabled, languageHost }: {
   ref: Ref<VoiceRecorderHandle>;
   draft: string;
   onDraft: (text: string) => void;
@@ -23,6 +24,9 @@ export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, onSetting
   // Told once what the server allows: its voice settings, or null when this sign-in may not record.
   onSettings?: (settings: VoiceSettings | null) => void;
   disabled: boolean;
+  // The phone's one-row message box: the language choice is drawn inside this element (the "+" sheet)
+  // while it exists, and the notes are a line of their own above the row. Undefined keeps both inline.
+  languageHost?: HTMLElement | null;
 }) {
   const t = useT();
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings | null>(null);
@@ -179,16 +183,27 @@ export function VoiceRecorder({ ref, draft, onDraft, onFinal, onPhase, onSetting
     current.start();
   };
   const label = t(phase === "recording" ? "voice.stop" : phase === "starting" ? "voice.opening" : phase === "transcribing" ? usingBrowser ? "voice.finishing" : "voice.transcribing" : "voice.record");
-  return <><div className="voice-recorder">
-    {(voiceSettings?.languages.length ?? 0) > 1 && <select aria-label={t("voice.language")} title={t("voice.language")} value={language} disabled={disabled || phase !== "idle" || !voiceSettings} onChange={event => {
-      setLanguage(event.target.value);
-      saveVoiceLanguage(event.target.value);
-    }}>
-      <option value="auto">{t("voice.auto")}</option>
-      {voiceSettings?.languages.map(code => <option key={code} value={code} lang={code}>{voiceLanguageName(code)}</option>)}
-    </select>}
-    <button type="button" aria-label={label} title={label} aria-pressed={phase === "recording"} disabled={(disabled && phase !== "recording") || phase === "starting" || phase === "transcribing"} onClick={() => void record()}>
+  const compact = languageHost !== undefined;
+  const choice = (voiceSettings?.languages.length ?? 0) > 1 && <select aria-label={t("voice.language")} title={t("voice.language")} value={language} disabled={disabled || phase !== "idle" || !voiceSettings} onChange={event => {
+    setLanguage(event.target.value);
+    saveVoiceLanguage(event.target.value);
+  }}>
+    <option value="auto">{t("voice.auto")}</option>
+    {voiceSettings?.languages.map(code => <option key={code} value={code} lang={code}>{voiceLanguageName(code)}</option>)}
+  </select>;
+  const microphone = <button type="button" aria-label={label} title={label} aria-pressed={phase === "recording"} disabled={(disabled && phase !== "recording") || phase === "starting" || phase === "transcribing"} onClick={() => void record()}>
     {phase === "recording" ? <Square size={18} /> : <Mic size={18} />}
-  </button>{(notice || phase !== "idle") && <span role="status">{notice ? t(notice) : phase === "recording" ? t("voice.recording") : label}</span>}</div>
+  </button>;
+  const status = (notice || phase !== "idle") && <span role="status">{notice ? t(notice) : phase === "recording" ? t("voice.recording") : label}</span>;
+  if (compact) return <>
+    {(status || privacyNotice) && <div className="voice-recorder-notes">{status}{privacyNotice && <p role="note">{t("voice.browserPrivacy")}</p>}</div>}
+    <div className="voice-recorder">
+      {choice && languageHost && createPortal(<label className="composer-sheet-field"><span>{t("voice.language")}</span>{choice}</label>, languageHost)}
+      {microphone}
+    </div>
+  </>;
+  return <><div className="voice-recorder">
+    {choice}
+    {microphone}{status}</div>
     {privacyNotice && <p role="note" className="mx-2 mt-14 mb-2 text-xs text-muted">{t("voice.browserPrivacy")}</p>}</>;
 }

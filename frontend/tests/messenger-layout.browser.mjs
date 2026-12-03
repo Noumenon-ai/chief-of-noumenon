@@ -140,7 +140,8 @@ try {
       assert.ok(box.height >= 48);
     }
     assert.equal(Math.round((await page.locator('.approval-allow').first().boundingBox()).width), Math.round((await page.locator('.approval-deny').first().boundingBox()).width));
-    assert.equal(await page.locator('p.message-bubble').evaluate(el => getComputedStyle(el).fontSize), '17px');
+    // A phone reads 15 px messages (slimming pass of 2026-12-02); wider screens keep 17 px.
+    assert.equal(await page.locator('p.message-bubble').evaluate(el => getComputedStyle(el).fontSize), width > 720 ? '17px' : '15px');
     assert.equal(await page.locator('p.message-bubble').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
     const owner = await page.locator('p.message-bubble').boundingBox();
     const bot = await page.locator('.bot-bubble').boundingBox();

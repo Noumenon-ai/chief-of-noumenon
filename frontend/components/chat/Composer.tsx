@@ -1,15 +1,17 @@
 "use client";
 
-import { ArrowUp, AudioLines, Paperclip, Sparkles, Square, X } from "lucide-react";
+import { ArrowUp, AtSign, AudioLines, Link2, ListChecks, Paperclip, Plus, Save, Sparkles, Square, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { focusIdea, shouldFocusMessage } from "@/lib/first-ten-minutes";
 import { cn } from "@/lib/cn";
 import { isLongPaste, isSendKey, livePastes, removePaste } from "@/lib/composer";
 import { loadDraft, saveDraft } from "@/lib/drafts";
 import { useT } from "@/lib/use-i18n";
+import { useMediaQuery } from "@/lib/use-media-query";
 import { MAX_SKILLS_PER_MESSAGE, skillCompletions, type SkillSummary } from "@/lib/skills";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { Button } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { PendingAttachments } from "./Attachments";
 import { VoiceRecorder, type VoiceRecorderHandle } from "./VoiceRecorder";
@@ -22,6 +24,7 @@ const MAX_HEIGHT_PX = 200;
 
 
 // The message box: full-width text area with chips on top and action bar (paperclip, skills, Send/Stop) on the bottom.
+// On a phone it is one row: "+", the text, the microphone and Send; the other tools open from "+".
 // Enter sends, Shift+Enter adds a line, and Enter during IME composition does neither.
 export function Composer({
   value,
@@ -103,6 +106,23 @@ export function Composer({
   const [voiceState, setVoiceState] = useState<{ key: string | null; phase: VoicePhase }>({ key: draftKey, phase: "idle" });
   const voicePhase = voiceState.key === draftKey ? voiceState.phase : "idle";
   const pendingVoiceSend = useRef<{ key: string | null; text: string } | null>(null);
+  // The one-row layout of a phone. It follows the screen, except in the middle of a recording: the
+  // microphone is drawn in another place there, and moving it would end the recording.
+  const narrow = useMediaQuery("(max-width: 720px)", false);
+  const [phone, setPhone] = useState(narrow);
+  if (phone !== narrow && voicePhase === "idle") setPhone(narrow);
+  // The "+" sheet. An action runs after the sheet has closed and focus is back on "+", so a dialog
+  // that the action opens returns focus there too.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const more = useRef<HTMLButtonElement>(null);
+  const afterMore = useRef<(() => void) | null>(null);
+  const [languageHost, setLanguageHost] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (moreOpen || !afterMore.current) return;
+    const timer = window.setTimeout(() => { const run = afterMore.current; afterMore.current = null; more.current?.focus(); run?.(); }, 0);
+    return () => window.clearTimeout(timer);
+  }, [moreOpen]);
+  const fromMore = (run: () => void) => { afterMore.current = run; setMoreOpen(false); };
   // What the server allows for recording: undefined until it has answered, null when it refuses.
   const [voiceSettings, setVoiceSettings] = useState<VoiceSettings | null | undefined>(undefined);
   const [voiceChatNotice, setVoiceChatNotice] = useState<{ key: string | null; problem: string } | null>(null);
@@ -217,6 +237,32 @@ export function Composer({
   const offerVoiceChat = !!onVoiceChat && value.trim() === "" && files.length === 0 && chosenSkills.length === 0
     && voicePhase === "idle" && !sending && !running && blockedReason === null;
 
+  const recorder = (
+    <VoiceRecorder key={draftKey} ref={voice} draft={value} disabled={sending} languageHost={phone ? languageHost : undefined}
+      onDraft={onChange} onPhase={phase => setVoiceState({ key: draftKey, phase })} onSettings={setVoiceSettings}
+      onFinal={(text, send) => {
+        if (send) pendingVoiceSend.current = { key: draftKey, text };
+        onChange(text);
+      }} />
+  );
+  const fileInput = onAddFiles && (
+    <input
+      ref={picker}
+      type="file"
+      multiple
+      hidden
+      aria-hidden
+      tabIndex={-1}
+      accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.wav,.mp3,.m4a,.ogg,.flac,.webm,image/png,image/jpeg,image/gif,image/webp,.mp4,.mov,.txt,.md,.csv,.tsv,.json,.log,.yaml,.yml,.xml,.html,.css,.js,.ts,.tsx,.py,.sh,.sql,.toml,.ini"
+      onChange={(e) => {
+        onAddFiles(Array.from(e.target.files ?? []));
+        e.target.value = "";
+      }}
+    />
+  );
+  // A tool that is on (chosen skills, an open picker) shows on "+", so it is never out of sight.
+  const moreActive = pickerOpen || appPickerOpen || chosenSkills.length > 0;
+
   return (
     <div
       className="chat-composer shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 sm:px-6"
@@ -240,16 +286,11 @@ export function Composer({
           <AppPicker value={value} onChange={onChange} expanded={appPickerOpen} onClose={() => setAppPickerOpen(false)} />
         <div
           className={cn(
-            "flex flex-col rounded-2xl border bg-raised p-2 shadow-sm transition-colors duration-(--dur-fast) focus-within:border-accent/60",
+            "composer-box flex flex-col rounded-2xl border bg-raised p-2 shadow-sm transition-colors duration-(--dur-fast) focus-within:border-accent/60",
             dragging ? "border-accent bg-accent/10" : "border-line",
           )}
         >
-          <VoiceRecorder key={draftKey} ref={voice} draft={value} disabled={sending}
-            onDraft={onChange} onPhase={phase => setVoiceState({ key: draftKey, phase })} onSettings={setVoiceSettings}
-            onFinal={(text, send) => {
-              if (send) pendingVoiceSend.current = { key: draftKey, text };
-              onChange(text);
-            }} />
+          {!phone && recorder}
           {/(?:api[_-]?key|token|password)\s*[:=]|\b(?:sk-|ghp_|github_pat_|xoxb-|lin_api_|ntn_|sk_live_|sk_test_)/i.test(value) && <p role="alert" className="m-2 text-sm text-danger">This may contain a credential. Remove it and use the Apps page. Rotate any key you already shared; credentials must not be saved in notes.</p>}
           {onRemoveFile && files.length > 0 && (
             <div className="px-2 pt-1 pb-1">
@@ -331,6 +372,15 @@ export function Composer({
           )}
           {dragging && <p className="px-3 pb-1 text-xs text-accent">{t("composer.dropAttach")}</p>}
 
+          <div className={phone ? "composer-row" : "contents"}>
+          {phone && (
+            <button ref={more} type="button" className="composer-more" aria-haspopup="dialog" aria-expanded={moreOpen}
+              aria-label={moreActive ? t("composer.moreActive") : t("composer.more")} onClick={() => setMoreOpen(true)}>
+              <Plus size={20} aria-hidden="true" />
+              {moreActive && <span className="composer-more-dot" aria-hidden="true" />}
+            </button>
+          )}
+          {phone && fileInput}
           {/* Full-width textarea */}
           <div className="relative w-full">
             <textarea
@@ -398,32 +448,21 @@ export function Composer({
               }}
               readOnly={voicePhase === "recording" || voicePhase === "transcribing"}
               rows={1}
-              placeholder={blockedReason ?? (workingMode === "steer" ? t("composer.steerPlaceholder") : workingMode === "queue" ? t("composer.queuePlaceholder") : placeholderHint ?? t("composer.placeholder"))}
+              placeholder={blockedReason ?? (workingMode === "steer" ? t("composer.steerPlaceholder") : workingMode === "queue" ? t("composer.queuePlaceholder") : placeholderHint ?? (phone ? t("composer.label") : t("composer.placeholder")))}
               aria-label={t("composer.label")}
               className="voice-composer-input block w-full max-h-52 min-h-11 resize-none bg-transparent px-2.5 pt-1.5 pb-1 text-[15px] leading-relaxed text-ink outline-none placeholder:text-faint focus-visible:outline-none"
             />
           </div>
 
           {/* Action Toolbar */}
-          <div className="flex items-center justify-between gap-2 px-1 pt-1">
-            <div className="flex min-w-0 flex-wrap items-center gap-1">
+          {phone && recorder}
+          <div className={cn("flex items-center justify-between gap-2 px-1 pt-1", phone && "composer-actions")}>
+            {!phone && <div className="flex min-w-0 flex-wrap items-center gap-1">
               {onJob && <Button className="min-h-11 min-w-11 px-2" disabled={sending || running} onClick={onJob}>{t("jobs.action")}</Button>}
           <button type="button" className="app-mention" aria-expanded={appPickerOpen} aria-label={t("composer.chooseApp")} onClick={() => setAppPickerOpen(open => !open)}>@app</button>
               {onAddFiles && (
                 <div className="relative">
-                  <input
-                    ref={picker}
-                    type="file"
-                    multiple
-                    hidden
-                    aria-hidden
-                    tabIndex={-1}
-                    accept=".pdf,.docx,.doc,.xlsx,.xls,.pptx,.wav,.mp3,.m4a,.ogg,.flac,.webm,image/png,image/jpeg,image/gif,image/webp,.mp4,.mov,.txt,.md,.csv,.tsv,.json,.log,.yaml,.yml,.xml,.html,.css,.js,.ts,.tsx,.py,.sh,.sql,.toml,.ini"
-                    onChange={(e) => {
-                      onAddFiles(Array.from(e.target.files ?? []));
-                      e.target.value = "";
-                    }}
-                  />
+                  {fileInput}
                   <Menu trigger={<button type="button" disabled={sending} aria-label={t("composer.attachButton")} className="inline-flex size-11 items-center justify-center rounded-full text-muted hover:bg-hover"><Paperclip size={18} aria-hidden="true" /></button>}>
                     <MenuItem onSelect={() => picker.current?.click()}>Attach files</MenuItem>
                     {onAudioLink && <MenuItem onSelect={onAudioLink}>{t("chat.audioLink")}</MenuItem>}
@@ -451,7 +490,7 @@ export function Composer({
                   </button>
                 </Tooltip>
               )}
-            </div>
+            </div>}
 
             <div className="flex items-center gap-2">
               {running ? (
@@ -464,7 +503,7 @@ export function Composer({
                           onClick={send}
                           disabled={!canSend}
                           aria-label={workingMode === "steer" ? t("composer.steerHint") : t("composer.queueHint")}
-                          className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-fill text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
+                          className="composer-send inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-fill text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
                         >
                           <ArrowUp size={16} aria-hidden="true" />
                         </button>
@@ -477,7 +516,7 @@ export function Composer({
                       onClick={onStop}
                       disabled={stopping}
                       aria-label={stopping ? t("composer.stoppingLabel") : t("composer.stopGenerating")}
-                      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-danger/40 bg-danger/10 text-danger shadow-xs transition-colors duration-(--dur-fast) hover:bg-danger/20 disabled:cursor-not-allowed disabled:opacity-50 touch:size-10"
+                      className="composer-stop inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-danger/40 bg-danger/10 text-danger shadow-xs transition-colors duration-(--dur-fast) hover:bg-danger/20 disabled:cursor-not-allowed disabled:opacity-50 touch:size-10"
                     >
                       <Square size={13} aria-hidden="true" />
                     </button>
@@ -485,7 +524,7 @@ export function Composer({
                 </>
               ) : (
                 <>
-                {offerVoiceChat && (
+                {offerVoiceChat && !phone && (
                   <Tooltip content={t("voiceChat.start")}>
                     <button type="button" onClick={startVoiceChat} aria-label={t("voiceChat.start")} data-testid="voice-chat-start" className="voice-chat-start">
                       <AudioLines size={18} aria-hidden="true" />
@@ -499,7 +538,7 @@ export function Composer({
                       onClick={send}
                       disabled={!canSend}
                       aria-label={t("composer.sendMessage")}
-                      className="inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-fill text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
+                      className="composer-send inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full bg-accent-fill text-accent-fg shadow-xs transition-all duration-(--dur-fast) hover:opacity-90 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100 touch:size-10"
                     >
                       <ArrowUp size={16} aria-hidden="true" />
                     </button>
@@ -509,7 +548,29 @@ export function Composer({
               )}
             </div>
           </div>
+          </div>
         </div>
+        {phone && (
+          <Dialog open={moreOpen} onOpenChange={setMoreOpen} title={t("composer.more")} size="sm">
+            <div className="composer-sheet">
+              {onJob && <button type="button" className="composer-sheet-action" disabled={sending || running} onClick={() => fromMore(onJob)}><ListChecks size={20} aria-hidden="true" /><span>{t("jobs.action")}</span></button>}
+              <button type="button" className="composer-sheet-action" data-action="app" aria-pressed={appPickerOpen} onClick={() => fromMore(() => setAppPickerOpen(open => !open))}><AtSign size={20} aria-hidden="true" /><span>{t("composer.chooseApp")}</span></button>
+              {/* The file chooser opens inside the tap itself: some phones refuse it a moment later. */}
+              {onAddFiles && <button type="button" className="composer-sheet-action" disabled={sending} onClick={() => { picker.current?.click(); setMoreOpen(false); }}><Paperclip size={20} aria-hidden="true" /><span>{t("composer.attachButton")}</span></button>}
+              {onAddFiles && onAudioLink && <button type="button" className="composer-sheet-action" disabled={sending} onClick={() => fromMore(onAudioLink)}><Link2 size={20} aria-hidden="true" /><span>{t("chat.audioLink")}</span></button>}
+              {onAddFiles && onSaveAsSkill && <button type="button" className="composer-sheet-action" disabled={sending} onClick={() => fromMore(onSaveAsSkill)}><Save size={20} aria-hidden="true" /><span>{t("composer.saveSkill")}</span></button>}
+              {onToggleSkill && (
+                <button type="button" className="composer-sheet-action" disabled={sending || running} aria-pressed={pickerOpen}
+                  onClick={() => fromMore(() => { dismissMenu(); setPickerOpen(open => !open); })}>
+                  <Sparkles size={20} aria-hidden="true" /><span>{t("composer.pickSkillsButton")}</span>
+                  {chosenSkills.length > 0 && <span className="composer-sheet-count">{chosenSkills.length}</span>}
+                </button>
+              )}
+              {offerVoiceChat && <button type="button" className="composer-sheet-action" data-testid="voice-chat-start" onClick={() => fromMore(startVoiceChat)}><AudioLines size={20} aria-hidden="true" /><span>{t("voiceChat.start")}</span></button>}
+              <div ref={setLanguageHost} />
+            </div>
+          </Dialog>
+        )}
         {blockedAction && blockedReason && (
           <div className="mt-2 px-3">
             <Button variant="primary" size="sm" onClick={blockedAction.onClick}>{blockedAction.label}</Button>

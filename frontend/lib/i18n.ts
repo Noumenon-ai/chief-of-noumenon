@@ -32,6 +32,7 @@ import { teamsMessages, teamsHebrew } from "./locales/teams.ts";
 import { voiceChatMessages, voiceChatHebrew } from "./locales/voice-chat.ts";
 import { pagesMessages, pagesHebrew } from "./locales/pages.ts";
 import { scriptRoutinesMessages, scriptRoutinesHebrew } from "./locales/script-routines.ts";
+import { phoneCompactMessages, phoneCompactHebrew } from "./locales/phone-compact.ts";
 
 export const en = {
   ...firstMessages,
@@ -46,6 +47,7 @@ export const en = {
   ...voiceChatMessages,
   ...pagesMessages,
   ...scriptRoutinesMessages,
+  ...phoneCompactMessages,
   "updates.available": "Update available",
   "voice.browserPrivacy": "Browser voice typing sends audio to your browser maker: Google in Chrome. Other browsers choose their own processor.",
   "voice.browserFallback": "Browser voice typing is unavailable. Using transcription on your computer; keep speaking.",
@@ -690,7 +692,7 @@ export const en = {
 // Locale catalogs provide translated shared interface copy; any missing entry uses English.
 export type MessageKey = Exclude<keyof typeof en,
   "settings.nav.cheat-sheet" | "settings.summary.cheat-sheet" | `messenger.${string}` | `chat.blocked.${string}` | `first.${string}` | "Cheat sheet" | "Shortcuts and habits for working with your bots." | `oneTap.${string}` | `roles.${string}` | `away.${string}` | `push.${string}` | `botSetup.${string}` | `jobs.${string}` | `folder.${string}` | `localBrowser.${string}` | `handedTab.${string}` | `teams.${string}` | `voiceChat.${string}` | `pages.${string}` | `scripts.${string}`
-  | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing"
+  | "voice.browserPrivacy" | "voice.browserFallback" | "voice.finishing" | keyof typeof phoneCompactMessages
   | "voice.recording" | "voice.language" | "voice.auto" | "voice.record" | "voice.stop" | "voice.opening" | "voice.transcribing"
   | "phone.account" | "phone.noPhone" | "phone.sameAccount" | "phone.counts"
   | "phone.cantOpen" | "phone.connected" | "phone.same" | "phone.vpn" | "phone.minute"
@@ -1362,6 +1364,9 @@ Object.assign(writableCatalogs.he, teamsHebrew);
 Object.assign(writableCatalogs.he, voiceChatHebrew);
 Object.assign(writableCatalogs.he, pagesHebrew);
 Object.assign(writableCatalogs.he, scriptRoutinesHebrew);
+Object.assign(writableCatalogs.he, phoneCompactHebrew);
+// Shown inside the phone's "More tools" sheet, where an English row among Hebrew ones stands out.
+Object.assign(writableCatalogs.he, { "chat.audioLink": "קישור לשמע או לפודקאסט (25 MB, 20 דקות)" });
 
 function isLocale(value: string): value is Locale {
   return (LOCALES as readonly string[]).includes(value);

@@ -382,14 +382,20 @@ try {
       for (const locale of ["en", "he"]) {
         await page.evaluate(locale => localStorage.setItem("od-language", locale), locale);
         await page.reload();
-        const choice = page.getByRole("combobox", { name: locale === "he" ? "שפת ההקלטה" : "Voice language", exact: true });
+        // On a phone the language choice is in the message box's "+" sheet (slimming pass of 2026-12-02).
+        assert.equal(await page.locator(".chat-composer select").count(), 0);
+        await page.locator(".composer-more").click();
+        const choice = page.getByRole("dialog").getByRole("combobox", { name: locale === "he" ? "שפת ההקלטה" : "Voice language", exact: true });
         await choice.locator('option[value="he"]').waitFor({ state: "attached" });
         assert.deepEqual(await choice.locator("option").allTextContents(), [locale === "he" ? "אוטומטי" : "Auto", "עברית", "English"]);
         assert.equal(await choice.inputValue(), locale === "en" ? "auto" : "he");
         const selectBox = await choice.boundingBox();
         const micBox = await page.locator(".voice-recorder button").boundingBox();
         assert.ok(selectBox.height >= 44 && selectBox.width >= 44 && micBox.height >= 44 && micBox.width >= 44);
-        assert.ok(locale === "he" ? micBox.x + micBox.width <= selectBox.x : selectBox.x + selectBox.width <= micBox.x);
+        // Its label comes first in reading order and the field stays on the screen.
+        const labelBox = await page.getByRole("dialog").locator(".composer-sheet-field > span").boundingBox();
+        assert.ok(locale === "he" ? selectBox.x + selectBox.width <= labelBox.x : labelBox.x + labelBox.width <= selectBox.x);
+        assert.ok(selectBox.x >= 0 && selectBox.x + selectBox.width <= width);
         assert.equal(await page.locator("html").getAttribute("dir"), locale === "he" ? "rtl" : "ltr");
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
         await choice.selectOption("he");
@@ -398,7 +404,13 @@ try {
       }
       await page.evaluate(() => localStorage.setItem("od-language", "en"));
       await page.reload();
-      await page.waitForFunction(() => document.querySelector('.voice-recorder select')?.value === "he");
+      // The remembered language, read where a phone keeps the choice: the "+" sheet.
+      const sheetChoice = page.getByRole("dialog").getByRole("combobox", { name: "Voice language", exact: true });
+      const closeSheet = async () => { await page.keyboard.press("Escape"); await page.getByRole("dialog").waitFor({ state: "hidden" }); };
+      await page.locator(".composer-more").click();
+      await sheetChoice.waitFor();
+      await page.waitForFunction(() => document.querySelector('[role=dialog] select')?.value === "he");
+      await closeSheet();
       await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("denied", "NotAllowedError"); }; });
       await page.getByRole("button", { name: "Record voice", exact: true }).click();
       await page.getByText("Microphone permission was denied.", { exact: false }).waitFor();
@@ -414,7 +426,9 @@ try {
       });
       await page.locator(".chat-composer textarea").fill("Keep my words");
       await page.getByRole("button", { name: "Record voice", exact: true }).click();
-      assert.equal(await page.locator(".voice-recorder select").isDisabled(), true);
+      await page.locator(".composer-more").click();
+      assert.equal(await sheetChoice.isDisabled(), true);
+      await closeSheet();
       await page.getByRole("button", { name: "Stop recording", exact: true }).click();
       await page.getByText("Added to your draft.", { exact: false }).waitFor();
       assert.equal(await page.locator(".chat-composer textarea").inputValue(), "Keep my words\nRecorded draft");
@@ -496,7 +510,10 @@ try {
         await page.goto(`${origin}/chat?agent=1`);
         const box = page.locator(".chat-composer textarea");
         const send = page.getByRole("button", { name: "Send message", exact: true });
+        // A phone keeps the language choice in the message box's "+" sheet.
+        if (width < 721) await page.locator(".composer-more").click();
         await page.getByRole("combobox", { name: "Voice language", exact: true }).selectOption("en");
+        if (width < 721) { await page.keyboard.press("Escape"); await page.getByRole("dialog").waitFor({ state: "hidden" }); }
         await box.fill("Typed before browser");
         const beforeTurns = payloads.filter(p => /\/turns$/.test(p.path)).length;
         const beforeAudio = voiceBodies.length;
@@ -1017,13 +1034,19 @@ try {
       }
       assert.ok(await page.locator(".chat-composer").evaluate(el => el.getBoundingClientRect().bottom <= innerHeight + 1));
       const beforePicker = await page.locator(".chat-composer textarea").inputValue();
+      // On a phone the app button is a row of the message box's "+" sheet; it is inline on a wider screen.
+      let target = null;
+      if (width < 721) {
+        assert.equal(await page.locator(".app-mention").count(), 0);
+        await page.locator(".composer-more").click();
+        target = await page.getByRole("dialog").getByRole("button", {name: "Choose an app", exact: true}).boundingBox();
+      } else target = await page.locator(".app-mention").boundingBox();
       await page.getByRole("button", {name: "Choose an app", exact: true}).click();
       await page.locator(".app-picker").waitFor();
       assert.equal(await page.locator(".chat-composer textarea").inputValue(), beforePicker);
       const popup = await page.locator(".app-picker").boundingBox();
       const microphone = await page.locator(".voice-recorder button").boundingBox();
       assert.ok(popup.y + popup.height <= microphone.y, "app picker sits clear of microphone and composer");
-      const target = await page.locator(".app-mention").boundingBox();
       assert.ok(target.height >= (width < 721 ? 44 : 24));
       await page.locator(".app-picker").getByRole("button", {name: "Close", exact: true}).click();
       await page.locator(".chat-composer textarea").fill("@app");

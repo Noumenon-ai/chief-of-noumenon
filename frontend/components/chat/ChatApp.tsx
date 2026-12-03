@@ -1257,7 +1257,7 @@ export function ChatApp() {
       onToday={admin && ready ? () => void refreshToday() : undefined}
       usageHint={conversationTotal}
       threadId={threadId}
-      computerButton={admin && activeBot ? <button type="button" className="computer-toggle" aria-expanded={computerOpen} onClick={() => chooseComputer(!computerOpen)}><Monitor size={16} aria-hidden="true" />{t("header.computer")}</button> : undefined}
+      computerButton={admin && activeBot ? <button type="button" className="computer-toggle computer-toggle-icon" aria-expanded={computerOpen} onClick={() => chooseComputer(!computerOpen)}><Monitor size={16} aria-hidden="true" /><span>{t("header.computer")}</span></button> : undefined}
       trailing={
         <>
           {admin && ready ? (

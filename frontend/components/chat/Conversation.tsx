@@ -149,6 +149,10 @@ export function Conversation({
   const empty = transcript.items.length === 0 && transcript.typing === null && !loading;
   // A phone's short screen cannot hold the whole greeting: an empty conversation starts at its top there.
   const startAtTop = useRef(false);
+  // A phone shows three ideas first; "More ideas" brings the rest and hands focus to the first of them.
+  const [moreIdeas, setMoreIdeas] = useState(false);
+  const ideas = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (moreIdeas) ideas.current?.querySelector<HTMLElement>("section button")?.focus({ preventScroll: true }); }, [moreIdeas]);
   useLayoutEffect(() => { startAtTop.current = empty && phone; }, [empty, phone]);
 
   const follow = () => {
@@ -252,13 +256,14 @@ export function Conversation({
             </div>
           )}
           {empty && (
-            <div className="flex flex-col items-center gap-3 py-16 text-center">
+            <div ref={ideas} className="chat-empty flex flex-col items-center gap-3 py-16 text-center">
               <Avatar agentId={agent?.id ?? null} name={agent?.name} size="lg" />
               <p className="text-lg font-semibold">{agent ? t(greetingKey(new Date().getHours()), { name: agent.name }) : t("chat.emptyPrompt")}</p>
               {agent && onStarter && <div className="chat-starters">
                 {starters.map(({ key, params }) => <button key={key} onClick={() => onStarter(t(key, params))}>{t(key, params)}</button>)}
               </div>}
-              {agent && onStarter && <IdeasShelf messageCount={transcript.items.length} typing={transcript.typing !== null} loading={!!loading} onChoose={onStarter} />}
+              {agent && onStarter && (!phone || moreIdeas) && <IdeasShelf messageCount={transcript.items.length} typing={transcript.typing !== null} loading={!!loading} onChoose={onStarter} />}
+              {agent && onStarter && phone && !moreIdeas && <button type="button" className="chat-more-ideas" onClick={() => setMoreIdeas(true)}>{t("first.moreIdeas")}</button>}
               {emptyHint && <p className="max-w-md text-sm text-muted">{emptyHint}</p>}
               {emptyAction && <Button variant="primary" onClick={emptyAction.onClick}>{emptyAction.label}</Button>}
               <p className="max-w-md text-xs text-faint">

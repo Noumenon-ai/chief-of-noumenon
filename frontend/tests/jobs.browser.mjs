@@ -83,7 +83,13 @@ try {
     await noOverflow();
     await page.getByRole('button', {name:'Close',exact:true}).click();
     await page.goto(`${origin}/chat?thread=1`);
-    await page.getByRole('button', {name:'Job',exact:true}).click();
+    // On a phone the Job button is in the message box's "+" sheet; it is inline on a wider screen.
+    const startJob = async () => {
+      if (width <= 720) { await page.locator('.composer-more').click(); await page.getByRole('dialog').getByRole('button', {name:'Job',exact:true}).waitFor(); }
+      else assert.equal(await page.locator('.composer-more').count(), 0);
+      await page.getByRole('button', {name:'Job',exact:true}).click();
+    };
+    await startJob();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('Goal', {exact:true}).fill('Update the report');
     await taps(dialog); await noOverflow();
@@ -180,7 +186,7 @@ try {
     await page.getByText(/Job #1 · Cancelled/).waitFor();
     await page.keyboard.press('Escape');
     supported = false;
-    await page.getByRole('button', {name:'Job',exact:true}).click();
+    await startJob();
     await dialog.getByText('This engine cannot enforce read-only plan mode. Choose an engine with plan support.').waitFor();
     assert.equal(await dialog.getByRole('button', {name:'Create plan'}).isDisabled(),true);
     await dialog.getByRole('button', {name:'Close',exact:true}).click();

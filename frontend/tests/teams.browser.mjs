@@ -615,10 +615,16 @@ try {
       state.threadless = [1];
       const { context, page, errors } = await open(width, 'light', language, state, height, '/chat?agent=1');
       await page.locator('.chat-starters button').first().waitFor();
+      // A phone shows three ideas first (slimming pass of 2026-12-02); "More ideas" brings the rest without moving the view.
+      assert.equal(await page.locator('.chat-starters button').count(), 3, 'three ideas at first');
+      assert.equal(await page.locator('#conversation-log h3').count(), 0);
+      await page.locator('.chat-more-ideas').click();
       await page.locator('#conversation-log h3').waitFor();
+      assert.equal(await page.locator('.chat-starters button').count(), 11, 'every idea after "More ideas"');
       await frames(page);
       const sizes = await budget(page), composer = await box(page, '.chat-composer'), spot = await position(page);
-      assert.ok(spot.all > spot.height + 80, 'the greeting and the ideas are taller than a phone screen: the case that used to show the control');
+      // The slimmer greeting and ideas (about 730 px) pass the short screen by far more than 80 px and the tall one by about 40.
+      assert.ok(spot.all > spot.height + (height <= 640 ? 80 : 30), 'the greeting and the ideas are taller than a phone screen: the case that used to show the control');
       assert.equal(await jump(page).count(), 0, 'no jump control in an empty conversation');
       assert.equal(spot.top, 0, 'an empty conversation starts at its greeting');
       const greeting = await box(page, '#conversation-log p.text-lg'), view = await box(page, '.conversation-scroller');

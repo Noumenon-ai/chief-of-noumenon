@@ -58,6 +58,8 @@ try {
     });
     await page.goto(origin+'/chat/?thread=1');
     const shelf=page.getByRole('region',{name:text.ideas}),box=page.locator('.chat-composer textarea');
+    // A phone shows three ideas first; "More ideas" brings the shelf.
+    if(width<=720){await page.locator('.chat-more-ideas').waitFor();assert.equal(await shelf.count(),0);assert.equal(await page.locator('.chat-starters button').count(),3);await page.locator('.chat-more-ideas').click();}
     await shelf.waitFor();assert.equal(await shelf.getByRole('button').count(),8);checks++;
     const idea=shelf.getByRole('button').nth(4),prompt=await idea.innerText();await idea.focus();await page.keyboard.press('Enter');
     assert.equal(await box.inputValue(),prompt);assert.equal(await box.evaluate(el=>el===document.activeElement),true);

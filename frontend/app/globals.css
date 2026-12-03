@@ -589,3 +589,96 @@ button { transition: background-color 120ms ease; }
   .notification-panel .notification-row { padding: 12px 16px; min-height: 44px; }
   .notification-panel .notification-row-title, .notification-panel .notification-row-body { font-size: 14px; line-height: 1.4; }
 }
+
+/* Phone slimming pass (owner, on a 360 px phone, 2026-12-02: "still too bulky"). The same Messenger look,
+   only smaller and tighter under 721 px; nothing here applies to a wider screen. Touch targets stay
+   44 px: where a control should look smaller, its visible shape is drawn inside the 44 px target. */
+@media (max-width: 720px) {
+  /* The top bar: 44 px. */
+  :root { --brand-height: calc(44px + env(safe-area-inset-top)); }
+  .brand-bar { gap: 8px; padding-inline: 14px 6px; }
+  .brand-bar > a { font-size: 16px; letter-spacing: -.3px; }
+  .brand-menu, .computer-toggle-icon { position: relative; isolation: isolate; width: 44px; height: 44px; padding: 0; border: 0; background: none; }
+  .brand-menu::before, .computer-toggle-icon::before { content: ""; position: absolute; inset: 4px; z-index: -1; border: 1px solid var(--line); border-radius: 50%; background: var(--bg-surface); }
+  .brand-menu svg { width: 18px; height: 18px; }
+
+  /* The conversation header: one 48 px line. Computer is its icon; its name stays for screen readers. */
+  .control-chat > header.chat-heading { flex-wrap: nowrap; min-height: 48px; padding: 2px 6px; gap: 2px; }
+  .chat-heading-identity { flex: 1 1 0; }
+  .chat-heading h1 { font-size: 16px; }
+  .bot-switcher { gap: 6px; padding-inline: 4px 6px; }
+  .bot-switcher h1 { line-height: 20px; }
+  .bot-switcher-copy p { line-height: 14px; }
+  .computer-toggle-icon svg { display: block; }
+  .computer-toggle-icon > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .jobs-toggle { position: relative; isolation: isolate; padding-inline: 10px; border: 0; background: none; font-size: 12px; white-space: nowrap; }
+  .jobs-toggle::before { content: ""; position: absolute; inset: 6px 0; z-index: -1; border: 1px solid var(--line); border-radius: 999px; background: var(--bg-surface); }
+
+  /* The conversation: 15 px text, closer bubbles, a smaller greeting. */
+  .conversation-scroller > [role=log] { padding: 8px 10px 6px; gap: 6px; }
+  .message-bubble { font-size: 15px; line-height: 1.4; border-radius: 18px; }
+  .message-bubble.bg-bubble, .bot-bubble { padding: 7px 12px; }
+  .speaker { margin-bottom: 2px; }
+  .chat-empty { gap: 8px; padding-block: 16px 8px; }
+  .chat-empty > span:first-child { width: 40px; height: 40px; font-size: 16px; }
+  .chat-empty > .text-lg { font-size: 18px; line-height: 1.3; }
+  .chat-starters { gap: 6px; }
+  .chat-starters button { padding: 6px 12px; border-radius: 16px; font-size: 14px; line-height: 1.3; }
+  .chat-more-ideas { padding: 0 14px; color: var(--accent); font-size: 14px; font-weight: 500; }
+  .chat-more-ideas:hover { background: var(--bg-hover); }
+
+  /* The message box: one row ("+", the text, the microphone, Send); the other tools are in the "+" sheet. */
+  .chat-composer { padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px)); }
+  .chat-composer > div > .composer-box { padding: 3px 4px; border-radius: 22px; }
+  .composer-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; }
+  .composer-row > .relative { flex: 1 1 0; width: auto; min-width: 0; }
+  .composer-row > .composer-actions { flex: none; gap: 2px; padding: 0; }
+  .composer-row > .composer-actions > div { gap: 2px; }
+  .chat-composer .composer-row .voice-composer-input { padding: 10px 6px 8px; line-height: 26px; }
+  .composer-more { position: relative; display: grid; flex: none; place-items: center; width: 44px; height: 44px; color: var(--ink-muted); }
+  .composer-more:hover, .composer-more[aria-expanded=true] { background: var(--bg-hover); color: var(--ink); }
+  .composer-more-dot { position: absolute; inset-block-start: 7px; inset-inline-end: 7px; width: 10px; height: 10px; border: 2px solid var(--bg-raised); border-radius: 50%; background: var(--accent); }
+  .composer-row > .voice-recorder { position: static; flex: none; }
+  .composer-row > .voice-recorder button { border-color: transparent; background: none; color: var(--ink-muted); }
+  .composer-row > .voice-recorder button[aria-pressed=true] { border-color: var(--danger); color: var(--danger); }
+  .composer-row > .voice-recorder-notes { order: -1; flex: 0 0 100%; display: flex; flex-direction: column; gap: 4px; padding: 4px 8px 2px; color: var(--ink-muted); font-size: 12px; }
+  .composer-send { position: relative; isolation: isolate; background: none; }
+  .composer-send::before { content: ""; position: absolute; inset: 4px; z-index: -1; border-radius: 50%; background: var(--accent-fill); }
+  .composer-stop { position: relative; isolation: isolate; border: 0; background: none; }
+  .composer-stop::before { content: ""; position: absolute; inset: 4px; z-index: -1; border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--danger) 10%, transparent); }
+  .composer-sheet { display: flex; flex-direction: column; gap: 2px; }
+  .composer-sheet-action { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 6px 12px; color: var(--ink); font-size: 15px; text-align: start; }
+  .composer-sheet-action:hover { background: var(--bg-hover); }
+  .composer-sheet-action:disabled { cursor: not-allowed; opacity: .5; }
+  .composer-sheet-action > svg { flex: none; color: var(--ink-muted); }
+  .composer-sheet-action > svg + span { flex: 1; min-width: 0; }
+  .composer-sheet-action[aria-pressed=true] { background: var(--bg-hover); font-weight: 600; }
+  .composer-sheet-action[aria-pressed=true] > svg { color: var(--accent); }
+  .composer-sheet-count { flex: none; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: var(--accent-fill); color: var(--accent-fg); font-size: 12px; text-align: center; }
+  .composer-sheet-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; padding: 8px 12px 0; border-top: 1px solid var(--line); font-size: 15px; }
+  .composer-sheet-field select { min-width: 0; max-width: 60%; padding-inline: 10px; border: 1px solid var(--line); background: var(--bg-surface); color: var(--ink); font-size: 14px; }
+
+  /* Approvals and sheets: smaller titles, tighter rows; the answer buttons keep their height. */
+  .approval-dock { border-radius: 18px 18px 0 0; }
+  .approval-dock > section { margin: 8px 14px; }
+  .approval-count { padding: 8px 14px 0; }
+  .approval-waiting { padding: 8px 14px 10px; }
+  .approval-waiting h3 { margin: 4px 0 6px; font-size: 18px; line-height: 1.25; letter-spacing: -.2px; }
+  .approval-details { line-height: 1.5; }
+  .approval-actions { gap: 8px; margin-top: 8px; padding-block: 4px; }
+  .ui-dialog > header { align-items: center; padding-block: 6px; padding-inline: 16px 12px; }
+  .ui-dialog > header h2 { font-size: 15px; }
+  .ui-dialog > header + .overflow-y-auto { padding: 10px 12px; }
+  .bot-sheet { gap: 6px; }
+  .bot-sheet-head { min-height: 36px; }
+  .bot-sheet-bot { min-height: 48px; padding: 4px 8px; }
+  .bot-sheet-action { min-height: 44px; padding: 6px 12px; font-size: 14px; }
+  .jobs-popover { padding: 12px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .jobs-popover > header { margin-bottom: 6px; }
+}
+/* The narrowest phones: the header gives its spacing to the bot's name. */
+@media (max-width: 340px) {
+  .control-chat > header.chat-heading { gap: 0; padding-inline: 2px; }
+  .bot-switcher { gap: 4px; padding-inline: 2px; }
+  .jobs-toggle { padding-inline: 7px; }
+}
