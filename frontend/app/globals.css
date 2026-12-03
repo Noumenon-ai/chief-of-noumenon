@@ -572,3 +572,20 @@ button { transition: background-color 120ms ease; }
 .bot-sheet-action:hover { background: var(--bg-hover); }
 .bot-sheet-action > svg { flex: none; }
 .bot-sheet-actions > .starter-team > button { width: 100%; min-height: 48px; padding: 8px 16px; font-size: 14px; }
+
+/* Notifications (seen on a real phone, 2026-12-02): rows are buttons, and the global pill radius turned
+   every multi-line row into an oval; the panel floated over half the screen. Rows are plain rectangles
+   with a hairline between them, text is clamped, and on phones the panel is a full-width bottom sheet. */
+.notification-row { border-radius: 0; border-bottom: 1px solid var(--line); }
+.notification-panel li:last-child .notification-row { border-bottom: 0; }
+.notification-row-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.notification-row-body { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.notification-panel { overflow: hidden; }
+/* Idea chips can wrap to two lines; a fixed radius keeps them rounded rectangles, not ovals. */
+.chat-starters button { border-radius: 18px; }
+@media (max-width: 720px) {
+  .notification-panel { position: fixed; inset: auto 0 0 0; top: auto; width: 100%; max-height: 80dvh; display: flex; flex-direction: column; border-radius: 24px 24px 0 0; border-bottom: 0; padding-bottom: env(safe-area-inset-bottom); z-index: 60; }
+  .notification-panel > ul { flex: 1 1 auto; min-height: 0; max-height: none; }
+  .notification-panel .notification-row { padding: 12px 16px; min-height: 44px; }
+  .notification-panel .notification-row-title, .notification-panel .notification-row-body { font-size: 14px; line-height: 1.4; }
+}

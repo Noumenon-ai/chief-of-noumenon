@@ -190,7 +190,9 @@ try {
       visible: (id) => evaluate(`!document.getElementById(${JSON.stringify(id)}).hidden && getComputedStyle(document.getElementById(${JSON.stringify(id)})).display !== 'none'`),
       text: (id) => evaluate(`document.getElementById(${JSON.stringify(id)}).textContent`),
       click: (id) => evaluate(`document.getElementById(${JSON.stringify(id)}).click()`),
-      until: (expression, what) => until(() => evaluate(expression), what),
+      // A popup that has just opened may not have built its document yet: an element that is not there
+      // yet means "not yet", not a failure. The wait still fails if it never becomes true.
+      until: (expression, what) => until(() => evaluate(expression).catch((error) => { if (/of null|is not defined|Cannot find context/.test(String(error))) return false; throw error; }), what),
       screenshot: async (name) => {
         const shot = await send('Page.captureScreenshot', { format: 'png' });
         writeFileSync(path.join(screenshots, name), Buffer.from(shot.data, 'base64'));

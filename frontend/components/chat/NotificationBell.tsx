@@ -1,4 +1,5 @@
 "use client";
+import { notificationText } from "@/lib/notification-text";
 import Link from "next/link";
 
 import { waitingNotification } from "@/lib/control-room";
@@ -146,7 +147,7 @@ export function NotificationBell({
         )}
       </IconButton>
       {open && (
-        <div role="dialog" aria-label={t("notifications.title")} className="absolute right-0 top-11 z-40 w-[min(20rem,calc(100vw-1.5rem))] animate-pop-in rounded-card border border-line bg-raised shadow-xl">
+        <div role="dialog" aria-label={t("notifications.title")} className="notification-panel absolute right-0 top-11 z-40 w-[min(20rem,calc(100vw-1.5rem))] animate-pop-in rounded-card border border-line bg-raised shadow-xl">
           <div className="flex items-center gap-2 border-b border-line px-3 py-2">
             <p className="flex-1 text-xs font-semibold">{t("notifications.title")}</p>
             {unread > 0 && <button disabled={marking} onClick={() => void readAll()} className="cursor-pointer text-xs text-accent underline">{t("notifications.markAll")}</button>}
@@ -161,9 +162,9 @@ export function NotificationBell({
             ) : (
               items.map((item) => (
                 <li key={item.id}>
-                  <button onClick={() => void choose(item)} className={`block w-full cursor-pointer px-3 py-2 text-left hover:bg-hover ${item.read_at ? "" : "bg-accent/10"}`}>
-                    <p className="text-xs font-medium">{item.title}</p>
-                    {item.body && <p className="text-xs text-muted">{item.body}</p>}
+                  <button onClick={() => void choose(item)} className={`notification-row block w-full cursor-pointer px-3 py-2 text-start hover:bg-hover ${item.read_at ? "" : "bg-accent/10"}`}>
+                    <p dir="auto" className="notification-row-title text-xs font-medium">{notificationText(item.title, 120)}</p>
+                    {item.body && <p dir="auto" className="notification-row-body text-xs text-muted">{notificationText(item.body)}</p>}
                     {waitingNotification(item.kind) && <p className="text-xs text-muted">{isWaiting(item) ? t("status.waiting") : t("notifications.noLongerWaiting")}</p>}
                     <p dir="auto" className="text-[10px] text-faint">{formatWhen(item.created_at)}</p>
                   </button>
