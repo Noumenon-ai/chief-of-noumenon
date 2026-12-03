@@ -6,7 +6,6 @@ import { DarkTheme, DefaultTheme, Link, Stack, ThemeProvider, enableLegacyHeader
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, Pressable, useColorScheme, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DemoFrame } from '@/components/demo-bar';
 import { PairingLinkHandler } from '@/components/pairing-link-handler';
@@ -40,20 +39,8 @@ function HeaderLink({ href, label, side }: { href: '/settings' | '/rooms'; label
 const SettingsLink = () => <HeaderLink href="/settings" label="Settings" side="right" />;
 const RoomsLink = () => <HeaderLink href="/rooms" label="Rooms" side="left" />;
 
-// Every screen sits inside the top safe area. On iOS 26 and later the navigation bar lies over the
-// screen and reports its height through the safe area (react-native-screens 4.30); without this the
-// top of each screen, and the demo label, slide under the bar and the clock. Where the bar is laid
-// out above the screen the inset is zero and this adds nothing.
-// While the demo is on, every screen also carries its label; in the real app that adds nothing.
-function ScreenFrame({ children }: { children: React.ReactElement }) {
-  const theme = useTheme();
-  return (
-    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: theme.background }}>
-      <DemoFrame>{children}</DemoFrame>
-    </SafeAreaView>
-  );
-}
-const screenLayout = ({ children }: { children: React.ReactElement }) => <ScreenFrame>{children}</ScreenFrame>;
+// While the demo is on, every screen carries its label; in the real app this adds nothing.
+const screenLayout = ({ children }: { children: React.ReactElement }) => <DemoFrame>{children}</DemoFrame>;
 
 function RootStack({ ready }: { ready: boolean }) {
   const { state } = useAuth();
