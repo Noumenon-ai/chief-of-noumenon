@@ -57,7 +57,7 @@ export function ApprovalCard({ item, waiting, agentName, onAnswer }: Props) {
     <View style={styles.card} accessibilityLabel="Approval needed">
       <ScrollView style={styles.details} keyboardShouldPersistTaps="handled" nestedScrollEnabled accessibilityLabel="Approval details">
         <Text style={styles.title}>
-          {agentName ?? 'Your agent'} wants to use <Text style={styles.mono}>{item.tool}</Text>
+          {agentName ?? 'Your bot'} wants your approval
           {waiting > 1 ? `  (1 of ${waiting} waiting)` : ''}
         </Text>
         <Text style={styles.note}>It will not run until you allow it.</Text>
@@ -65,6 +65,8 @@ export function ApprovalCard({ item, waiting, agentName, onAnswer }: Props) {
         {fields.map((field) => (
           <Field key={field.name} name={field.name} value={field.value} />
         ))}
+        {/* The technical name stays available for whoever wants it, below what the bot is about to do. */}
+        <Field name="tool" value={item.tool} />
       </ScrollView>
       {sent ? (
         <Text style={styles.note}>{sent === 'allow' ? 'Allowed.' : 'Denied.'} Waiting for your server…</Text>
@@ -88,8 +90,8 @@ const createStyles = (p: Palette) =>
     details: { flexShrink: 1, minHeight: 0 },
     title: { fontSize: 15, fontWeight: '700', color: p.text },
     mono: { fontFamily: MONO },
-    note: { fontSize: 13, color: p.warnText, marginTop: 2 },
     summary: { fontSize: 15, color: p.text, marginTop: 8 },
+    note: { fontSize: 13, color: p.warnText, marginTop: 2 },
     field: { marginTop: 8 },
     fieldName: { fontSize: 12, color: p.warnText },
     fieldValue: { fontSize: 14, color: p.text, fontFamily: MONO },

@@ -267,7 +267,7 @@ export function Conversation({
               {emptyHint && <p className="max-w-md text-sm text-muted">{emptyHint}</p>}
               {emptyAction && <Button variant="primary" onClick={emptyAction.onClick}>{emptyAction.label}</Button>}
               <p className="max-w-md text-xs text-faint">
-                {t("chat.historyHint")}
+                {t(phone ? "chat.historyHintPhone" : "chat.historyHint")}
               </p>
             </div>
           )}

@@ -312,7 +312,7 @@ describe('Room screen', () => {
     mockApi.listRoomApprovals.mockResolvedValue([{ id: 'a1' }]);
     mockApi.listThreadApprovals.mockImplementation(async (id: number) => (id === 41 ? [{ id: 'a1', tool: 'Bash', input: { command: 'rm x' }, summary: 'rm x', status: 'pending' }] : []));
     await render(<RoomScreen />);
-    expect(await screen.findByText(/Researcher wants to use/)).toBeTruthy();
+    expect(await screen.findByText(/Researcher wants your approval/)).toBeTruthy();
     await screen.findByLabelText('Approval needed');
     expect(screen.getAllByText('rm x').length).toBeGreaterThan(0);
     await fireEvent.press(screen.getByLabelText('Allow'));
@@ -341,6 +341,6 @@ describe('ApprovalCard in a room', () => {
   it('names the agent that is asking', async () => {
     const item = { kind: 'approval' as const, key: 'a', turnId: 1, approvalId: 'x', tool: 'Bash', approvalKind: 'command', summary: '', input: {}, status: 'pending' as const };
     await render(<ApprovalCard item={item} waiting={1} agentName="Editor" onAnswer={jest.fn()} />);
-    expect(screen.getByText(/Editor wants to use/)).toBeTruthy();
+    expect(screen.getByText(/Editor wants your approval/)).toBeTruthy();
   });
 });
