@@ -133,3 +133,69 @@ export function sectionsOf<T extends Bot>(groups: { teams: Group<T>[]; solo: Gro
 export function othersWaiting(groups: readonly { waiting: boolean; waitingBots: readonly number[] }[], current: number | null): boolean {
   return groups.some(group => group.waitingBots.some(id => id !== current) || (group.waiting && group.waitingBots.length === 0));
 }
+
+// Team templates (docs/TEAMS.md): ready-made teams the server defines. The client
+// names one by id; the bots, their instructions and their settings never come from here.
+export type TeamTemplateBot = { key: string; lead: boolean; name: string; title: string; summary: string; approval_mode: string; starter_prompts: string[] };
+export type TeamTemplate = {
+  id: string; name: string; description: string; will_not: string[]; bots: TeamTemplateBot[];
+  available: boolean; blocked: { error_code: string; message: string } | null;
+};
+export type TeamTemplateList = { templates: TeamTemplate[]; limits?: Record<string, number>; teams?: number; agents?: number };
+export type TemplateTeam = { id: string; bots: { key: string; agent_id: number; lead: boolean; starter_prompts: string[] }[] };
+
+const text = (value: unknown): value is string => typeof value === "string";
+const texts = (value: unknown): value is string[] => Array.isArray(value) && value.every(text);
+
+// Only a well-formed template is shown: anything else from the server is dropped, never guessed at.
+export function templatesOf(value: unknown): TeamTemplate[] {
+  const rows = value && typeof value === "object" ? (value as { templates?: unknown }).templates : null;
+  if (!Array.isArray(rows)) return [];
+  return rows.filter((row): row is TeamTemplate => !!row && typeof row === "object" && text(row.id) && text(row.name) && text(row.description)
+    && texts(row.will_not) && typeof row.available === "boolean" && Array.isArray(row.bots) && row.bots.length > 0
+    && row.bots.every((bot: unknown) => !!bot && typeof bot === "object" && text((bot as TeamTemplateBot).key) && text((bot as TeamTemplateBot).name)
+      && text((bot as TeamTemplateBot).summary) && typeof (bot as TeamTemplateBot).lead === "boolean"));
+}
+
+// The language template content is asked for: Hebrew for a Hebrew interface, English otherwise.
+export function templateLanguage(locale: string): "en" | "he" {
+  return locale === "he" ? "he" : "en";
+}
+
+// The template's own team name, or "Name 2", "Name 3"... when a team already has it.
+export function freeTeamName(base: string, taken: readonly string[]): string {
+  const used = new Set(taken.map(name => name.trim().toLowerCase()));
+  const fitted = (suffix: string) => base.trim().slice(0, TEAM_NAME_LIMIT - suffix.length).trimEnd() + suffix;
+  let name = fitted(""), number = 1;
+  while (used.has(name.toLowerCase())) name = fitted(` ${++number}`);
+  return name;
+}
+
+// Why a template cannot be created now, as a message key with its numbers; null when it can.
+export function templateLimit(template: TeamTemplate, limits: Record<string, number> | undefined): { key: "teams.create.limit" | "teams.template.limitBots"; params: Record<string, number> } | null {
+  if (template.available) return null;
+  if (template.blocked?.error_code === "agent_limit") return { key: "teams.template.limitBots", params: { count: template.bots.length, max: limits?.max_agents ?? 0 } };
+  return { key: "teams.create.limit", params: { max: limits?.max_teams ?? MAX_TEAMS } };
+}
+
+// The message key for a refused creation; null means the general one.
+export function templateErrorKey(code: unknown): "teams.create.limit" | "teams.template.limitBots" | "teams.name.taken" | "teams.name.line" | "teams.template.noEngine" | "teams.template.gone" | null {
+  switch (code) {
+    case "team_limit": return "teams.create.limit";
+    case "agent_limit": return "teams.template.limitBots";
+    case "team_name_taken": return "teams.name.taken";
+    case "invalid_input": return "teams.name.line";
+    case "lead_engine": return "teams.template.noEngine";
+    case "template_not_found": return "teams.template.gone";
+    default: return null;
+  }
+}
+
+// Where the owner lands after creating: the new team's chief, with its first starter prompt ready to edit.
+export function templateLanding(state: { team: { id: number; name: string; lead_agent_id: number | null } | null; template?: TemplateTeam | null }): { teamId: number; leadId: number; name: string; starter: string; bots: number } | null {
+  const team = state.team;
+  if (!team || team.lead_agent_id === null) return null;
+  const chief = state.template?.bots.find(bot => bot.agent_id === team.lead_agent_id);
+  const starter = chief?.starter_prompts.find(prompt => typeof prompt === "string" && prompt.trim()) ?? "";
+  return { teamId: team.id, leadId: team.lead_agent_id, name: team.name, starter, bots: state.template?.bots.length ?? 0 };
+}

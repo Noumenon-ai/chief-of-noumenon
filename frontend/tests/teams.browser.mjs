@@ -13,6 +13,42 @@ const words = {
 };
 let checks = 0;
 
+// The Social team template as GET /teams/templates lists it (backend/app/team/templates.py), in both languages.
+const SOCIAL = {
+  en: { name: 'Social team', description: 'A chief and four bots that plan, write, prepare and publish your posts. Nothing is published without your approval.',
+    bots: [['chief', 'Social chief', 'Takes your goal for the week, splits the work, keeps one content calendar and brings everything to you for approval.'],
+      ['writer', 'Writer', 'Drafts posts and captions for each network in your voice, from the material you give.'],
+      ['visuals', 'Visuals', 'Prepares image and short-video briefs and, where this server has the tools, the assets. Says what it could not make.'],
+      ['publisher', 'Publisher', 'Publishes only posts you approved, only through apps you connected, and asks you before every publish.'],
+      ['analyst', 'Analyst', 'Reads results you provide or that a connected app shows, and reports what worked in plain language.']],
+    will_not: ['Follow or unfollow accounts automatically.', "Comment on, like or react to other people's posts automatically.", 'Pretend to be a human or create fake engagement.',
+      'Use several accounts or a disguised account.', 'Collect data from behind a login.', "Get around a network's rules, limits or checks.", 'Publish anything you did not approve.'],
+    starter: 'My goal for this week is: ... Plan the posts and show me the calendar before anyone writes.',
+    ui: { start: 'Start from a template', loading: 'Loading the templates…', loadError: 'The templates could not be loaded.', retry: 'Try again', count: '5 bots', bots: 'The bots in this team',
+      willNot: 'What this team will not do', create: 'Create team', working: 'Creating…', back: 'Back', taken: 'A team already uses that name.',
+      limitBots: 'This team needs 5 bots and you can have at most 24. Archive bots you no longer use, then try again.', failed: 'The team could not be created, and nothing was created. Try again.',
+      done: name => `Team ${name} created with 5 bots.`, chief: 'Chief' } },
+  he: { name: 'צוות רשתות חברתיות', description: 'ראש צוות וארבעה בוטים שמתכננים, כותבים, מכינים ומפרסמים את הפוסטים שלך. שום דבר לא מתפרסם בלי אישור שלך.',
+    bots: [['chief', 'ראש צוות הרשתות', 'מקבל את המטרה שלך לשבוע, מחלק את העבודה, מנהל לוח תוכן אחד ומביא הכול לאישור שלך.'],
+      ['writer', 'כותב התוכן', 'מנסח פוסטים וכיתובים לכל רשת בקול שלך, מתוך החומר שנתת.'],
+      ['visuals', 'ויזואל', 'מכין בריפים לתמונות ולסרטונים קצרים, ואת הקבצים עצמם כשיש לשרת כלים לכך. אומר מה לא הצליח להכין.'],
+      ['publisher', 'מפרסם', 'מפרסם רק פוסטים שאישרת, רק דרך אפליקציות שחיברת, ושואל אותך לפני כל פרסום.'],
+      ['analyst', 'אנליסט', 'קורא תוצאות שנתת או שאפליקציה מחוברת מציגה, ומדווח בשפה פשוטה מה עבד.']],
+    will_not: ['לעקוב או להסיר עוקבים באופן אוטומטי.', 'להגיב, לסמן לייק או להגיב ברגשון על פוסטים של אחרים באופן אוטומטי.', 'להתחזות לאדם או ליצור מעורבות מזויפת.',
+      'להשתמש בכמה חשבונות או בחשבון מוסווה.', 'לאסוף מידע שנמצא מאחורי התחברות.', 'לעקוף כללים, מגבלות או בדיקות של רשת חברתית.', 'לפרסם דבר שלא אישרת.'],
+    starter: 'המטרה שלי לשבוע הזה: ... תכנן את הפוסטים והראה לי את לוח התוכן לפני שמתחילים לכתוב.',
+    ui: { start: 'התחלה מתבנית', loading: 'טוען את התבניות…', loadError: 'לא ניתן היה לטעון את התבניות.', retry: 'לנסות שוב', count: '5 בוטים', bots: 'הבוטים בצוות הזה',
+      willNot: 'מה הצוות הזה לא יעשה', create: 'יצירת צוות', working: 'יוצר…', back: 'חזרה', taken: 'כבר יש צוות בשם הזה.',
+      limitBots: 'הצוות הזה צריך 5 בוטים ואפשר להחזיק עד 24. העבירו לארכיון בוטים שאינם בשימוש ונסו שוב.', failed: 'לא ניתן היה ליצור את הצוות, ושום דבר לא נוצר. נסו שוב.',
+      done: name => `הצוות ${name} נוצר עם 5 בוטים.`, chief: 'ראש צוות' } },
+};
+function socialTemplate(language) {
+  const text = SOCIAL[language === 'he' ? 'he' : 'en'];
+  return { id: 'social-team', name: text.name, description: text.description, will_not: text.will_not,
+    bots: text.bots.map(([key, name, summary], i) => ({ key, lead: i === 0, name, title: name, summary, approval_mode: 'ask', starter_prompts: i === 0 ? [text.starter] : ['...'] })) };
+}
+const gate = () => { let release; const wait = new Promise(done => { release = done; }); return { wait, release }; };
+
 // One owner: Main (Chief leads Builder and Inbox), Instagram (Insta leads Editor,
 // who waits for the owner), and two bots in no team. `single` is one team and nothing else.
 function world(single) {
@@ -49,7 +85,24 @@ async function open(width, theme, language, state, height = 1000, path = '/chat?
     if (!url.pathname.startsWith('/api/v1/')) return route.abort();
     const method = request.method();
     let body = {}, status = 200;
-    if (path === '/teams' && method === 'POST') {
+    if (path === '/teams/templates' && method === 'GET') {
+      state.requests.push({ method, path, language: url.searchParams.get('language') });
+      if (state.templateGate) await state.templateGate;
+      if (state.templatesFail) { state.templatesFail = false; return route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ detail: 'fixture failure' }) }); }
+      const blocked = state.templateBlocked ? { error_code: state.templateBlocked, message: 'fixture' } : null;
+      body = { templates: [{ ...socialTemplate(url.searchParams.get('language')), available: !blocked, blocked }], limits: overview(state).limits, teams: state.teams.length, agents: state.bots.length };
+    } else if (path === '/teams/from-template' && method === 'POST') {
+      const sent = request.postDataJSON();
+      state.requests.push({ method, path, body: sent });
+      if (state.createGate) await state.createGate;
+      if (state.templateRefusal) { status = 409; body = { detail: { error_code: state.templateRefusal, message: 'fixture refusal' } }; state.templateRefusal = null; }
+      else {
+        const template = socialTemplate(sent.language), team = { id: 40 + state.teams.length, name: sent.name, lead_agent_id: state.bots.length + 1, position: state.teams.length };
+        const made = template.bots.map((bot, i) => ({ ...state.bots[0], id: state.bots.length + 1 + i, name: bot.name, title: bot.title, team_id: team.id }));
+        state.teams.push(team); state.bots.push(...made); state.threadless = [...(state.threadless ?? []), ...made.map(bot => bot.id)];
+        status = 201; body = { ...teamState(state, team.id), template: { id: template.id, bots: template.bots.map((bot, i) => ({ key: bot.key, agent_id: made[i].id, lead: bot.lead, starter_prompts: bot.starter_prompts })) } };
+      }
+    } else if (path === '/teams' && method === 'POST') {
       const sent = request.postDataJSON();
       state.requests.push({ method, path, body: sent });
       const lead = state.bots.find(bot => bot.id === sent.lead_agent_id);
@@ -768,6 +821,160 @@ try {
       checks++; console.log(`PASS Teams phone ${width}x${height} ${language}: thread end, jump after scrolling up, pending approval, keyboard`);
       await context.close();
     }
+  }
+  // A team from a template (docs/TEAMS.md, "Team templates"): New team, Start from a template, the
+  // template's summary with what the team will not do, then one press creates the team and opens its chief.
+  for (const width of [1440, 390, 320]) for (const language of ['en', 'he']) {
+    const phone = width <= 720, text = SOCIAL[language], ui = text.ui, state = world(false);
+    const { context, page, errors } = await open(width, 'light', language, state, phone ? 844 : 1000);
+    const shot = async name => { if (shots) await page.screenshot({ path: `${shots}/team-template-${width}-${language}-${name}.png` }); };
+    const tall = async (locator, what) => { const box = await locator.boundingBox(); assert.ok(box.height >= 44, `${what} is ${box.height} px tall, at least 44`); };
+    const focused = selector => page.waitForFunction(selector => document.activeElement?.matches(selector), selector);
+    assert.equal(await page.evaluate(() => document.documentElement.dir), language === 'he' ? 'rtl' : 'ltr');
+    if (phone) await (await openSheet(page)).locator('.bot-sheet-new-team').click(); else await page.locator('.rail-add-team').click();
+    const dialog = page.getByRole('dialog');
+    await page.locator('.team-create').waitFor();
+    const start = dialog.locator('.team-from-template');
+    assert.equal((await start.innerText()).trim(), ui.start);
+    await tall(start, 'Start from a template');
+    assert.equal(await noScroll(page), true);
+
+    // Loading, then a failure that can be retried, then the list.
+    let held = gate();
+    state.templateGate = held.wait; state.templatesFail = true;
+    if (width === 1440) { await start.focus(); await page.keyboard.press('Enter'); } else await start.click();
+    const loading = dialog.locator('.team-templates-loading');
+    await loading.waitFor();
+    assert.equal(await loading.getAttribute('role'), 'status');
+    assert.equal((await loading.innerText()).trim(), ui.loading);
+    await focused('#team-templates-title');
+    await shot('loading');
+    held.release(); state.templateGate = null;
+    assert.equal((await dialog.getByRole('alert').innerText()).trim(), ui.loadError);
+    const retry = dialog.locator('.team-templates-retry');
+    assert.equal((await retry.innerText()).trim(), ui.retry);
+    await tall(retry, 'Try again');
+    await retry.click();
+    await focused('#team-templates-title');
+    const card = dialog.locator('.team-template-card[data-template="social-team"]');
+    await card.waitFor();
+    assert.deepEqual(state.requests.filter(item => item.path === '/teams/templates').map(item => item.language), [language, language]);
+    assert.equal(await dialog.locator('.team-template-card').count(), 1);
+    assert.ok((await card.innerText()).includes(text.name) && (await card.innerText()).includes(text.description) && (await card.innerText()).includes(ui.count));
+    await tall(card, 'the template');
+    await tall(dialog.locator('.team-template-back'), 'Back');
+    assert.equal(await noScroll(page), true);
+    await shot('list');
+
+    // The summary: the five bots with one line each, and what the team will not do.
+    if (width === 1440) { await page.keyboard.press('Tab'); await focused('.team-template-card'); await page.keyboard.press('Enter'); } else await card.click();
+    const summary = dialog.locator('.team-template');
+    await summary.waitFor();
+    await focused('#team-template-title');
+    assert.equal((await dialog.locator('#team-template-title').innerText()).trim(), text.name);
+    assert.deepEqual(await names(summary.locator('.team-template-bots li strong')), text.bots.map(bot => bot[1]));
+    assert.deepEqual(await summary.locator('.team-template-bots li').evaluateAll(nodes => nodes.map(node => node.lastElementChild.textContent.trim())), text.bots.map(bot => bot[2]));
+    assert.ok((await summary.locator('.team-template-bots li[data-bot=chief]').innerText()).includes(ui.chief));
+    assert.equal((await summary.locator('#team-template-bots').innerText()).trim(), ui.bots);
+    assert.equal((await summary.locator('#team-template-will-not').innerText()).trim(), ui.willNot);
+    assert.equal(await summary.locator('.team-template-will-not').getAttribute('aria-labelledby'), 'team-template-will-not');
+    assert.deepEqual(await names(summary.locator('.team-template-will-not li')), text.will_not);
+    const input = summary.locator('input[name=template-team-name]');
+    assert.equal(await input.inputValue(), text.name);
+    const create = dialog.locator('.team-template-create');
+    assert.equal((await create.innerText()).trim(), ui.create);
+    for (const [locator, what] of [[input, 'the name'], [create, 'Create team'], [dialog.locator('.team-template-back'), 'Back']]) await tall(locator, what);
+    assert.equal(await noScroll(page), true);
+    assert.equal(await summary.evaluate(node => { const box = node.parentElement; return box.scrollWidth <= box.clientWidth + 1; }), true, 'the summary does not scroll sideways');
+    await shot('summary');
+    await summary.locator('.team-template-will-not').scrollIntoViewIfNeeded();
+    await shot('will-not');
+
+    // A name another team has is refused before anything is sent.
+    await input.fill('main');
+    assert.equal((await summary.getByRole('alert').innerText()).trim(), ui.taken);
+    assert.equal(await create.isDisabled(), true);
+    await input.fill(MARKUP);
+    assert.equal(await create.isDisabled(), false);
+
+    // Creating, then a refusal from the server: the dialog stays and says nothing was made.
+    held = gate();
+    state.createGate = held.wait; state.templateRefusal = 'agent_limit';
+    await create.click();
+    await page.waitForFunction(() => document.querySelector('.team-template-create')?.getAttribute('aria-busy') === 'true');
+    assert.equal((await create.innerText()).trim(), ui.working);
+    assert.equal(await input.isDisabled(), true);
+    await shot('creating');
+    held.release(); state.createGate = null;
+    const refusal = dialog.locator('.team-template-error');
+    await refusal.waitFor();
+    assert.equal(await refusal.getAttribute('role'), 'alert');
+    assert.equal((await refusal.innerText()).trim(), ui.limitBots);
+    assert.equal(state.teams.length, 2);
+    await shot('error');
+    state.templateRefusal = 'something_else';
+    await create.click();
+    await page.waitForFunction(text => document.querySelector('.team-template-error')?.textContent === text, ui.failed);
+
+    // Success: one press (or Enter in the name field) creates the team and opens its chief.
+    if (width === 1440) { await input.focus(); await page.keyboard.press('Enter'); } else await create.click();
+    await dialog.waitFor({ state: 'hidden' });
+    assert.deepEqual(state.requests.filter(item => item.path === '/teams/from-template').map(item => item.body),
+      Array(3).fill({ template_id: 'social-team', name: MARKUP, language }), 'only the template id, the name and the language are sent');
+    await page.waitForURL(url => new URL(url).pathname.replace(/\/$/, '') === '/chat' && !threadOf(url));
+    await page.waitForFunction(name => document.querySelector('.chat-heading h1')?.textContent === name, text.bots[0][1]);
+    await page.waitForFunction(value => document.querySelector('.chat-composer textarea')?.value === value, text.starter);
+    await page.getByText(ui.done(MARKUP)).first().waitFor();
+    if (!phone) {
+      await page.waitForFunction(() => document.querySelector('.team-row [data-team="42"]')?.getAttribute('aria-selected') === 'true');
+      // The chief first; the panel orders the other bots itself.
+      const listed = await names(page.locator('.team-panel .team-bot-copy strong'));
+      assert.equal(listed[0], text.bots[0][1]);
+      assert.deepEqual([...listed].sort(), text.bots.map(bot => bot[1]).sort());
+      assert.equal(await page.locator('.team-panel [role=tab][aria-selected=true] strong').innerText(), text.bots[0][1]);
+    } else {
+      assert.equal((await shown(page)).team, MARKUP);
+      const sheet = await openSheet(page);
+      const [team, listed] = (await sections(sheet))[0];
+      assert.equal(team, MARKUP);
+      assert.equal(listed[0], text.bots[0][1]);
+      assert.deepEqual([...listed].sort(), text.bots.map(bot => bot[1]).sort());
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({ state: 'hidden' });
+    }
+    assert.equal(await page.evaluate(() => window.__pwned), undefined, 'a team name is plain text');
+    assert.equal(await noScroll(page), true);
+    await shot('landed');
+    assert.deepEqual(errors, []);
+    checks++; console.log(`PASS Team template ${width} ${language}: loading, retry, list, summary, refusal, create, lands on the chief`);
+    await context.close();
+  }
+  // A template that does not fit under a limit says so and cannot be created.
+  for (const [width, language] of [[1440, 'en'], [390, 'he']]) {
+    const phone = width <= 720, ui = SOCIAL[language].ui, state = world(false);
+    state.templateBlocked = 'agent_limit';
+    const { context, page, errors } = await open(width, 'light', language, state, phone ? 844 : 1000);
+    if (phone) await (await openSheet(page)).locator('.bot-sheet-new-team').click(); else await page.locator('.rail-add-team').click();
+    const dialog = page.getByRole('dialog');
+    await dialog.locator('.team-from-template').click();
+    await dialog.locator('.team-template-card').click();
+    const limit = dialog.locator('.team-template-limit');
+    await limit.waitFor();
+    assert.equal(await limit.getAttribute('role'), 'alert');
+    assert.equal((await limit.innerText()).trim(), ui.limitBots);
+    assert.equal(await dialog.locator('.team-template-create').isDisabled(), true);
+    assert.equal(await dialog.locator('input[name=template-team-name]').isDisabled(), true);
+    assert.equal(state.requests.some(item => item.path === '/teams/from-template'), false, 'nothing is sent at a limit');
+    assert.equal(await noScroll(page), true);
+    if (shots) await page.screenshot({ path: `${shots}/team-template-${width}-${language}-limit.png` });
+    // Back twice returns to the empty-team form, which is unchanged.
+    await dialog.locator('.team-template-back').click();
+    await dialog.locator('.team-template-card').waitFor();
+    await dialog.locator('.team-template-back').click();
+    await dialog.locator('.team-create input[name=team-name]').waitFor();
+    assert.deepEqual(errors, []);
+    checks++; console.log(`PASS Team template ${width} ${language}: limit reached`);
+    await context.close();
   }
   console.log(`${checks} Teams browser cases passed`);
 } finally { await browser.close(); }

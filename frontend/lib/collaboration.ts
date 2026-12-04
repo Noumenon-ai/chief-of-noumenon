@@ -1,5 +1,5 @@
 import { request, type Agent } from "@/lib/api";
-import type { TeamsOverview } from "@/lib/teams";
+import type { TeamTemplateList, TemplateTeam, TeamsOverview } from "@/lib/teams";
 
 export type TeamAgent = Agent & { is_lead: boolean; state: string; delegation_enabled: boolean; created_by_agent_id?: number | null; instructions_reviewed?: boolean };
 export type TeamState = { enabled?: boolean; team: { id: number; name: string; lead_agent_id: number | null; position?: number } | null; agents: TeamAgent[]; limits: Record<string, number>; lead_ready: { ok: boolean; reason?: string | null } };
@@ -19,6 +19,8 @@ export const collaboration = {
   team: (teamId?: number | null) => request<TeamState>(of("/team", teamId)),
   teams: () => request<TeamsOverview>("/teams"),
   createTeam: (name: string, lead_agent_id: number) => request<TeamState>("/teams", post({ name, lead_agent_id })),
+  teamTemplates: (language: "en" | "he", signal?: AbortSignal) => request<TeamTemplateList>(`/teams/templates?language=${language}`, { signal }),
+  createTeamFromTemplate: (template_id: string, name: string, language: "en" | "he") => request<TeamState & { template?: TemplateTeam }>("/teams/from-template", post({ template_id, name, language })),
   renameTeam: (teamId: number, name: string) => request<TeamState>(`/teams/${teamId}`, patch({ name })),
   deleteTeam: (teamId: number) => request<void>(`/teams/${teamId}`, { method: "DELETE" }),
   lead: (agent_id: number, teamId?: number | null) => request<TeamState>("/team/lead", post(teamId == null ? { agent_id } : { agent_id, team_id: teamId })),

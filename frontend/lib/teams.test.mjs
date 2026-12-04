@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { SOLO, botsOf, canAddTeam, canDeleteTeam, chiefCandidates, entryBot, groupFor, groupsOf, othersWaiting, sectionsOf, stepIndex, teamNameProblem } from "./teams.ts";
+import { SOLO, botsOf, canAddTeam, canDeleteTeam, chiefCandidates, entryBot, freeTeamName, groupFor, groupsOf, othersWaiting, sectionsOf, stepIndex, teamNameProblem, templateErrorKey, templateLanding, templateLanguage, templateLimit, templatesOf } from "./teams.ts";
 
 const bot = (id, name, archived_at = null) => ({ id, name, archived_at });
 const agents = [bot(1, "Chief"), bot(2, "Inbox"), bot(3, "Insta"), bot(4, "Editor"), bot(5, "Loner"), bot(6, "Gone", "2026-11-01T00:00:00Z")];
@@ -146,4 +146,48 @@ test("the bot switcher marks what waits anywhere but in the open chat", () => {
   assert.equal(othersWaiting([{ waiting: true, waitingBots: [4] }], null), true, "a plain chat has no bot of its own");
   assert.equal(othersWaiting([quiet, quiet], 1), false);
   assert.equal(othersWaiting([], null), false);
+});
+
+const social = { id: "social-team", name: "Social team", description: "Plans and publishes.", will_not: ["Follow accounts automatically."], available: true, blocked: null,
+  bots: [{ key: "chief", lead: true, name: "Social chief", title: "Chief", summary: "Splits the work.", approval_mode: "ask", starter_prompts: ["My goal is: ..."] },
+    { key: "writer", lead: false, name: "Writer", title: "Writes", summary: "Drafts posts.", approval_mode: "ask", starter_prompts: ["Draft ..."] }] };
+
+test("only well-formed team templates from the server are shown", () => {
+  assert.deepEqual(templatesOf({ templates: [social] }), [social]);
+  for (const broken of [null, {}, { templates: "x" }, { templates: [null, 7, {}, { ...social, bots: [] }, { ...social, will_not: [3] }, { ...social, name: 5 }, { ...social, available: "yes" }, { ...social, bots: [{ key: "x" }] }] }]) {
+    assert.deepEqual(templatesOf(broken), []);
+  }
+});
+
+test("template content is asked for in Hebrew only for a Hebrew interface", () => {
+  assert.deepEqual(["he", "en", "es", "de", ""].map(templateLanguage), ["he", "en", "en", "en", "en"]);
+});
+
+test("the template's team name takes the next free number and stays within the limit", () => {
+  assert.equal(freeTeamName("Social team", ["Main"]), "Social team");
+  assert.equal(freeTeamName("Social team", ["social TEAM ", "Social team 2"]), "Social team 3");
+  const long = freeTeamName("x".repeat(90), ["x".repeat(80)]);
+  assert.equal(long.length, 80);
+  assert.ok(long.endsWith(" 2"));
+  assert.equal(teamNameProblem(long, ["x".repeat(80)]), null);
+});
+
+test("a template that does not fit says which limit, with its numbers", () => {
+  assert.equal(templateLimit(social, { max_teams: 12, max_agents: 50 }), null);
+  assert.deepEqual(templateLimit({ ...social, available: false, blocked: { error_code: "agent_limit", message: "" } }, { max_teams: 12, max_agents: 50 }), { key: "teams.template.limitBots", params: { count: 2, max: 50 } });
+  assert.deepEqual(templateLimit({ ...social, available: false, blocked: { error_code: "team_limit", message: "" } }, { max_teams: 3 }), { key: "teams.create.limit", params: { max: 3 } });
+  assert.deepEqual(templateLimit({ ...social, available: false, blocked: null }, undefined), { key: "teams.create.limit", params: { max: 12 } });
+});
+
+test("a refused creation maps to a message, and anything else to the general one", () => {
+  assert.deepEqual(["team_limit", "agent_limit", "team_name_taken", "invalid_input", "lead_engine", "template_not_found", "boom", null, undefined].map(templateErrorKey),
+    ["teams.create.limit", "teams.template.limitBots", "teams.name.taken", "teams.name.line", "teams.template.noEngine", "teams.template.gone", null, null, null]);
+});
+
+test("after creating from a template the owner lands on the chief with its first starter prompt", () => {
+  const made = { team: { id: 9, name: "Social team", lead_agent_id: 31 }, template: { id: "social-team", bots: [{ key: "writer", agent_id: 32, lead: false, starter_prompts: ["Draft ..."] }, { key: "chief", agent_id: 31, lead: true, starter_prompts: ["  ", "My goal is: ..."] }] } };
+  assert.deepEqual(templateLanding(made), { teamId: 9, leadId: 31, name: "Social team", starter: "My goal is: ...", bots: 2 });
+  assert.deepEqual(templateLanding({ team: made.team }), { teamId: 9, leadId: 31, name: "Social team", starter: "", bots: 0 });
+  assert.equal(templateLanding({ team: null }), null);
+  assert.equal(templateLanding({ team: { id: 9, name: "x", lead_agent_id: null } }), null);
 });

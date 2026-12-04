@@ -1,5 +1,5 @@
 """Manage a team and inspect its durable jobs."""
-from typing import Annotated
+from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Response
 from pydantic import BaseModel, Field, ConfigDict
 from sqlalchemy import select
@@ -7,7 +7,7 @@ from app.db.models import Agent, Team, TeamEvent, AgentJob, AgentJobEvent, Appro
 from app.db.transactions import begin_write
 from app.services.local_access_policy import require_local_access
 from app.routers.threads import get_runtime
-from app.team import service, jobs, setup
+from app.team import service, jobs, setup, templates
 from app.services.engine_registry import capabilities_of
 from app.core.config import settings
 from app.core import app_settings
@@ -45,6 +45,15 @@ class TeamCreate(BaseModel):
     model_config = ConfigDict(extra='forbid')
     name: str = Field(min_length=1, max_length=service.NAME_LIMIT)
     lead_agent_id: int = Field(gt=0, le=9223372036854775807)
+
+
+class TeamFromTemplate(BaseModel):
+    """The client names a bundled template; it never sends template content."""
+    model_config = ConfigDict(extra='forbid')
+    template_id: str = Field(min_length=1, max_length=64, pattern=r'^[a-z0-9]+(?:-[a-z0-9]+)*$')
+    # Omitted: the template's own team name in the chosen language.
+    name: str | None = Field(default=None, min_length=1, max_length=service.NAME_LIMIT)
+    language: Literal['en', 'he'] = 'en'
 
 
 def error(exc):
@@ -231,6 +240,61 @@ async def create_team(payload: TeamCreate, rt=Depends(get_runtime)):
     except service.TeamError as exc:
         raise error(exc) from None
     return await describe(rt, team.id)
+
+
+# --- team templates --------------------------------------------------------------------
+
+
+async def template_engine(rt):
+    """The engine a template's bots start on: the one a chief of the owner already
+    uses, else the first ready engine that has team tools. Nothing is created without one."""
+    async with rt.session() as db:
+        for team in await service.teams_of(db, rt.owner_id):
+            lead = await db.get(Agent, team.lead_agent_id) if team.lead_agent_id is not None else None
+            if lead is not None and lead.owner_id == rt.owner_id and lead.archived_at is None and lead_engine_ok(rt, lead):
+                return lead.provider, lead.model
+    from app.services import first_run
+    choices, _ = await first_run.discover(rt)
+    for choice in choices:
+        adapter = rt.adapters.get(choice['provider'])
+        if adapter is not None and capabilities_of(adapter).mcp:
+            return choice['provider'], choice['model']
+    raise service.TeamError('lead_engine', 'A chief needs an engine with team tools (Claude or Codex). Set one up in Settings, then try again.')
+
+
+@teams_router.get('/templates')
+async def list_team_templates(language: Literal['en', 'he'] = 'en', rt=Depends(get_runtime)):
+    """The bundled team templates, and whether each fits under the owner's limits now."""
+    async with rt.session() as db:
+        teams, live = await templates.room(db, rt.owner_id)
+    output = []
+    for template in templates.TEMPLATES:
+        refusal = templates.blocked(template, teams, live)
+        output.append({**templates.public(template, language), 'available': refusal is None,
+                       'blocked': None if refusal is None else {'error_code': refusal[0], 'message': refusal[1]}})
+    return {'templates': output, 'limits': limits(), 'teams': teams, 'agents': live}
+
+
+@teams_router.post('/from-template', status_code=201)
+async def create_team_from_template(payload: TeamFromTemplate, rt=Depends(get_runtime)):
+    template = templates.get(payload.template_id)
+    if template is None:
+        raise HTTPException(404, detail={'error_code': 'template_not_found', 'message': 'No team template with that id.'})
+    try:
+        async with rt.session() as db:
+            # Refuse a full account before looking for an engine; the same check runs again under the lock.
+            refusal = templates.blocked(template, *await templates.room(db, rt.owner_id))
+            if refusal:
+                raise service.TeamError(*refusal)
+        provider, model = await template_engine(rt)
+        async with rt.session() as db:
+            team, made = await templates.create_from_template(db, rt.owner_id, template, payload.name, payload.language,
+                                                              provider=provider, model=model, lead_check=require_lead_engine(rt))
+    except service.TeamError as exc:
+        raise error(exc) from None
+    return {**await describe(rt, team.id),
+            'template': {'id': template.id, 'bots': [{'key': bot.key, 'agent_id': agent.id, 'lead': bot.lead,
+                                                      'starter_prompts': list(bot.starter_prompts[payload.language])} for bot, agent in made]}}
 
 
 @teams_router.get('/{team_id}')

@@ -682,3 +682,5 @@ button { transition: background-color 120ms ease; }
   .bot-switcher { gap: 4px; padding-inline: 2px; }
   .jobs-toggle { padding-inline: 7px; }
 }
+/* A template row is a multi-line button; the global pill radius would make it an oval. */
+.team-template-card { border-radius: 18px; }

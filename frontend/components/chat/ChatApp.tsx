@@ -1690,8 +1690,12 @@ export function ChatApp() {
       </div>
       </div>
       {newTeamOpen && <NewTeamDialog groups={groups} max={teamsOverview?.limits?.max_teams} onClose={() => setNewTeamOpen(false)}
-        onCreated={(teamId, leadId, name) => {
-          setNewTeamOpen(false); setLastGroup(teamId); setAgentTick(value => value + 1); toast(t("teams.create.done", { name }));
+        onCreated={(teamId, leadId, name, made) => {
+          setNewTeamOpen(false); setLastGroup(teamId); setAgentTick(value => value + 1);
+          toast(made ? t("teams.template.done", { name, count: made.bots }) : t("teams.create.done", { name }));
+          // A team from a template opens on its chief with the chief's first starter prompt ready to edit; nothing
+          // is sent, and a message the owner was already writing stays.
+          if (made?.starter) setDraft(previous => previous || made.starter);
           startChat(leadId);
         }}
         onNewBot={onNewAgent ? name => { setNewTeamOpen(false); setPendingTeam(name); toast(t("teams.create.pending", { name })); onNewAgent(); } : undefined} />}
